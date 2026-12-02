@@ -67,13 +67,8 @@ export async function updateReview(id, { rating, comment }) {
   if (data?.id !== id) throw new Error('レビューを編集できませんでした。投稿とログイン状態を確認してください。')
 }
 
-export async function fetchReviewOverview(roomIds) {
-  const byRoom = {}
-  if (roomIds.length === 0) return byRoom
-  const demo = demoSession.isActive() ? await loadActiveDemoAccount() : null
-  const guard = demo?.capture()
-  const client = getDataClient()
-
+async function fetchReviewOverviewBeforeMigration(client, roomIds) {
+  const byRoom = Object.create(null)
   const pageSize = 1000
   for (let offset = 0; ; offset += pageSize) {
     const { data, error } = await client
@@ -92,6 +87,30 @@ export async function fetchReviewOverview(roomIds) {
       byRoom[review.room_id] = summary
     }
     if (reviews.length < pageSize) break
+  }
+
+  return byRoom
+}
+
+export async function fetchReviewOverview(roomIds) {
+  const byRoom = Object.create(null)
+  if (roomIds.length === 0) return byRoom
+  const demo = demoSession.isActive() ? await loadActiveDemoAccount() : null
+  const guard = demo?.capture()
+  const client = getDataClient()
+
+  for (let offset = 0; offset < roomIds.length; offset += 100) {
+    const batch = roomIds.slice(offset, offset + 100)
+    const { data, error } = await client.from('room_review_overview')
+      .select('room_id,review_count,rating_total').in('room_id', batch)
+    if (error?.code === 'PGRST205') {
+      Object.assign(byRoom, await fetchReviewOverviewBeforeMigration(client, batch))
+      continue
+    }
+    if (error) throw error
+    for (const review of data ?? []) {
+      byRoom[review.room_id] = { count: Number(review.review_count), ratingTotal: Number(review.rating_total) }
+    }
   }
 
   guard?.()
