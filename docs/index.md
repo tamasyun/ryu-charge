@@ -23,4 +23,5 @@
 - [マイグレーションと PostgreSQL](reference/postgresql-and-migrations.md)
 - [Supabase Auth と Edge Functions](reference/supabase-auth.md)
 - [CI とブラウザーテスト](reference/ci-and-browser-tests.md)
+- [GitHub Checks の日本語案内](reference/github-ci-feedback.md)
 - [GitHub の共同開発機能](reference/github-collaboration.md)

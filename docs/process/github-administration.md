@@ -38,4 +38,4 @@ gh repo view tamasyun/ryu-charge --json mergeCommitAllowed,rebaseMergeAllowed,sq
 - [x] GitHub Projects のボードを作成し、5つの列と Issue #20・#21 を確認した。
 - [ ] 開発メンバーが Private のボードを閲覧・編集できるようにする。
 
-コミット形式の自動検査と CHANGELOG の自動生成は、チームで必要になった段階で導入します。
+日本語の案内と PR の運用チェックは [PR #27](https://github.com/tamasyun/ryu-charge/pull/27) で整備しています。取り込み後に [GitHub Checks の日本語案内](../reference/github-ci-feedback.md) を参照できます。CHANGELOG の自動生成は、チームで必要になった段階で導入します。
