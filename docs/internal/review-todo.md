@@ -41,7 +41,7 @@
   - [x] 本番の適用履歴を週1回読み取り専用で照合するワークフローを追加する。
   - [x] CI 用のドラフト PR を作成する。[PR #23](https://github.com/tamasyun/ryu-charge/pull/23)
   - [x] GitHub 上で CI が成功した。[PR #23 の初回 CI](https://github.com/tamasyun/ryu-charge/actions/runs/46839557745)
-  - [ ] PR と CI の日本語案内を追加する。[PR #27](https://github.com/tamasyun/ryu-charge/pull/27)
+  - [x] PR と CI の日本語案内を追加し、GitHub 上の運用チェックと通常の CI が成功した。[PR #27](https://github.com/tamasyun/ryu-charge/pull/27)
   - [ ] `SUPABASE_ACCESS_TOKEN` と `SUPABASE_PROJECT_REF` を GitHub Actions に設定し、履歴照合の初回実行を確認する。[CI と定期照合](../process/development.md#ci-と配信)
 
 - [ ] **5a. テストを種類別に整理する**
