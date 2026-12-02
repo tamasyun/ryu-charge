@@ -1,10 +1,12 @@
 # 認証・アカウント設定の導入手順
 
+ログイン、登録、利用者から見たアカウント管理は、機能仕様を参照してください。[アカウントの仕様](../specs/accounts.md)
+
 ソース追加だけではリモートのDB・Auth・Edge Function・配信サイトは変わりません。検証用プロジェクトで確認し、承認された段階で以下を適用してください。管理用Secret Keyを `VITE_` 環境変数やソース、GitHubに保存しないでください。
 
 ## 1. DBの追加設定
 
-既存の `20261105164718_add_nickname_profiles_and_authorship.sql` 適用済みのDBを前提とします。アカウント設定用SQLは、`main` にある `migrations/20261106190542_account_security_and_deletion_feat_auth_security.sql` に統一しています。以前のブランチにあった `20261106055819_account_security_and_deletion.sql` は同じ内容のため、二重適用を防ぐために削除しました。
+既存の `20261105164718_add_nickname_profiles_and_authorship.sql` 適用済みのDBを前提とします。アカウント設定用SQLは、`main` にある `supabase/migrations/20261106190542_account_security_and_deletion_feat_auth_security.sql` に統一しています。以前のブランチにあった `20261106055819_account_security_and_deletion.sql` は同じ内容のため、二重適用を防ぐために削除しました。
 
 対象DBの適用履歴を確認し、すでに適用済みなら再実行しないでください。未適用の環境では、現在のテーブル・外部キー・ポリシーとバックアップを確認し、承認された段階で適用してください。後続の `20261106191546_allow_account_deletion_service_review_image_lookup.sql` と `20261106191625_photo_storage_owner_select_for_delete_many_20261107.sql` も、アカウント削除時のレビュー画像の参照・Storage APIによる回収に必要です。
 
@@ -23,7 +25,7 @@
 
 ## 2. Supabase Authのパスキー設定
 
-[公式手順](https://supabase.com/docs/guides/auth/passkeys)に従い、Authentication → Passkeysで有効化します。
+Authentication → Passkeys で有効化します。[RP ID とオリジンの仕様](../reference/supabase-auth.md#パスキー)
 
 - Relying Party Display Name：`琉CHARGE`
 - Relying Party ID：本番ホストの `ryu-charge.vercel.app`（スキーム、ポート、パスは含めない）
@@ -31,13 +33,31 @@
 
 RP IDは登録済みパスキーが結び付く識別子です。後で変えると既存パスキーが使えなくなるため、独自ドメインへ移す予定がある場合は先に決定してください。プレビュー用のランダムなホスト名を本番のRPとして使わないでください。
 
-ローカル確認には別の検証用Supabaseプロジェクトを使い、RP IDを `localhost`、Originを `http://localhost:5173` にします。本番ドメインのRPに無関係な `localhost` や `127.0.0.1` を混ぜることはできません。通常はHTTPSが必要で、loopbackのみHTTPが許可されます。Turnstileの設定はREADMEの手順も参照してください。
+ローカル確認には別の検証用Supabaseプロジェクトを使い、RP IDを `localhost`、Originを `http://localhost:5173` にします。本番ドメインのRPに無関係な `localhost` や `127.0.0.1` を混ぜることはできません。通常はHTTPSが必要で、loopbackのみHTTPが許可されます。[Turnstile の環境変数](development.md#環境変数)
 
 `supabase-js 2.117.3` はAPIが既定で有効なのでSDKのExperimentalフラグは不要です。Supabase側が未設定・非対応でもメールOTPは残り、パスキー操作時にエラーを案内します。端末の秘密鍵・生体情報はアプリで取得しません。
 
+### 新規登録のドメイン制限
+
+Supabase Auth の Before User Created Hook に `public.enforce_ryukyu_email_signup(jsonb)` を指定します。`u-ryukyu.ac.jp` とそのサブドメインに属するメールアドレスを許可します。メール OTP とメール＋パスワードによる新規登録のどちらにも適用します。新規アカウントはメール確認が必要で、匿名ログインは無効です。
+
+関数と実行権限はマイグレーションに含まれます。ローカルでは `supabase/config.toml` からフックを有効にします。ホスト環境では Authentication → Auth Hooks で Postgres の Before User Created Hook を確認してください。[フックの仕様と権限](../reference/supabase-auth.md#before-user-created-hook)
+
+### メール認証コード
+
+アプリのログイン・新規登録と、アカウント削除時の本人確認は8桁の認証コードを受け付けます。メールを送る環境では、Supabase の Email プロバイダーの OTP 桁数を8にし、Confirm sign up と Magic Link のメール本文に `{{ .Token }}` を表示します。[メール OTP とテンプレートの仕様](../reference/supabase-auth.md#メール-otp-と-turnstile)
+
+ローカルでメールの受信からブラウザー入力まで確認する場合は、ローカル設定の既存の `[auth.email]` に `otp_length = 8` を指定し、コードを表示するテンプレートを準備します。リポジトリの `config.toml` は桁数とテンプレートに CLI の既定値を使っています。Auth Hook の許可・拒否は、ローカルの登録 API と SQL テストで確認できます。
+
+### Turnstile
+
+1. Cloudflare Turnstile で用途に合うウィジェットを作成し、ログイン画面を配信するホスト名を登録します。
+2. Supabase Auth の CAPTCHA 設定で Turnstile を選び、Cloudflare の Secret Key を登録します。
+3. Web アプリに公開用の Site Key を `VITE_TURNSTILE_SITE_KEY` として設定します。環境変数を反映した後に、登録・ログイン時のコード送信と再送信を確認します。[Turnstile のキーとトークン](../reference/supabase-auth.md#メール-otp-と-turnstile) · [開発用の環境変数](development.md#環境変数)
+
 ## 3. delete-account Edge Function
 
-`functions/delete-account/index.ts` を、DBを適用した同じプロジェクトに配備します（関数名 `delete-account`）。Supabase CLIの `functions deploy --help` を確認し、対象プロジェクトを明示して配備してください。
+`supabase/functions/delete-account/index.ts` を、DBを適用した同じプロジェクトに配備します（関数名 `delete-account`）。Supabase CLIの `functions deploy --help` を確認し、対象プロジェクトを明示して配備してください。
 
 必要な**サーバー側**環境変数：
 
@@ -50,7 +70,7 @@ RP IDは登録済みパスキーが結び付く識別子です。後で変える
 
 既定の `SUPABASE_*` はSupabaseのEdge Function実行環境が提供する値を使います。実際の鍵をフロントエンドやサンプルファイルへコピーしないでください。独自の管理用Secret Keyを使う構成へ変える場合も、必ずサーバー側だけで扱います。
 
-`config.toml` の `verify_jwt = false` は新しい署名鍵への対応のためです。代わりに**すべての操作で**関数内の `admin.auth.getUser(AuthorizationのJWT)` が本人を検証します。公開キーや呼び出し本文の `userId` だけでは削除できません。認証を行うこの処理を削除しないでください。
+`config.toml` の `verify_jwt = false` は新しい署名鍵への対応のためです。代わりに**すべての操作で**関数内の `admin.auth.getUser(AuthorizationのJWT)` が本人を検証します。公開キーや呼び出し本文の `userId` だけでは削除できません。認証を行うこの処理を削除しないでください。[採用理由と見直す条件](../decisions/0002-delete-account-jwt.md)
 
 削除の流れ：
 
@@ -86,4 +106,4 @@ StorageとAuthは単一トランザクションにできません。写真の一
 - パスキーログイン、保持設定、名前変更、一覧、削除、メールOTPへの切替が動く。
 - 狭い画面・ソフトウェアキーボード表示中でもスクロールでき、操作ボタンや最終確認が隠れて操作不能にならない。
 
-自動登録はOTP・プロフィールの非同期処理後に呼ぶため、Safariでユーザー操作の権利が失われる場合があります。[WebKitの説明](https://webkit.org/blog/11312/meet-face-id-and-touch-id-for-the-web/)に沿い、拒否を捕捉して強制・自動再試行はせず、ログインを維持して設定からの直接操作を用意しています。Safari風のUser-Agentだけのテストを、iOS実機の生体認証検証とは扱いません。
+Safari では、OTP とプロフィールの非同期処理後に初回登録を開始できないことがあります。その場合はログイン状態を維持し、設定画面から登録します。生体認証は iOS の実機で確認します。[パスキーとユーザー操作](../reference/supabase-auth.md#パスキー)

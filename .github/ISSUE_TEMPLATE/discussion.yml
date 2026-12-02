@@ -1,0 +1,15 @@
+name: 仕様・方針の相談
+description: 実装前に判断したい内容を整理する
+labels: [discussion]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: 決めたいこと
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: 背景・候補
+      description: 判断に必要な情報や、検討している案を記載してください。
