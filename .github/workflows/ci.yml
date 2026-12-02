@@ -20,14 +20,36 @@ jobs:
       VITE_SUPABASE_URL: https://ryu-charge-test.invalid
       VITE_SUPABASE_PUBLISHABLE_KEY: test-publishable-key
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - name: ソースを取得
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+      - name: Node.js を準備
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: '24'
           cache: npm
-      - run: npm ci
-      - run: npm run lint
-      - run: npm test
-      - run: npm run build
+      - name: 依存パッケージをインストール
+        run: |
+          npm ci || {
+            echo '::error title=依存パッケージの準備に失敗::上の npm ログを確認してください。依存を変更した場合は package-lock.json も確認してください。'
+            exit 1
+          }
+      - name: Lint を実行
+        run: |
+          npm run lint || {
+            echo '::error title=Lint に失敗::上のログに表示されたファイル・行とルール名を確認し、修正後に npm run lint を実行してください。'
+            exit 1
+          }
+      - name: 全テストを実行
+        run: |
+          npm test || {
+            echo '::error title=テストに失敗::上のログで失敗したテスト名と期待値を確認し、同じテストをローカルで再実行してください。'
+            exit 1
+          }
+      - name: 本番向けにビルド
+        run: |
+          npm run build || {
+            echo '::error title=ビルドに失敗::上のログで最初のエラーを確認し、修正後に npm run build を実行してください。'
+            exit 1
+          }
