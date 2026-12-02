@@ -405,11 +405,10 @@ function AppContent() {
               if (!isCurrentSession()) return
               if (isDemo && saved) {
                 const roomId = selectedRoom.id
-                queryClient.setQueryData(campusKey(userId, 'reviews', 'list', roomId), reviews => {
-                  if (!reviews) return reviews
-                  return reviewEditor.review
+                queryClient.setQueryData(campusKey(userId, 'reviews', 'list', roomId), (reviews = []) => {
+                  return reviews.some(review => review.id === saved.id)
                     ? reviews.map(review => review.id === saved.id ? saved : review)
-                    : [saved, ...reviews.filter(review => review.id !== saved.id)]
+                    : [saved, ...reviews]
                 })
                 queryClient.setQueryData(campusKey(userId, 'reviews', 'posted', roomId), true)
                 setSavedDemoReviewRoom(roomId)

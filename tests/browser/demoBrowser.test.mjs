@@ -158,10 +158,19 @@ test('a demo review stays in its tab across reload and is cleared on logout', as
     await page.getByRole('button', { name: 'レビューを投稿', exact: true }).click()
     await page.getByRole('button', { name: '5つ星' }).click()
     await page.getByLabel('コメント（任意）').fill('同じタブの試用レビュー')
-    await page.getByRole('button', { name: '投稿する', exact: true }).click()
-    await expect(page.getByText('このタブに保存しました。', { exact: true })).toBeVisible()
+    const refresh = Promise.withResolvers()
+    await page.route(url => url.pathname.endsWith('/rest/v1/room_reviews') && url.searchParams.get('select')?.includes('comment'), async route => {
+      await refresh.promise
+      await route.fallback()
+    })
     const trial = page.getByText('同じタブの試用レビュー', { exact: true })
-    await expect(trial).toBeVisible()
+    try {
+      await page.getByRole('button', { name: '投稿する', exact: true }).click()
+      await expect(page.getByText('このタブに保存しました。', { exact: true })).toBeVisible()
+      await expect(trial).toBeVisible()
+    } finally {
+      refresh.resolve()
+    }
     await page.reload()
     await expect(trial).toBeVisible()
 
