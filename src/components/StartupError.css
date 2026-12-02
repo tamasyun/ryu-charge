@@ -1,0 +1,11 @@
+.startup-error {
+  max-width: 38rem;
+  margin: 0 auto;
+  padding: 3rem 1.25rem;
+}
+
+.startup-error h2 { font-size: 1.25rem; }
+.startup-error p { margin-block: 0.75rem; }
+.startup-error ul { padding-inline-start: 1.5rem; }
+.startup-error-actions { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 1.25rem; }
+.startup-error-actions button, .post-dialog-actions button { cursor: pointer; }

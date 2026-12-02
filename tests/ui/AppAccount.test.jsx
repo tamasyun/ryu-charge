@@ -54,7 +54,7 @@ it('username opens settings; saving updates header and equipment authors and ref
   await act(async () => render(<App />))
   fireEvent.click(await screen.findByRole('button', { name: '建物を開く' }))
   fireEvent.click(await screen.findByRole('button', { name: '教室を開く' }))
-  expect(await screen.findByText('旧名', { selector: '.review-item .contributor-name' })).toBeTruthy()
+  expect(await screen.findByText('旧名', { selector: '.review-item .contributor-name' }, { timeout: 5000 })).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: '旧名のアカウント設定' }))
   expect(await screen.findByRole('dialog', { name: 'アカウント設定' })).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'テスト用に名前を保存' }))

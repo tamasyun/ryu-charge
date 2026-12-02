@@ -28,7 +28,6 @@ test('production delays optional features and recovers when a deployed chunk dis
     page.setDefaultTimeout(8000)
     await page.addInitScript(() => {
       window.PublicKeyCredential = undefined
-      window.alert = message => { window.testDemoNotice = message }
     })
     const seen = new Set()
     let documentLoads = 0
@@ -83,9 +82,11 @@ test('production delays optional features and recovers when a deployed chunk dis
 
     await email.fill('demo@example.com')
     await page.getByRole('dialog').locator('form').getByRole('button', { name: 'ログイン', exact: true }).click()
+    const notice = page.getByRole('dialog', { name: 'デモアカウントのご案内' })
+    await expect(notice).toContainText('デモアカウントでログインしました')
+    await notice.getByRole('button', { name: '閉じる', exact: true }).click()
     await expect(page.getByRole('button', { name: 'デモアカウントのアカウント設定' })).toBeVisible()
     assert.equal(seen.has(demoChunk), true)
-    await page.waitForFunction(() => window.testDemoNotice?.includes('デモアカウントでログインしました'))
     await page.reload({ waitUntil: 'domcontentloaded' })
     await expect(page.getByRole('button', { name: 'デモアカウントのアカウント設定' })).toBeVisible()
   } finally {

@@ -41,3 +41,11 @@ JS
 デプロイ前から開いているタブは、後から分割ファイルが必要になったときに、旧ビルドの URL を参照することがあります。そのファイルが配信先にない場合、動的 import が失敗し、Vite が `vite:preloadError` を通知します。`event.payload` に元のエラーが入ります。琉CHARGE は同じタブ・同じビルドにつき一度だけオンライン時に自動再読み込みし、取得に再度失敗した画面には手動で再読み込みするボタンを表示します。[Vite の読み込みエラー](https://vite.dev/guide/build#load-error-handling) · [復帰処理](../../src/main.jsx)
 
 `Cache-Control: no-cache` を受け取ったブラウザーは、HTML をキャッシュから再利用する前にサーバーへ再検証します。Vercel の `vercel.json` では `headers` に対象パス（`source`）と返すヘッダーを指定します。琉CHARGE の対象は `/` と `/index.html` です。配信後は `curl -I 'https://ryu-charge.vercel.app/'` と `curl -I 'https://ryu-charge.vercel.app/index.html'` で実際のレスポンスを確認できます。[HTTP キャッシュ仕様](https://www.rfc-editor.org/rfc/rfc9111.html#section-5.2.2.4) · [Vercel の headers](https://vercel.com/docs/project-configuration/vercel-json#headers) · [配信設定](../../vercel.json)
+
+## 起動時のエラーと削除確認
+
+起動時は `VITE_SUPABASE_URL` と `VITE_SUPABASE_PUBLISHABLE_KEY` を検査します。接続に必要な値が不足しているときは画面に変数名を表示します。変数の設定を修正した後は、開発サーバーを再起動するか配信先で再ビルドします。
+
+アプリの描画に失敗した場合は Error Boundary が案内を表示します。「もう一度表示」で画面を開き直せます。古いタブで分割ファイルを取得できない場合などは「ページを再読み込み」を使います。[React の Error Boundary](https://react.dev/reference/react/Component#catching-rendering-errors-with-an-error-boundary)
+
+投稿の削除確認やデモへのログイン案内は Base UI のダイアログを使います。削除確認では「キャンセル」にフォーカスが入り、Esc またはキャンセルで閉じます。削除要求を送るのは「削除する」を選んだ場合です。処理の失敗や写真の回収待ちは、対象の投稿一覧に表示します。

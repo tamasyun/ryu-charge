@@ -1,3 +1,4 @@
+import { NoticeDialog } from '../PostDialogs'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Dialog } from '@base-ui/react/dialog'
 import { setKeepSignedIn, supabase } from '../../lib/supabase'
@@ -55,7 +56,7 @@ function authErrorMessage(error, action, mode) {
   return '認証コードを送信できませんでした。入力内容と通信状況を確認して、もう一度お試しください。'
 }
 
-function LoginDialogContent({ initialMode, onClose, returnFocusRef, onPasskeyNotice }) {
+function LoginDialogContent({ initialMode, onClose, returnFocusRef, onPasskeyNotice, onDemoNotice }) {
   const emailInputId = useId()
   const codeInputId = useId()
   const titleRef = useRef(null)
@@ -136,7 +137,7 @@ function LoginDialogContent({ initialMode, onClose, returnFocusRef, onPasskeyNot
         storeRememberedEmail(normalizedEmail, rememberEmail)
         onClose()
         const passkeyNotice = await registerInitialPasskey(data.user)
-        window.alert(passkeyNotice ? `${DEMO_NOTICE}\n\n${passkeyNotice}` : DEMO_NOTICE)
+        onDemoNotice(passkeyNotice ? `${DEMO_NOTICE}\n\n${passkeyNotice}` : DEMO_NOTICE)
       } catch (error) {
         setErrorMessage(error.message)
       } finally { setBusy(false) }
@@ -216,7 +217,7 @@ function LoginDialogContent({ initialMode, onClose, returnFocusRef, onPasskeyNot
       if (!demoPasskeyLogin) setKeepSignedIn(true)
       await passkeys.signIn(token, email)
       onClose()
-      if (demoPasskeyLogin) window.alert(DEMO_NOTICE)
+      if (demoPasskeyLogin) onDemoNotice(DEMO_NOTICE)
     } catch (error) {
       setErrorMessage(error?.code === 'captcha_failed'
         ? authErrorMessage(error, 'send', 'login') : passkeyErrorMessage(error))
@@ -419,18 +420,22 @@ function LoginDialogContent({ initialMode, onClose, returnFocusRef, onPasskeyNot
 }
 
 export default function LoginDialog({ open, initialMode = 'login', onClose, onAfterClose, returnFocusRef, onPasskeyNotice }) {
+  const [demoNotice, setDemoNotice] = useState('')
   return (
-    <Dialog.Root
-      open={open}
-      onOpenChange={nextOpen => { if (!nextOpen) onClose() }}
-      onOpenChangeComplete={nextOpen => { if (!nextOpen) onAfterClose() }}
-    >
-      <Dialog.Portal>
-        <Dialog.Backdrop className="login-overlay" />
-        <Dialog.Viewport className="login-viewport">
-          <LoginDialogContent initialMode={initialMode} onClose={onClose} returnFocusRef={returnFocusRef} onPasskeyNotice={onPasskeyNotice} />
-        </Dialog.Viewport>
-      </Dialog.Portal>
-    </Dialog.Root>
+    <>
+      <Dialog.Root
+        open={open}
+        onOpenChange={nextOpen => { if (!nextOpen) onClose() }}
+        onOpenChangeComplete={nextOpen => { if (!nextOpen) onAfterClose() }}
+      >
+        <Dialog.Portal>
+          <Dialog.Backdrop className="login-overlay" />
+          <Dialog.Viewport className="login-viewport">
+            <LoginDialogContent initialMode={initialMode} onClose={onClose} returnFocusRef={returnFocusRef} onPasskeyNotice={onPasskeyNotice} onDemoNotice={setDemoNotice} />
+          </Dialog.Viewport>
+        </Dialog.Portal>
+      </Dialog.Root>
+      {demoNotice && <NoticeDialog title="デモアカウントのご案内" message={demoNotice} onClose={() => setDemoNotice('')} />}
+    </>
   )
 }
