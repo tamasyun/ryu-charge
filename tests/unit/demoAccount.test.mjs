@@ -10,13 +10,13 @@ function memory() {
 }
 
 function fixture() {
-  const storage = memory(), session = memory()
+  const storage = memory()
   let sequence = 0
-  const options = { storage: () => storage, session: () => session, uuid: () => `local-${++sequence}` }
-  return { demo: createDemoAccount(options), storage, session, options }
+  const options = { storage: () => storage, uuid: () => `local-${++sequence}` }
+  return { demo: createDemoAccount(options), storage, options }
 }
 
-test('reserved email is exact; local account persists without a server session', () => {
+test('reserved email is exact; demo survives reload of its tab and resets on logout', () => {
   const f = fixture()
   assert.equal(isDemoEmail(' DEMO@EXAMPLE.COM '), true)
   for (const email of ['x-demo@example.com', 'demo@example.com.evil', 'demo@u-ryukyu.ac.jp', null]) assert.equal(isDemoEmail(email), false)
@@ -29,8 +29,10 @@ test('reserved email is exact; local account persists without a server session',
   f.demo.signOut()
   assert.equal(reload.getUser(), null)
   assert.throws(() => reload.rows('rooms'))
-  reload.signIn()
-  assert.equal(reload.rows('rooms').length, 1)
+  const fresh = reload.signIn()
+  assert.notEqual(fresh.user.id, user.id)
+  assert.equal(reload.rows('rooms').length, 0)
+  assert.equal(f.storage.getItem(DEMO_STORAGE_KEY).includes('local-room'), false)
   const otherBrowser = fixture()
   otherBrowser.demo.signIn()
   assert.equal(otherBrowser.demo.rows('rooms').length, 0)
@@ -53,54 +55,6 @@ test('fresh public records are overlaid, never frozen or modified; authors track
   assert.equal(latest[0].rooms.length, 3)
   assert.equal(latest[0].rooms.find(room => room.id === 'local-room').author_nickname, '試用ユーザー')
   assert.equal(storage.getItem(DEMO_STORAGE_KEY).includes('最新教室'), false)
-})
-
-test('blank-email passkey login follows the last account kind and explicit email takes priority', () => {
-  const { demo, options } = fixture()
-  assert.equal(demo.shouldUsePasskey(''), false)
-  demo.signIn()
-  assert.equal(demo.shouldUsePasskey(''), true)
-  demo.savePasskeys([{ id: 'saved-key' }])
-  demo.signOut()
-  assert.equal(demo.shouldUsePasskey(''), true)
-  assert.equal(demo.shouldUsePasskey('  '), true)
-  assert.equal(demo.shouldUsePasskey('student@ie.u-ryukyu.ac.jp'), false)
-  assert.equal(demo.shouldUsePasskey(null), false)
-  demo.rememberRealSignIn()
-  assert.equal(demo.shouldUsePasskey(''), false)
-  assert.equal(demo.shouldUsePasskey('demo@example.com'), true)
-  demo.signIn()
-  demo.signOut()
-  const reloaded = createDemoAccount(options)
-  assert.equal(reloaded.shouldUsePasskey(''), true)
-})
-
-test('new browser accounts claim first enrollment once across reloads and failed attempts', () => {
-  const f = fixture()
-  assert.equal(f.demo.signIn().isNewAccount, true)
-  assert.equal(f.demo.claimInitialPasskeyEnrollment(), true)
-  assert.equal(f.demo.claimInitialPasskeyEnrollment(), false)
-  f.demo.signOut()
-  const reloaded = createDemoAccount(f.options)
-  assert.equal(reloaded.signIn().isNewAccount, false)
-  assert.equal(reloaded.claimInitialPasskeyEnrollment(), false)
-  reloaded.removeAccount()
-  assert.equal(reloaded.signIn().isNewAccount, true)
-  assert.equal(reloaded.claimInitialPasskeyEnrollment(), true)
-})
-
-test('legacy demo accounts receive one enrollment offer; registered accounts do not', () => {
-  const f = fixture()
-  f.demo.signIn()
-  const previous = JSON.parse(f.storage.getItem(DEMO_STORAGE_KEY))
-  delete previous.initialPasskeyEnrollmentClaimed
-  f.storage.setItem(DEMO_STORAGE_KEY, JSON.stringify(previous))
-  assert.equal(f.demo.claimInitialPasskeyEnrollment(), true)
-  assert.equal(f.demo.claimInitialPasskeyEnrollment(), false)
-  f.demo.removeAccount()
-  f.demo.signIn()
-  f.demo.savePasskeys([{ id: 'existing-key' }])
-  assert.equal(f.demo.claimInitialPasskeyEnrollment(), false)
 })
 
 test('only local reviews can be deleted; quota failures and in-flight mode changes never fall through', () => {
@@ -165,13 +119,15 @@ test('fetch guard blocks all mutation methods and Request objects before reachin
   await assert.rejects(readOnly('https://example.com', { method: 'POST' }))
 })
 
-test('local account deletion removes the overlay and credential metadata, leaving unrelated storage intact', () => {
+test('logout removes only the trial data from the tab', () => {
   const { demo, storage } = fixture()
   storage.setItem('production-auth', 'untouched')
   demo.signIn()
-  demo.savePasskeys([{ id: 'passkey' }])
-  assert.deepEqual(demo.removeAccount(), { deleted: true })
+  demo.updateNickname('試用の名前')
+  demo.signOut()
   assert.equal(storage.getItem(DEMO_STORAGE_KEY), null)
   assert.equal(storage.getItem('production-auth'), 'untouched')
   assert.equal(demo.isActive(), false)
+  demo.signIn()
+  assert.equal(demo.profile().nickname, 'デモアカウント')
 })

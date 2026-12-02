@@ -1,6 +1,6 @@
 import { createProjectClient } from './createSupabaseClient'
 import { createAuthStorage } from './authStorage'
-import { demoSession } from '../demo/session.js'
+import { demoSession, loadDemoAccount } from '../demo/session.js'
 import { createAppAuth } from '../demo/auth.js'
 import { guardedFetch } from '../demo/network.js'
 
@@ -25,10 +25,6 @@ export const setKeepSignedIn = authStorage.setKeepSignedIn
 
 // Authユーザー削除後、サーバーへのsignOutが失敗しても保存済みセッションを除去する。
 export async function clearDeletedAccountSession() {
-  if (demoSession.isActive()) {
-    demoSession.signOut()
-    return
-  }
   try {
     await supabase.auth.signOut({ scope: 'local' })
   } finally {
@@ -57,4 +53,13 @@ const publicReadClient = createProjectClient(supabaseUrl, import.meta.env.VITE_S
 })
 
 export const appAuth = createAppAuth(supabase.auth, demoSession)
-export const getDataClient = () => demoSession.isActive() ? publicReadClient : supabase
+const normalAccess = { client: supabase, demo: null, check: null }
+
+// 操作の開始時に接続先を確定する。読み取り中にデモを終了した場合は結果を破棄する。
+export async function getDataAccess() {
+  if (!demoSession.isActive()) return normalAccess
+  const check = demoSession.capture()
+  const demo = await loadDemoAccount()
+  check()
+  return { client: publicReadClient, demo, check }
+}

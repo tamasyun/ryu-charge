@@ -5,7 +5,7 @@ import { campusKey } from '../../lib/campusQueries'
 import { checkUserHasReviewed, fetchReviews } from '../../services/reviews'
 import './RoomReviews.css'
 
-export default function RoomReviews({ roomId, onWrite, onEdit, onLogin, onDeleted }) {
+export default function RoomReviews({ roomId, savedInDemo, onWrite, onEdit, onLogin, onDeleted }) {
   const { authState, canPost, status: profileStatus } = useAuth()
   const { userId } = authState.scope
   const reviews = useQuery({
@@ -14,7 +14,7 @@ export default function RoomReviews({ roomId, onWrite, onEdit, onLogin, onDelete
   })
   const posted = useQuery({
     queryKey: campusKey(userId, 'reviews', 'posted', roomId),
-    queryFn: () => checkUserHasReviewed(roomId),
+    queryFn: () => checkUserHasReviewed(roomId, userId),
     enabled: userId !== null,
   })
   const hasReviewed = posted.data === true
@@ -39,6 +39,7 @@ export default function RoomReviews({ roomId, onWrite, onEdit, onLogin, onDelete
             : 'レビューを投稿'}
         </button>
       </div>
+      {savedInDemo && <p className="review-note" role="status">このタブに保存しました。</p>}
       <ReviewList
         reviews={reviews.data}
         loading={reviews.isPending}

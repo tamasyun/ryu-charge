@@ -1,6 +1,6 @@
 import { roomEditDeadline } from '../utils/roomEditDeadline.js'
 import { ROOM_ACCESS_ALREADY_REGISTERED } from '../utils/roomAccess.js'
-import { createDemoSession, defaultDemoSession, DEMO_STORAGE_KEY, SESSION_KEY } from './session.js'
+import { createDemoSession, defaultDemoSession } from './session.js'
 
 export { DEMO_EMAIL, DEMO_NOTICE, DEMO_STORAGE_KEY, isDemoEmail } from './session.js'
 
@@ -8,23 +8,18 @@ export function createDemoAccount(options = {}) {
   return createAccount(createDemoSession(options), options.uuid ?? (() => crypto.randomUUID()))
 }
 
-function createAccount({ api, read, write, requireActive, rememberAccountKind, emit, storage, session }, uuid) {
+function createAccount({ api, read, write, requireActive, emit }, uuid) {
   const account = {
     ...api,
     signIn() {
-      const isNewAccount = !read()
-      if (isNewAccount) write({ version: 1, userId: uuid(), nickname: 'デモアカウント', rooms: [], outlets: [], reviews: [], photos: [], passkeys: [], initialPasskeyEnrollmentClaimed: false })
-      session().setItem(SESSION_KEY, 'active')
-      rememberAccountKind('demo')
-      emit('SIGNED_IN')
-      return { user: api.getUser(), isNewAccount }
-    },
-    claimInitialPasskeyEnrollment() {
-      const data = requireActive()
-      // 旧デモデータにも一度だけ登録を案内する。失敗時の再登録は設定から行う。
-      if (data.initialPasskeyEnrollmentClaimed === true || data.passkeys.length) return false
-      write({ ...data, initialPasskeyEnrollmentClaimed: true })
-      return true
+      if (!read()) {
+        write({
+          userId: uuid(), nickname: 'デモアカウント',
+          rooms: [], outlets: [], reviews: [], photos: [], room_access_posts: [],
+        })
+        emit('SIGNED_IN')
+      }
+      return { user: api.getUser() }
     },
     profile() {
       const data = requireActive()
@@ -76,28 +71,18 @@ function createAccount({ api, read, write, requireActive, rememberAccountKind, e
     },
     updateReview(id, { rating, comment }) {
       const data = requireActive()
-      if (!data.reviews.some(row => row.id === id && row.user_id === data.userId)) {
-        throw new Error('自分が追加したレビューだけ編集できます。')
-      }
-      const reviews = data.reviews.map(row => row.id === id ? { ...row, rating, comment } : row)
+      const current = data.reviews.find(row => row.id === id && row.user_id === data.userId)
+      if (!current) throw new Error('自分が追加したレビューだけ編集できます。')
+      const updated = { ...current, rating, comment }
+      const reviews = data.reviews.map(row => row === current ? updated : row)
       write({ ...data, reviews })
+      return { ...updated, author_nickname: data.nickname }
     },
     removeReview(id) {
       const data = requireActive()
       if (!data.reviews.some(row => row.id === id)) throw new Error('自分が追加したレビューだけ削除できます。')
       write({ ...data, reviews: data.reviews.filter(row => row.id !== id) })
       return { imageCleanupPending: false }
-    },
-    savePasskeys(passkeys) {
-      const data = read()
-      if (!data) throw new Error('デモアカウントがありません。')
-      write({ ...data, passkeys })
-    },
-    removeAccount() {
-      requireActive()
-      storage().removeItem(DEMO_STORAGE_KEY)
-      api.signOut()
-      return { deleted: true }
     },
     mergeBuildings(buildings) {
       const data = requireActive()

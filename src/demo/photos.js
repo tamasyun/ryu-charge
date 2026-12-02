@@ -1,4 +1,3 @@
-import { demoAccount } from './account.js'
 import { processImages } from '../utils/imageProcessor.js'
 
 function dataUrl(file) {
@@ -11,9 +10,6 @@ function dataUrl(file) {
 }
 
 export async function prepareDemoPhotos(files, onProgress) {
-  const guard = demoAccount.capture()
   const converted = await processImages(files, onProgress)
-  const urls = await Promise.all(converted.map(dataUrl))
-  guard()
-  return urls
+  return Promise.all(converted.map(dataUrl))
 }

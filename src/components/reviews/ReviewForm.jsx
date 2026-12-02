@@ -83,12 +83,10 @@ export default function ReviewForm({ roomId, roomName, review, canPost, onCancel
     setErrorMessage('')
     try {
       const fields = { rating, comment: message || null }
-      if (isEditing) {
-        await updateReview(review.id, fields)
-      } else {
-        await createReview({ roomId, ...fields, imageFile })
-      }
-      onSubmitted()
+      const saved = isEditing
+        ? await updateReview(review.id, fields)
+        : await createReview({ roomId, ...fields, imageFile })
+      onSubmitted(saved)
     } catch (error) {
       if (!isEditing && error?.code === '23505') {
         setErrorMessage('この教室にはすでにレビューを投稿しています。')

@@ -1,3 +1,4 @@
+import { isDemoEmail } from '../../demo/session.js'
 import { Suspense, useEffect, useId, useRef, useState } from 'react'
 import { Dialog } from '@base-ui/react/dialog'
 import { supabase } from '../../lib/supabase'
@@ -55,6 +56,8 @@ function PasskeyRow({ passkey, busy, onRename, onRemove }) {
 }
 
 function SettingsContent({ user, profile, busy, setBusy, onSaved, onDeleted }) {
+  const isDemo = isDemoEmail(user.email)
+  const menuItems = isDemo ? ['nickname'] : ['nickname', 'passkeys', 'delete']
   const [view, setView] = useState('menu')
   const titleRef = useRef(null)
   const [nickname, setNickname] = useState(profile.nickname)
@@ -69,12 +72,13 @@ function SettingsContent({ user, profile, busy, setBusy, onSaved, onDeleted }) {
   }, [view])
 
   useEffect(() => {
+    if (isDemo) return undefined
     let active = true
     deletion.status().then(data => { if (active) setPending(Boolean(data?.pending)) }).catch(() => {
       // 削除用サーバーが未配備でも、名前変更・パスキー管理は利用できる。
     })
     return () => { active = false }
-  }, [])
+  }, [isDemo])
 
   useEffect(() => {
     if (view !== 'passkeys') return undefined
@@ -136,7 +140,7 @@ function SettingsContent({ user, profile, busy, setBusy, onSaved, onDeleted }) {
     </div>
     {pending && <p className="login-error" role="alert">削除処理が途中です。「アカウント削除」から再試行してください。</p>}
     {view === 'menu' && <nav className="account-menu" aria-label="アカウント設定の項目">
-      {['nickname', 'passkeys', 'delete'].map(item => <button key={item} type="button"
+      {menuItems.map(item => <button key={item} type="button"
         disabled={busy || (pending && item !== 'delete')} className={item === 'delete' ? 'account-menu-danger' : ''}
         onClick={() => navigate(item)}>{titles[item]}<span aria-hidden="true">›</span></button>)}
     </nav>}
