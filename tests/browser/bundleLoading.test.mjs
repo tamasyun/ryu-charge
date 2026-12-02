@@ -1,0 +1,94 @@
+import assert from 'node:assert/strict'
+import { after, before, test } from 'node:test'
+import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { chromium, expect } from '@playwright/test'
+import { build, preview } from 'vite'
+
+let outDir, server, baseURL, manifest
+
+before(async () => {
+  outDir = await mkdtemp(join(tmpdir(), 'ryu-charge-test-bundle-'))
+  await build({ build: { outDir, manifest: true }, logLevel: 'silent' })
+  manifest = JSON.parse(await readFile(join(outDir, '.vite/manifest.json'), 'utf8'))
+  server = await preview({ build: { outDir }, preview: { host: '127.0.0.1', port: 0 }, logLevel: 'silent' })
+  baseURL = `http://127.0.0.1:${server.httpServer.address().port}`
+})
+
+after(async () => {
+  await server?.close()
+  if (outDir) await rm(outDir, { recursive: true, force: true })
+})
+
+test('production delays optional features and recovers when a deployed chunk disappears', async () => {
+  const browser = await chromium.launch()
+  try {
+    const page = await browser.newPage()
+    page.setDefaultTimeout(8000)
+    await page.addInitScript(() => {
+      window.PublicKeyCredential = undefined
+      window.alert = message => { window.testDemoNotice = message }
+    })
+    const seen = new Set()
+    let documentLoads = 0
+    let failLoginChunk = true
+    const loginChunk = '/' + manifest['src/components/auth/LoginDialog.jsx'].file
+    const demoChunk = '/' + manifest['src/demo/account.js'].file
+
+    await page.route('**/*', route => {
+      const url = new URL(route.request().url())
+      if (url.origin !== baseURL) {
+        if (url.pathname.startsWith('/rest/v1/')) return route.fulfill({ json: [], headers: { 'access-control-allow-origin': baseURL } })
+        return route.abort()
+      }
+      if (url.pathname === '/') documentLoads++
+      seen.add(url.pathname)
+      if (failLoginChunk && url.pathname === loginChunk) return route.fulfill({ status: 404 })
+      return route.continue()
+    })
+
+    await page.goto(baseURL)
+    const login = page.getByRole('button', { name: 'ログイン', exact: true })
+    await expect(login).toBeVisible()
+    for (const id of [
+      'src/components/auth/LoginDialog.jsx', 'src/components/auth/AccountSettingsDialog.jsx',
+      'src/components/auth/ProfileDialog.jsx', 'src/components/auth/DeleteAccountForm.jsx',
+      'src/components/buildings/BuildingRooms.jsx', 'src/components/buildings/BuildingDataForm.jsx',
+      'src/components/reviews/ReviewForm.jsx', 'src/components/photos/PhotoLightbox.jsx',
+      'src/utils/imageProcessor.js', 'src/demo/account.js', 'src/demo/passkeys.js',
+    ]) {
+      assert.equal(seen.has('/' + manifest[id].file), false, `Loaded on the initial page: ${id}`)
+    }
+
+    const reloaded = page.waitForEvent('framenavigated', frame => frame === page.mainFrame())
+    await login.click()
+    await reloaded
+    await expect(login).toBeVisible()
+    assert.equal(documentLoads, 2)
+
+    // With the same build still served, a second failure keeps the map available.
+    await login.click()
+    const reload = page.getByRole('button', { name: 'ページを再読み込み' })
+    await expect(reload).toBeVisible()
+    await expect(page.locator('.leaflet-container')).toBeVisible()
+    assert.equal(documentLoads, 2)
+
+    failLoginChunk = false
+    await reload.click()
+    await login.click()
+    const email = page.getByLabel('大学のメールアドレス')
+    await expect(email).toBeVisible()
+    assert.equal(seen.has(demoChunk), false)
+
+    await email.fill('demo@example.com')
+    await page.getByRole('dialog').locator('form').getByRole('button', { name: 'ログイン', exact: true }).click()
+    await expect(page.getByRole('button', { name: 'デモアカウントのアカウント設定' })).toBeVisible()
+    assert.equal(seen.has(demoChunk), true)
+    await page.waitForFunction(() => window.testDemoNotice?.includes('デモアカウントでログインしました'))
+    await page.reload({ waitUntil: 'domcontentloaded' })
+    await expect(page.getByRole('button', { name: 'デモアカウントのアカウント設定' })).toBeVisible()
+  } finally {
+    await browser.close()
+  }
+})

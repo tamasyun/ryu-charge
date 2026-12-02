@@ -1,11 +1,14 @@
-import { useEffect, useRef, useState } from 'react'
-import BuildingDataForm from './BuildingDataForm'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import RoomAccessList from './RoomAccessList'
 import PostActionsMenu from '../PostActionsMenu'
 import { roomEditDeadline } from '../../utils/roomEditDeadline.js'
 import PhotoViewer from '../photos/PhotoViewer'
-import { IMAGE_ACCEPT } from '../../utils/imageProcessor.js'
+import { IMAGE_ACCEPT } from '../../utils/imageAccept.js'
 import { authorLabel } from '../../utils/nickname'
+import { lazyFeature } from '../../utils/lazyFeature'
+import '../reviews/RoomReviews.css'
+
+const BuildingDataForm = lazyFeature(() => import('./BuildingDataForm'))
 
 function reviewOverviewLabel(overview, buildingId, roomId) {
   if (overview.buildingId !== buildingId || overview.status === 'loading') {
@@ -76,18 +79,20 @@ function RoomDetails({
     return (
       <>
         {message}
-        <BuildingDataForm
-          building={building}
-          formMode={editMode}
-          record={editMode === 'outlet' ? { ...editRecord, room_id: room.id } : editRecord}
-          loadAcademicUnits={loadAcademicUnits}
-          onSubmit={fields => changeRecord(editing.table, editRecord.id, fields)}
-          onCancel={() => {
-            setEditing(null)
-            setErrorMessage('')
-          }}
-          saving={saving}
-        />
+        <Suspense fallback={<p role="status">フォームを読み込み中…</p>}>
+          <BuildingDataForm
+            building={building}
+            formMode={editMode}
+            record={editMode === 'outlet' ? { ...editRecord, room_id: room.id } : editRecord}
+            loadAcademicUnits={loadAcademicUnits}
+            onSubmit={fields => changeRecord(editing.table, editRecord.id, fields)}
+            onCancel={() => {
+              setEditing(null)
+              setErrorMessage('')
+            }}
+            saving={saving}
+          />
+        </Suspense>
       </>
     )
   }

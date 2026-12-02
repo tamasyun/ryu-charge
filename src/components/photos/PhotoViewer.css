@@ -82,6 +82,7 @@
 }
 
 .photo-viewer-close {
+  z-index: 1;
   top: max(12px, env(safe-area-inset-top, 0px));
   right: max(12px, env(safe-area-inset-right, 0px));
 }

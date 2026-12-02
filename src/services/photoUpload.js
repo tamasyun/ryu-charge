@@ -1,4 +1,3 @@
-import { extensionForType, processImages } from '../utils/imageProcessor.js'
 import { removePhotoObjects } from './photoRemoval.js'
 
 const RECOVERY_KEY = 'ryu-charge:photo-recovery'
@@ -30,11 +29,12 @@ function isDefiniteRejection(error) {
   return /^(22|23|42|44|P0)/.test(error?.code || '') || /^PGRST(1|2)/.test(error?.code || '')
 }
 
-export function createPhotoUploader(client, { prepare = processImages, recordRecovery = rememberRecovery, track = trackUpload, verifyAbsent } = {}) {
+export function createPhotoUploader(client, { prepare, recordRecovery = rememberRecovery, track = trackUpload, verifyAbsent } = {}) {
   return async function uploadPhotos({ bucket, folder, files, table, makeRecord, onProgress = () => {} }) {
     if (!RETURN_COLUMNS[table]) throw new Error('写真の保存先が不正です。')
     // 5枚すべてを変換できるまでStorage/DBを変更しない。
-    const converted = await prepare(files, onProgress)
+    const { extensionForType, processImages } = await import('../utils/imageProcessor.js')
+    const converted = await (prepare ?? processImages)(files, onProgress)
     const paths = []
     const records = []
     const id = crypto.randomUUID()

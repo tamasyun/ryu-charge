@@ -2,13 +2,12 @@ import { appAuth, getDataClient } from '../lib/supabase'
 import { fetchAuthorNames } from './profiles'
 import { createPhotoUploader } from './photoUpload.js'
 import { createReviewDeleter } from './reviewDeletion.js'
-import { demoAccount } from '../demo/account.js'
-import { prepareDemoPhotos } from '../demo/photos.js'
+import { demoSession, loadActiveDemoAccount } from '../demo/session.js'
 
 // レビュー一覧取得（image_url を追加）
 export async function fetchReviews(roomId) {
-  const demo = demoAccount.isActive()
-  const guard = demo ? demoAccount.capture() : () => {}
+  const demo = demoSession.isActive() ? await loadActiveDemoAccount() : null
+  const guard = demo?.capture()
   const client = getDataClient()
   const { data, error } = await client
     .from('room_reviews')
@@ -18,18 +17,24 @@ export async function fetchReviews(roomId) {
 
   if (error) throw error
   const authorNames = await fetchAuthorNames((data ?? []).map(review => review.user_id), client)
-  guard()
-  const local = demo ? demoAccount.reviews(roomId) : []
+  guard?.()
+  const local = demo ? demo.reviews(roomId) : []
   return [...local.reverse(), ...(data ?? []).map(review => ({ ...review, author_nickname: authorNames.get(review.user_id) }))]
 }
 
 // 写真付きレビューはアップロードからDB登録・失敗時の回収まで一括して扱う。
 export async function createReview({ roomId, rating, comment, imageFile = null }) {
-  if (demoAccount.isActive()) {
-    const guard = demoAccount.capture()
-    const image_url = imageFile ? (await prepareDemoPhotos([imageFile]))[0] : null
+  if (demoSession.isActive()) {
+    const demo = await loadActiveDemoAccount()
+    const guard = demo.capture()
+    let imageUrl = null
+    if (imageFile) {
+      const { prepareDemoPhotos } = await import('../demo/photos.js')
+      const [url] = await prepareDemoPhotos([imageFile])
+      imageUrl = url
+    }
     guard()
-    demoAccount.add('reviews', [{ room_id: roomId, rating, comment, image_url }])
+    demo.add('reviews', [{ room_id: roomId, rating, comment, image_url: imageUrl }])
     return
   }
   const client = getDataClient()
@@ -47,8 +52,9 @@ export async function createReview({ roomId, rating, comment, imageFile = null }
 }
 
 export async function updateReview(id, { rating, comment }) {
-  if (demoAccount.isActive()) {
-    demoAccount.updateReview(id, { rating, comment })
+  if (demoSession.isActive()) {
+    const demo = await loadActiveDemoAccount()
+    demo.updateReview(id, { rating, comment })
     return
   }
   const { data, error } = await getDataClient()
@@ -64,8 +70,8 @@ export async function updateReview(id, { rating, comment }) {
 export async function fetchReviewOverview(roomIds) {
   const byRoom = {}
   if (roomIds.length === 0) return byRoom
-  const demo = demoAccount.isActive()
-  const guard = demo ? demoAccount.capture() : () => {}
+  const demo = demoSession.isActive() ? await loadActiveDemoAccount() : null
+  const guard = demo?.capture()
   const client = getDataClient()
 
   const pageSize = 1000
@@ -88,9 +94,9 @@ export async function fetchReviewOverview(roomIds) {
     if (reviews.length < pageSize) break
   }
 
-  guard()
+  guard?.()
   if (demo) {
-    for (const review of demoAccount.rows('reviews').filter(row => roomIds.includes(row.room_id))) {
+    for (const review of demo.rows('reviews').filter(row => roomIds.includes(row.room_id))) {
       const summary = byRoom[review.room_id] ?? { count: 0, ratingTotal: 0 }
       summary.count += 1
       summary.ratingTotal += review.rating
@@ -101,9 +107,8 @@ export async function fetchReviewOverview(roomIds) {
   return byRoom
 }
 
-// src/services/reviews.js の一番下に追加
 export async function checkUserHasReviewed(roomId) {
-  if (demoAccount.isActive()) return demoAccount.reviews(roomId).length > 0
+  if (demoSession.isActive()) return (await loadActiveDemoAccount()).reviews(roomId).length > 0
   const { data: { user } } = await appAuth.getUser()
   if (!user) return false
 
@@ -112,6 +117,7 @@ export async function checkUserHasReviewed(roomId) {
     .select('id')
     .eq('room_id', roomId)
     .eq('user_id', user.id)
+    .limit(1)
     .maybeSingle()
 
   if (error) {
@@ -123,6 +129,6 @@ export async function checkUserHasReviewed(roomId) {
 }
 
 export async function deleteReview(id) {
-  if (demoAccount.isActive()) return demoAccount.removeReview(id)
+  if (demoSession.isActive()) return (await loadActiveDemoAccount()).removeReview(id)
   return createReviewDeleter(getDataClient())(id)
 }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { demoAccount } from '../../demo/account.js'
+import { demoSession } from '../../demo/session.js'
 import { readRoomAccessFields } from '../../utils/roomAccess.js'
 import RoomAccessFields from './RoomAccessFields'
 
@@ -144,7 +144,7 @@ export default function BuildingDataForm({
       {showFields && (
         <p className="form-note">
           * 必須項目。
-          {!record && !demoAccount.isActive() && '登録した情報は他の利用者にも公開されます。'}
+          {!record && !demoSession.isActive() && '登録した情報は他の利用者にも公開されます。'}
           {!record && formMode === 'room' && '教室は投稿から1週間、編集・削除できます。'}
         </p>
       )}

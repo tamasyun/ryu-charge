@@ -1,7 +1,6 @@
 import { isUniversityEmail } from '../utils/universityEmail.js'
 import { isValidNickname, normalizeNickname } from '../utils/nickname.js'
-import { demoAccount, isDemoEmail } from '../demo/account.js'
-import { demoPasskeys } from '../demo/passkeys.js'
+import { demoSession, isDemoEmail, loadActiveDemoAccount, loadDemoAccount } from '../demo/session.js'
 
 // クライアントを受け取り、ログインと新規登録で同じ送信・検証処理を使う。
 export function createAccountService(client) {
@@ -29,7 +28,7 @@ export function createAccountService(client) {
   }
 
   return {
-    signInDemo() { return demoAccount.signIn() },
+    async signInDemo() { return (await loadDemoAccount()).signIn() },
     async sendCode({ email, mode, nickname, captchaToken }) {
       if (mode !== 'login' && mode !== 'signup') throw new Error('認証方法を確認してください。')
       const normalizedEmail = email.trim().toLowerCase()
@@ -58,7 +57,7 @@ export function createAccountService(client) {
 
     async updateNickname(user, value) {
       const nickname = normalizeNickname(value)
-      if (demoAccount.isUser(user) && isValidNickname(nickname)) return demoAccount.updateNickname(nickname)
+      if (demoSession.isUser(user) && isValidNickname(nickname)) return (await loadActiveDemoAccount()).updateNickname(nickname)
       if (!user?.id || !isUniversityEmail(user.email) || !isValidNickname(nickname)) {
         throw new Error('ニックネームを1〜20文字で入力してください。')
       }
@@ -69,8 +68,11 @@ export function createAccountService(client) {
     },
 
     async registerInitialPasskey(user) {
-      if (demoAccount.isUser(user)) {
-        if (!demoAccount.claimInitialPasskeyEnrollment()) return false
+      if (demoSession.isUser(user)) {
+        const guard = demoSession.capture()
+        const [{ demoPasskeys }, demo] = await Promise.all([import('../demo/passkeys.js'), loadActiveDemoAccount()])
+        guard()
+        if (!demo.claimInitialPasskeyEnrollment()) return false
         await demoPasskeys.register()
         return true
       }
@@ -87,7 +89,7 @@ export function createAccountService(client) {
     },
 
     async loadProfile(user) {
-      if (demoAccount.isUser(user)) return demoAccount.profile()
+      if (demoSession.isUser(user)) return (await loadActiveDemoAccount()).profile()
       const profile = await fetchProfile(user.id)
       if (profile) return profile
       // メール認証が済んでから公開プロフィールを作る。途中で閉じても再開できる。
