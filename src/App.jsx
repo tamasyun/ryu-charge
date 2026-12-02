@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useRef, useState } from 'react'
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query'
 import { campusKey } from './lib/campusQueries'
 import './App.css'
@@ -10,8 +10,9 @@ import { fetchRoomPhotos, uploadRoomPhotos } from './services/RoomPhotos.js'
 import { readRedirectIntent, clearRedirectIntent } from './utils/authRedirect'
 import { useMediaQuery } from './hooks/useMediaQuery'
 import { useReviewOverview } from './hooks/useReviewOverview'
-import BuildingDetailsPanel from './components/buildings/BuildingDetailsPanel'
-import CampusMap from './components/map/CampusMap'
+import CampusLayout from './components/buildings/CampusLayout'
+import AppHeader from './components/auth/AppHeader'
+import { useCampusSelection, selectCampusLocation } from './hooks/useCampusSelection'
 import DeferredDialog from './components/auth/DeferredDialog'
 import { lazyFeature } from './utils/lazyFeature'
 
@@ -41,10 +42,8 @@ function AppContent() {
   const isLandscape = useMediaQuery('(orientation: landscape)')
   const [sheetSnapIndex, setSheetSnapIndex] = useState(1)
   const [overviewRequest, setOverviewRequest] = useState(0)
-  const [selectedBuildingId, setSelectedBuildingId] = useState(null)
   const [isFormOpen, setIsFormOpen] = useState(false)
   const [formMode, setFormMode] = useState('outlet')
-  const [selectedRoomId, setSelectedRoomId] = useState(null)
   const [reviewEditor, setReviewEditor] = useState(null)
   const [saving, setSaving] = useState(false)
   const [actionError, setErrorMessage] = useState('')
@@ -92,10 +91,24 @@ function AppContent() {
   const buildingQuery = useQuery({ queryKey: buildingsKey, queryFn: fetchBuildings, enabled: authReady })
   const buildings = buildingQuery.data ?? EMPTY_BUILDINGS
   const needsNickname = hasUniversityEmail && profileStatus === 'missing'
+  const resetDetailState = useCallback(() => {
+    setFormMode('outlet')
+    setReviewEditor(null)
+    setIsFormOpen(false)
+    setLoginIntent(null)
+    setErrorMessage('')
+    setSheetSnapIndex(1)
+    setIsDesktopOpen(true)
+  }, [])
+  const { buildingId: selectedBuildingId, roomId: selectedRoomId } = useCampusSelection(resetDetailState)
   const selectedBuilding =
     buildings.find(building => building.id === selectedBuildingId) ?? null
   const selectedRoom =
     selectedBuilding?.rooms.find(room => room.id === selectedRoomId) ?? null
+  const selectionError = buildingQuery.isSuccess && (
+    (selectedBuildingId && !selectedBuilding && '指定された建物が見つかりません。')
+    || (selectedBuilding && selectedRoomId && !selectedRoom && '指定された教室が見つかりません。')
+  )
   const isReviewFormOpen = canPost && reviewEditor != null && selectedRoom?.id === reviewEditor.roomId
   const roomIds = selectedBuilding?.rooms.map(room => room.id).sort() ?? []
   const photosKey = campusKey(userId, 'photos', roomIds)
@@ -206,17 +219,16 @@ function AppContent() {
     const frame = requestAnimationFrame(() => {
       const building = buildings.find(b => b.id === intent.buildingId)
       if (building) {
-        setSelectedBuildingId(building.id)
         setFormMode(building.rooms.length ? 'outlet' : 'room')
         setErrorMessage('')
         setIsDesktopOpen(true)
         if (intent.type === 'review' && building.rooms.some(r => r.id === intent.roomId)) {
-          setSelectedRoomId(intent.roomId)
+          selectCampusLocation(building.id, intent.roomId, { replace: Boolean(redirectIntent) })
           setReviewEditor({ roomId: intent.roomId, review: null })
           setIsFormOpen(false)
           setSheetSnapIndex(2)
         } else if (intent.type === 'add') {
-          setSelectedRoomId(null)
+          selectCampusLocation(building.id, null, { replace: Boolean(redirectIntent) })
           setReviewEditor(null)
           setIsFormOpen(true)
           setSheetSnapIndex(2)
@@ -232,9 +244,8 @@ function AppContent() {
 
   // ★ マップ上のピンを押したときの処理：直接その建物の教室情報を開く
   function selectBuilding(building) {
-    setSelectedBuildingId(building.id)
+    selectCampusLocation(building.id)
     setReviewEditor(null)
-    setSelectedRoomId(null)
     setFormMode(building.rooms.length ? 'outlet' : 'room')
     setIsFormOpen(false)
     setErrorMessage('')
@@ -243,10 +254,9 @@ function AppContent() {
   }
 
   function closeDetails() {
-    setSelectedBuildingId(null)
+    selectCampusLocation(null)
     setIsFormOpen(false)
     setReviewEditor(null)
-    setSelectedRoomId(null)
     setSheetSnapIndex(1)
   }
 
@@ -257,14 +267,9 @@ function AppContent() {
     setIsDesktopOpen(true)
   }
 
-  // ★ 「☰ 一覧を表示」ボタンを押したときの処理：前回の状態をクリアして必ず建物一覧を開く
   function handleOpenBuildingList() {
-    setSelectedBuildingId(null)
-    setSelectedRoomId(null)
-    setReviewEditor(null)
-    setIsFormOpen(false)
+    closeDetails()
     setErrorMessage('')
-    setSheetSnapIndex(1)
     setIsDesktopOpen(true)
   }
 
@@ -303,7 +308,7 @@ function AppContent() {
       if (formMode === 'room-access') {
         await saveRoomAccess(fields)
         await refreshRoomAccess()
-        if (isCurrentSession()) setSelectedRoomId(fields.room_id)
+        if (isCurrentSession()) selectCampusLocation(selectedBuilding.id, fields.room_id)
       } else {
         const record = { id: `${formMode}-${crypto.randomUUID()}`, ...fields }
         if (formMode === 'room') await createRoom({ ...record, building_id: selectedBuilding.id })
@@ -422,7 +427,7 @@ function AppContent() {
           building={selectedBuilding}
           selectedRoom={selectedRoom}
           onSelectRoom={roomId => {
-            setSelectedRoomId(roomId)
+            selectCampusLocation(selectedBuilding.id, roomId)
             setReviewEditor(null)
           }}
           reviewOverview={reviewOverview}
@@ -487,44 +492,17 @@ function AppContent() {
 
   return (
     <div className="app">
-      <header className="app-header">
-        <h1>
-          <button type="button" className="brand-button" aria-label="琉CHARGE 地図全体に戻る" onClick={showOverview}>
-            <svg viewBox="0 0 24 26" aria-hidden="true"><path d="M14.8 1 4 14.7h7.1L8.9 25 20 11.1h-7.1Z" /></svg>
-            琉CHARGE
-          </button>
-        </h1>
-        <div className="auth-header">
-          {!authReady ? (
-            <span className="auth-status">確認中...</span>
-          ) : user ? (
-            <>
-              {profileStatus === 'ready' ? (
-                <button type="button" className="auth-nickname auth-nickname-button" title={profile.nickname}
-                  aria-label={`${profile.nickname}のアカウント設定`} onClick={event => {
-                    accountReturnFocusRef.current = event.currentTarget
-                    setIsAccountOpen(true)
-                  }}>{profile.nickname}</button>
-              ) : needsNickname ? (
-                <button type="button" className="auth-button" aria-label="ニックネームを設定" onClick={() => setDismissedProfileUserId(null)}>
-                  名前を設定
-                </button>
-              ) : profileStatus === 'error' ? (
-                <button type="button" className="auth-button" onClick={reloadProfile}>再試行</button>
-              ) : <span className="auth-status">{profileStatus === 'loading' ? '確認中...' : 'ログイン中'}</span>}
-              {!hasUniversityEmail && <span className="auth-restricted">大学メール以外は投稿不可</span>}
-              <button type="button" className="auth-button" disabled={signingOut} onClick={handleSignOut}>
-                {signingOut ? '処理中...' : 'ログアウト'}
-              </button>
-            </>
-          ) : (
-            <>
-              <button type="button" className="auth-button" onClick={() => openLogin()}>ログイン</button>
-              <button type="button" className="auth-button" onClick={() => openLogin(null, 'signup')}>新規登録</button>
-            </>
-          )}
-        </div>
-      </header>
+      <AppHeader
+        onOverview={showOverview}
+        openLogin={openLogin}
+        onAccountSettings={event => {
+          accountReturnFocusRef.current = event.currentTarget
+          setIsAccountOpen(true)
+        }}
+        onProfileSetup={() => setDismissedProfileUserId(null)}
+        signingOut={signingOut}
+        onSignOut={handleSignOut}
+      />
 
       <div className="app-messages">
         <DeferredDialog
@@ -556,50 +534,40 @@ function AppContent() {
         {user && profileStatus === 'error' && (
           <p role="alert" className="app-error">プロフィールを取得・保存できませんでした。「再試行」を押してください。</p>
         )}
-        {errorMessage && <p role="alert" className="app-error">{errorMessage}</p>}
+        {(errorMessage || selectionError) && <p role="alert" className="app-error">{errorMessage || selectionError}</p>}
       </div>
 
-      <main
-        className={`map-layout${sheetSnapIndex === 2 ? ' sheet-expanded' : ''}${isMobile && !selectedBuilding && sheetSnapIndex === 0 ? ' sheet-collapsed' : ''}${!isMobile && !isDesktopOpen ? ' desktop-panel-collapsed' : ''}`}
-        style={isMobile ? { '--sheet-height': sheetHeight } : undefined}
+      <CampusLayout
+        map={{ buildings, selectedBuilding, isMobile, overviewRequest, onSelectBuilding: selectBuilding }}
+        panel={{
+          building: selectedBuilding,
+          roomId: selectedRoom?.id,
+          isMobile,
+          snapPoints: sheetSnapPoints,
+          snapIndex: sheetSnapIndex,
+          sheetHeight,
+          onSnapIndexChange: setSheetSnapIndex,
+          onClose: closeDetails,
+          overviewRequest,
+          footer: selectedBuilding && renderDetailFooter(),
+          isDesktopOpen,
+          onOpenDesktop: handleOpenBuildingList,
+          onCloseDesktop: () => setIsDesktopOpen(false),
+        }}
       >
-        <CampusMap
-          buildings={buildings}
-          selectedBuilding={selectedBuilding}
-          isMobile={isMobile}
-          overviewRequest={overviewRequest}
-          onSelectBuilding={selectBuilding}
-        />
-
-        <BuildingDetailsPanel
-          building={selectedBuilding}
-          roomId={selectedRoom?.id}
-          isMobile={isMobile}
-          snapPoints={sheetSnapPoints}
-          snapIndex={sheetSnapIndex}
-          sheetHeight={sheetHeight}
-          onSnapIndexChange={setSheetSnapIndex}
-          onClose={closeDetails}
-          overviewRequest={overviewRequest}
-          footer={selectedBuilding && renderDetailFooter()}
-          isDesktopOpen={isDesktopOpen}
-          onOpenDesktop={handleOpenBuildingList}
-          onCloseDesktop={() => setIsDesktopOpen(false)}
-        >
-          {selectedBuilding ? renderDetailBody() : (
-            <ul className="building-list">
-              {buildings.map(building => (
-                <li key={building.id}>
-                  <button type="button" onClick={() => selectBuilding(building)}>
-                    {building.name}
-                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 4 4 4-4 4" /></svg>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </BuildingDetailsPanel>
-      </main>
+        {selectedBuilding ? renderDetailBody() : (
+          <ul className="building-list">
+            {buildings.map(building => (
+              <li key={building.id}>
+                <button type="button" onClick={() => selectBuilding(building)}>
+                  {building.name}
+                  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 4 4 4-4 4" /></svg>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </CampusLayout>
     </div>
   )
 }

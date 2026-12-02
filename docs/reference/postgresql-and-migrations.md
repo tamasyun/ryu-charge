@@ -11,3 +11,20 @@ Supabase CLI v3 の `supabase db reset` はローカル DB を作り直し、マ
 PostgreSQL の複合一意制約は、指定した列の値の組み合わせの重複を拒否します。ユニーク制約や一意インデックスへの違反は SQLSTATE `23505` です。制約を追加する前に既存の重複を確認します。琉CHARGE のレビューでは `(room_id, user_id)` を一意にし、同じ教室への再投稿を画面で案内します。[PostgreSQL 17 の制約](https://www.postgresql.org/docs/17/ddl-constraints.html) · [エラーコード](https://www.postgresql.org/docs/17/errcodes-appendix.html) · [DB の構成](../system/database.md)
 
 行レベルセキュリティ（RLS）は、テーブルへの操作権限を持つロールについて、どの行の参照・更新などを許可するかをポリシーで制御します。RLS が有効なテーブルで、操作とロールに適用されるポリシーがなければ、一般ロールは該当行にアクセスできません。アクセス確認では管理ロールとアプリが使うロールの両方を区別します。[PostgreSQL 17 の RLS](https://www.postgresql.org/docs/17/ddl-rowsecurity.html) · [琉CHARGE の DB と権限](../system/database.md)
+
+## Supabase の型を生成する
+
+データベースのマイグレーションをローカル DB に適用した後、Supabase CLI で公開スキーマから `src/lib/database.types.ts` を生成します。CI は `npm run typecheck` で型を検証します。
+
+```sh
+npx supabase@3.5.0 start
+npx supabase@3.5.0 db reset
+generated=$(mktemp)
+formatted=$(mktemp)
+npx supabase@3.5.0 gen types --schema public > "$generated" &&
+  npx prettier@3.10.1 --parser typescript --no-semi --single-quote "$generated" > "$formatted" &&
+  mv "$formatted" src/lib/database.types.ts
+npm run typecheck
+```
+
+通常利用・デモの読み取りは `createProjectClient` で生成した `Database` 型を使います。既存の JavaScript は Vite で引き続き読み込めます。型検証は TypeScript に移行したファイルに適用し、新たなサービスも段階的に移行します。マイグレーションにテーブル・ビュー・関数の変更を加えたときは型も再生成してコミットします。[Supabase の型生成](https://supabase.com/docs/guides/api/rest/generating-types)
