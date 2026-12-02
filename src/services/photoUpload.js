@@ -48,7 +48,7 @@ export function createPhotoUploader(client, { prepare, recordRecovery = remember
         track(journal('uploading'))
         onProgress({ phase: 'uploading', current: index + 1, total: files.length })
         const { error } = await client.storage.from(bucket).upload(path, file, {
-          contentType: file.type, cacheControl: '3600', upsert: false,
+          contentType: file.type, cacheControl: '31536000', upsert: false,
         })
         if (error) {
           // upsert:falseの重複エラーで既存ファイルを削除してはいけない。

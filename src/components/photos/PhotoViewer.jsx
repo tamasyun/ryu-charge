@@ -6,7 +6,7 @@ import './PhotoViewer.css'
 
 const PhotoLightbox = lazyFeature(() => import('./PhotoLightbox'))
 
-export default function PhotoViewer({ photos, className = '', imageClassName = '' }) {
+export default function PhotoViewer({ photos, className = '', imageClassName = '', thumbnailWidth, thumbnailHeight }) {
   const [index, setIndex] = useState(0)
 
   if (photos.length === 0) return null
@@ -21,7 +21,7 @@ export default function PhotoViewer({ photos, className = '', imageClassName = '
           aria-label={`${photo.alt}を全画面表示`}
           onClick={() => setIndex(photoIndex)}
         >
-          <img src={photo.src} alt={photo.alt} className={imageClassName} loading="lazy" />
+          <img src={photo.src} alt={photo.alt} className={imageClassName} width={thumbnailWidth} height={thumbnailHeight} loading="lazy" decoding="async" />
         </Dialog.Trigger>
       ))}
       <Dialog.Portal>

@@ -24,3 +24,7 @@ Supabase Auth がメール OTP とパスキーを扱います。新規登録時�
 Storage は `review-images` と `room-photos` を使用します。両方とも公開画像の閲覧に使い、アップロードは 5 MiB までの JPEG・PNG・WebP を対象にします。投稿時に許可する写真 URL のオリジンは `account_private.photo_storage_settings` で管理します。
 
 [DB マイグレーションの運用手順](../process/database-migrations.md)
+
+## レビュー評価の集計
+
+教室一覧は `public.room_review_overview` から教室ごとのレビュー件数と得点合計を取得します。画面では合計を件数で割り、小数1桁で表示します。デモでは公開レビューの集計に端末内のレビューを加えます。ビューは `security_invoker = true` を指定しているため、呼び出したロールの権限と RLS が集計対象に適用されます。マイグレーション未適用の環境では、アプリが従来どおり個別のレビューを集計します。[集計のマイグレーション](../../supabase/migrations/20261202144401_add_room_review_overview.sql) · [PostgreSQL のビュー仕様](https://www.postgresql.org/docs/17/sql-createview.html)
