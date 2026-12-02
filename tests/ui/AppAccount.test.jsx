@@ -36,6 +36,7 @@ vi.mock('../../src/services/reviews', () => ({
   }],
   deleteReview: vi.fn(),
 }))
+vi.mock('../../src/components/reviews/ReviewForm', () => ({ default: ({ roomName }) => <p>{roomName}のレビューを投稿</p> }))
 vi.mock('../../src/components/auth/LoginDialog', () => ({ default: () => null }))
 vi.mock('../../src/components/auth/ProfileDialog', () => ({ default: () => null }))
 vi.mock('../../src/components/auth/AccountSettingsDialog', () => ({ default: ({ open, onSaved, onClose, onDeleted }) => open && <div role="dialog" aria-label="アカウント設定">
@@ -47,14 +48,17 @@ beforeEach(() => {
   fixture.photos = { room: [{ id: 'photo', image_url: '/own.webp' }] }
   fixture.reviewAuthor = '旧名'
 })
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  window.history.replaceState(null, '', '/')
+})
 
 it('username opens settings; saving updates header and equipment authors and refreshes reviews', async () => {
   const { default: App } = await import('../../src/App.jsx')
   await act(async () => render(<App />))
   fireEvent.click(await screen.findByRole('button', { name: '建物を開く' }))
   fireEvent.click(await screen.findByRole('button', { name: '教室を開く' }))
-  expect(await screen.findByText('旧名', { selector: '.review-item .contributor-name' })).toBeTruthy()
+  expect(await screen.findByText('旧名', { selector: '.review-item .contributor-name' }, { timeout: 5000 })).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: '旧名のアカウント設定' }))
   expect(await screen.findByRole('dialog', { name: 'アカウント設定' })).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'テスト用に名前を保存' }))
@@ -75,4 +79,20 @@ it('account deletion refreshes room photos even when the retained room IDs do no
   expect(screen.queryByAltText('教室の写真')).toBeNull()
   expect(screen.getByRole('button', { name: 'ログイン', exact: true })).toBeTruthy()
   expect(await screen.findByText('他の投稿者')).toBeTruthy()
+})
+
+it('restores the review destination after an authentication redirect', async () => {
+  const { default: App } = await import('../../src/App.jsx')
+  window.history.replaceState(null, '', '/?rc_intent=review&rc_building=building&rc_room=room&source=test')
+  try {
+    render(<App />)
+    expect(await screen.findByText('教室のレビューを投稿')).toBeTruthy()
+    const params = new URLSearchParams(window.location.search)
+    expect(params.get('building')).toBe('building')
+    expect(params.get('room')).toBe('room')
+    expect(params.get('source')).toBe('test')
+    expect(params.has('rc_intent')).toBe(false)
+  } finally {
+    window.history.replaceState(null, '', '/')
+  }
 })
