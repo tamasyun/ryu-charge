@@ -11,7 +11,7 @@ function fixture({ conversionError, uploadAt = -1, databaseError, cleanupError, 
       assert.equal(bucket, 'room-photos')
       return {
         async upload(path, file, options) {
-          assert.equal(file.type, options.contentType)
+          assert.deepEqual(options, { contentType: file.type, cacheControl: '31536000', upsert: false })
           assert.match(path, /^room-1\/[\w-]+\.webp$/)
           uploaded.push(path)
           return { error: count++ === uploadAt ? new Error('offline') : null }
@@ -100,7 +100,11 @@ test('review image remains in review-images/reviews and is recovered on SQL reje
     storage: { from(bucket) {
       assert.equal(bucket, 'review-images')
       return {
-        async upload(path, file, options) { uploaded = path; assert.equal(options.contentType, file.type); return {} },
+        async upload(path, file, options) {
+          uploaded = path
+          assert.deepEqual(options, { contentType: file.type, cacheControl: '31536000', upsert: false })
+          return {}
+        },
         getPublicUrl(path) { return { data: { publicUrl: `https://example.test/${path}` } } },
         async remove(paths) { removed = paths; return { data: paths.map(name => ({ name })) } },
       }
