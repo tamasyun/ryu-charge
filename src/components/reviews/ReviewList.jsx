@@ -1,19 +1,32 @@
+import { useRef, useState } from 'react'
+import { DeleteConfirmation } from '../PostDialogs'
 import PhotoViewer from '../photos/PhotoViewer'
 import PostActionsMenu from '../PostActionsMenu'
 import { deleteReview } from '../../services/reviews'
 import { authorLabel } from '../../utils/nickname'
 
 export default function ReviewList({ reviews = [], loading, failed, currentUserId, onEdit, onDeleted }) {
-  // 自分のレビューを削除する処理
-  async function handleDelete(reviewId) {
-    if (!window.confirm('このレビューを削除しますか？')) return
+  const [deleting, setDeleting] = useState(null)
+  const [notice, setNotice] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const lock = useRef(false)
 
+  async function handleDelete(reviewId) {
+    if (lock.current) return
+    lock.current = true
+    setBusy(true)
+    setError('')
+    setNotice('')
     try {
       const result = await deleteReview(reviewId)
       onDeleted?.()
-      if (result?.imageCleanupPending) alert('レビューを削除しました。写真ファイルの回収は確認待ちです。')
+      if (result?.imageCleanupPending) setNotice('レビューを削除しました。写真ファイルの回収は確認待ちです。')
     } catch (error) {
-      alert('削除に失敗しました: ' + (error?.message || 'エラー'))
+      setError(`レビューを削除できませんでした。${error?.message ?? ''}`)
+    } finally {
+      lock.current = false
+      setBusy(false)
     }
   }
 
@@ -26,6 +39,16 @@ export default function ReviewList({ reviews = [], loading, failed, currentUserI
 
   return (
     <div className="review-list">
+      {error && <p className="review-error" role="alert">{error}</p>}
+      {notice && <p role="status">{notice}</p>}
+      {deleting && <DeleteConfirmation
+        label="レビュー"
+        onCancel={() => setDeleting(null)}
+        onConfirm={() => {
+          setDeleting(null)
+          void handleDelete(deleting)
+        }}
+      />}
       <p className="review-summary">
         {average === null ? 'まだレビューはありません。' : `★ ${average.toFixed(1)} / 5（${reviews.length}件）`}
       </p>
@@ -43,8 +66,9 @@ export default function ReviewList({ reviews = [], loading, failed, currentUserI
               {currentUserId && review.user_id === currentUserId && (
                 <PostActionsMenu
                   label="レビュー"
+                  disabled={busy}
                   onEdit={onEdit ? () => onEdit(review) : undefined}
-                  onDelete={() => handleDelete(review.id)}
+                  onDelete={() => setDeleting(review.id)}
                 />
               )}
             </div>

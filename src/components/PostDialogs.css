@@ -1,0 +1,9 @@
+.post-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  justify-content: flex-end;
+  margin-top: 1rem;
+}
+.post-dialog-delete { color: var(--danger, #b42318); }
+.post-dialog-message { white-space: pre-line; }

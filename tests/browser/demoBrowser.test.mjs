@@ -7,7 +7,7 @@ import { chromium, expect, webkit } from '@playwright/test'
 let server, baseURL
 before(async () => {
   server = await createServer({ cacheDir: 'node_modules/.vite-demo-tests', optimizeDeps: {
-    noDiscovery: true, include: ['react', 'react-dom/client', 'react/jsx-runtime', 'react/jsx-dev-runtime', '@base-ui/react/dialog', '@base-ui/react/drawer', '@base-ui/react/menu', 'leaflet', 'react-leaflet', '@supabase/supabase-js', '@tanstack/react-query', '@marsidev/react-turnstile'],
+    noDiscovery: true, include: ['react', 'react-dom/client', 'react/jsx-runtime', 'react/jsx-dev-runtime', '@base-ui/react/dialog', '@base-ui/react/alert-dialog', '@base-ui/react/drawer', '@base-ui/react/menu', 'leaflet', 'react-leaflet', '@supabase/supabase-js', '@tanstack/react-query', '@marsidev/react-turnstile'],
   }, server: { host: '127.0.0.1', port: 0, watch: null }, logLevel: 'error' })
   await server.listen()
   baseURL = `http://localhost:${server.httpServer.address().port}`
@@ -38,7 +38,6 @@ async function setup(browser, viewport, { registerOnFirstLogin = false } = {}) {
   const buildings = [{ id: 'b1', name: 'テスト棟', latitude: 26.248, longitude: 127.766,
     rooms: [{ id: 'r1', name: '公開教室', floor: 1, location_detail: '公開の場所', outlets: [], user_id: null }] }]
   page.on('pageerror', error => errors.push(error.message))
-  page.on('dialog', async dialog => { notices.push(dialog.message()); await dialog.accept() })
   await page.route('**/*', async route => {
     const request = route.request(), url = new URL(request.url())
     if (url.origin === new URL(baseURL).origin) return route.continue()
@@ -70,18 +69,27 @@ async function setup(browser, viewport, { registerOnFirstLogin = false } = {}) {
   await page.getByRole('button', { name: 'ログイン', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: 'ログイン', exact: true })
   await dialog.getByLabel('大学のメールアドレス').fill('demo@example.com')
-  const initialNotice = page.waitForEvent('dialog')
   await dialog.locator('form').getByRole('button', { name: 'ログイン', exact: true }).click()
+  notices.push(await dismissDemoNotice(page))
   await page.getByRole('button', { name: 'デモアカウントのアカウント設定' }).waitFor().catch(async error => {
     throw new Error(JSON.stringify({ body: await page.locator('body').innerText(), errors, notices, writes }), { cause: error })
   })
-  await initialNotice
   return { context, page, writes, reads, notices, errors, buildings, cdp, authenticatorId }
+}
+
+async function dismissDemoNotice(page) {
+  const dialog = page.getByRole('dialog', { name: 'デモアカウントのご案内' })
+  const message = await dialog.locator('.post-dialog-message').textContent()
+  await dialog.getByRole('button', { name: '閉じる', exact: true }).click()
+  return message
 }
 
 async function choosePostAction(page, triggerName, action) {
   await page.getByRole('button', { name: triggerName, exact: true }).click()
   await page.getByRole('menu').getByRole('menuitem', { name: action, exact: true }).click()
+  if (action === '削除') {
+    await page.getByRole('alertdialog').getByRole('button', { name: '削除する', exact: true }).click()
+  }
 }
 
 test('room access form selects a collapsed faculty and saves editable schedules', async () => {
@@ -164,6 +172,7 @@ test('first browser login automatically registers a working passkey; reload and 
     const login = page.getByRole('dialog', { name: 'ログイン', exact: true })
     assert.equal(await login.getByLabel('大学のメールアドレス').inputValue(), '')
     await login.getByRole('button', { name: 'パスキーでログイン', exact: true }).click()
+    await dismissDemoNotice(page)
     await page.getByRole('button', { name: 'デモアカウントのアカウント設定' }).waitFor()
     assert.equal((await cdp.send('WebAuthn.getCredentials', { authenticatorId })).credentials.length, 1)
     assert.deepEqual(f.writes, [])
@@ -214,6 +223,13 @@ for (const [label, browserType, viewport] of [
       await page.getByLabel('教室 *', { exact: true }).selectOption({ label: '編集した教室' })
       await page.getByLabel('コンセントの位置').fill('自分のコンセント')
       await page.getByRole('button', { name: '追加する', exact: true }).click()
+      await page.getByRole('heading', { name: /^編集した教室/ }).waitFor()
+      await roomActions.click()
+      await page.getByRole('menu').getByRole('menuitem', { name: '削除', exact: true }).click()
+      const confirmation = page.getByRole('alertdialog', { name: 'この教室を削除しますか？' })
+      await expect(confirmation.getByRole('button', { name: 'キャンセル' })).toBeFocused()
+      await page.keyboard.press('Escape')
+      await expect(confirmation).toHaveCount(0)
       await page.getByRole('heading', { name: /^編集した教室/ }).waitFor()
       await choosePostAction(page, '教室の操作', '削除')
       await page.getByRole('alert').filter({ hasText: '登録されている教室は削除できません' }).waitFor()
@@ -288,10 +304,9 @@ test('an existing demo account without a passkey gets one registration offer', a
     const login = f.page.getByRole('dialog', { name: 'ログイン', exact: true })
     await login.getByLabel('大学のメールアドレス').fill('demo@example.com')
     // アカウント表示の後に登録処理が終わり、案内が出る。
-    const registrationNotice = f.page.waitForEvent('dialog')
     await login.locator('form').getByRole('button', { name: 'ログイン', exact: true }).click()
+    await dismissDemoNotice(f.page)
     await f.page.getByRole('button', { name: 'デモアカウントのアカウント設定' }).waitFor()
-    await registrationNotice
     assert.equal(await f.page.evaluate(() => JSON.parse(localStorage.getItem('ryu-charge:demo:v1')).passkeys.length), 1)
     assert.deepEqual(f.writes, [])
     await f.context.close()
@@ -406,6 +421,7 @@ test('shared desktop app: local posting, fresh public data, photos, WebAuthn reg
     const login = page.getByRole('dialog', { name: 'ログイン', exact: true })
     await login.getByLabel('大学のメールアドレス').fill('demo@example.com')
     await login.getByRole('button', { name: 'パスキーでログイン', exact: true }).click()
+    await dismissDemoNotice(page)
     await page.getByRole('button', { name: 'デモアカウントのアカウント設定' }).waitFor()
     await page.getByRole('button', { name: 'ログアウト', exact: true }).click()
     await page.getByRole('button', { name: 'テスト棟', exact: true }).last().click()
@@ -418,6 +434,7 @@ test('shared desktop app: local posting, fresh public data, photos, WebAuthn reg
     const again = page.getByRole('dialog', { name: 'ログイン', exact: true })
     await again.getByLabel('大学のメールアドレス').fill('demo@example.com')
     await again.locator('form').getByRole('button', { name: 'ログイン', exact: true }).click()
+    await dismissDemoNotice(page)
     await page.getByRole('button', { name: 'デモアカウントのアカウント設定' }).click()
     await page.getByRole('button', { name: 'ユーザー名変更', exact: true }).click()
     await page.getByLabel('ニックネーム', { exact: true }).fill('試用ユーザー')
@@ -457,6 +474,7 @@ test('mobile WebKit uses the same map and account screens and keeps trials in th
     const login = page.getByRole('dialog', { name: 'ログイン', exact: true })
     await login.getByLabel('大学のメールアドレス').fill('demo@example.com')
     await login.locator('form').getByRole('button', { name: 'ログイン', exact: true }).click()
+    await dismissDemoNotice(page)
     await page.getByRole('heading', { name: '公開教室のレビューを投稿' }).waitFor()
     assert.equal(await reviews.count(), 0)
     const cancel = page.getByRole('button', { name: '← 教室に戻る' })

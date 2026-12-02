@@ -1,7 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
-import App from './App.jsx'
+import AppStartup from './components/AppStartup'
 
 // 古いタブで分割ファイルを取得できない場合、同じビルドからの自動復帰は一度に限る。
 window.addEventListener('vite:preloadError', () => {
@@ -19,6 +19,6 @@ window.addEventListener('vite:preloadError', () => {
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <App />
+    <AppStartup />
   </StrictMode>,
 )

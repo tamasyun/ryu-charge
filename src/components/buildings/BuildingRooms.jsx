@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useRef, useState } from 'react'
 import RoomAccessList from './RoomAccessList'
 import PostActionsMenu from '../PostActionsMenu'
+import { DeleteConfirmation } from '../PostDialogs'
 import { roomEditDeadline } from '../../utils/roomEditDeadline.js'
 import PhotoViewer from '../photos/PhotoViewer'
 import { IMAGE_ACCEPT } from '../../utils/imageAccept.js'
@@ -20,11 +21,14 @@ function reviewOverviewLabel(overview, buildingId, roomId) {
   return `★ ${(summary.ratingTotal / summary.count).toFixed(1)} ・ レビュー${summary.count}件`
 }
 
+const recordLabels = { rooms: '教室', outlets: 'コンセント', room_access_posts: '教室の情報' }
+
 function RoomDetails({
   building, room, roomPhotos = {}, canPost, userId, uploadingRoomId, photoProgress,
   onAddPhotos, reviews, onBack, onChangeRecord, onStartEdit, loadAcademicUnits, roomAccess,
 }) {
   const [editing, setEditing] = useState(null)
+  const [deleting, setDeleting] = useState(null)
   const [saving, setSaving] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
   const [currentTime, setCurrentTime] = useState(Date.now)
@@ -47,8 +51,7 @@ function RoomDetails({
 
   async function changeRecord(table, id, changes = null) {
     if (changeLock.current) return
-    const label = { rooms: '教室', outlets: 'コンセント', room_access_posts: '教室の情報' }[table]
-    if (!changes && !window.confirm(`この${label}を削除しますか？`)) return
+    const label = recordLabels[table]
 
     changeLock.current = true
     setSaving(true)
@@ -97,6 +100,14 @@ function RoomDetails({
 
   return (
     <div className="room-detail-view">
+      {deleting && <DeleteConfirmation
+        label={recordLabels[deleting.table]}
+        onCancel={() => setDeleting(null)}
+        onConfirm={() => {
+          setDeleting(null)
+          void changeRecord(deleting.table, deleting.id)
+        }}
+      />}
       {/* 一覧に戻るボタン */}
       <button
         type="button"
@@ -119,7 +130,7 @@ function RoomDetails({
               label="教室"
               disabled={saving}
               onEdit={() => startEdit('rooms', room.id)}
-              onDelete={() => changeRecord('rooms', room.id)}
+              onDelete={() => setDeleting({ table: 'rooms', id: room.id })}
             />
           )}
         </div>
@@ -196,7 +207,7 @@ function RoomDetails({
                       label={`コンセント「${outlet.location_detail}」`}
                       disabled={saving}
                       onEdit={() => startEdit('outlets', outlet.id)}
-                      onDelete={() => changeRecord('outlets', outlet.id)}
+                      onDelete={() => setDeleting({ table: 'outlets', id: outlet.id })}
                     />
                   )}
                 </div>
@@ -211,7 +222,7 @@ function RoomDetails({
             failed={roomAccess.failed}
             saving={saving}
             onEdit={post => startEdit('room_access_posts', post.id, post)}
-            onDelete={id => changeRecord('room_access_posts', id)}
+            onDelete={id => setDeleting({ table: 'room_access_posts', id })}
           />
         )}
       </section>
