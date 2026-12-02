@@ -147,6 +147,8 @@ function RoomDetails({
               }))}
               className="room-photo-item"
               imageClassName="room-photo"
+              thumbnailWidth={168}
+              thumbnailHeight={126}
             />
             {canPost && (
               <label className={`room-photo-add ${uploadingRoomId != null ? 'is-disabled' : ''}`}>
