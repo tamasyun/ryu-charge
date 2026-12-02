@@ -4,5 +4,5 @@ import { defineConfig } from 'vite'
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
-  test: { include: ['tests/*.test.jsx'] },
+  test: { include: ['tests/ui/*.test.jsx'] },
 })

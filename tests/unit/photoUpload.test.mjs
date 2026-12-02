@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createPhotoUploader } from '../src/services/photoUpload.js'
+import { createPhotoUploader } from '../../src/services/photoUpload.js'
 
 function fixture({ conversionError, uploadAt = -1, databaseError, cleanupError, cleanupEmpty = false, afterCommit = false, incomplete = false, absenceError } = {}) {
   const files = Array.from({ length: 5 }, () => new File(['encoded'], 'photo.webp', { type: 'image/webp' }))
@@ -124,7 +124,7 @@ test('review image remains in review-images/reviews and is recovered on SQL reje
 })
 
 test('batch selection order survives a reload without moving existing photos', async () => {
-  const { orderPhotoBatches } = await import('../src/utils/photoOrder.js')
+  const { orderPhotoBatches } = await import('../../src/utils/photoOrder.js')
   const prefix = '101/550e8400-e29b-41d4-a716-446655440000'
   const photos = [
     { id: 'legacy-1', storage_path: '101/old.jpg', created_at: 'old' },

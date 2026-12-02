@@ -20,7 +20,7 @@ test('room and outlet mutations enforce ownership, deadline and foreign keys', {
         ('00000000-0000-0000-0000-000000000001'), ('00000000-0000-0000-0000-000000000002');
     `)
     async function migrate(file) {
-      await db.exec(await readFile(new URL(`../supabase/migrations/${file}.sql`, import.meta.url), 'utf8'))
+      await db.exec(await readFile(new URL(`../../supabase/migrations/${file}.sql`, import.meta.url), 'utf8'))
     }
     await migrate('20261013072322_create_ryu_charge_core_tables')
     await migrate('20261013074204_enable_limited_anonymous_room_outlet_submissions')

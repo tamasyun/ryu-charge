@@ -21,7 +21,7 @@ for (const [name, browserType, launchOptions] of browsers) {
     try {
       t.diagnostic(`${name} ${browser.version()}`)
       const page = await browser.newPage()
-      await page.goto(`${baseURL}/tests/browser-harness.html`)
+      await page.goto(`${baseURL}/tests/browser/browser-harness.html`)
       await page.evaluate(async () => {
         const processor = await import('/src/utils/imageProcessor.js')
         window.processor = processor
@@ -223,7 +223,7 @@ for (const [name, browserType, launchOptions] of browsers) {
       })
       for (const mime of ['image/heic', 'image/heif']) {
         await t.test(`${mime}: portrait, orientation, metadata and fallback`, async () => {
-          const bytes = await readFile(new URL('./fixtures/portrait.heic', import.meta.url))
+          const bytes = await readFile(new URL('../fixtures/portrait.heic', import.meta.url))
           const result = await page.evaluate(async ({ bytes, mime }) => {
             const file = new File([new Uint8Array(bytes)], 'portrait.' + mime.split('/')[1], { type: mime })
             return window.describeImage(await window.processor.processImage(file))

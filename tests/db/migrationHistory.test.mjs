@@ -3,7 +3,7 @@ import test from 'node:test'
 import { mkdtemp, writeFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { checkMigrations } from '../scripts/check-migration-history.mjs'
+import { checkMigrations } from '../../scripts/check-migration-history.mjs'
 
 test('migration audit detects SQL drift, missing files, and unapplied local versions without executing SQL', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'ryu-migrations-'))

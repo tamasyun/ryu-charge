@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createAccountService } from '../src/services/account.js'
-import { isValidNickname, normalizeNickname } from '../src/utils/nickname.js'
+import { createAccountService } from '../../src/services/account.js'
+import { isValidNickname, normalizeNickname } from '../../src/utils/nickname.js'
 
 function fixture() {
   const requests = []

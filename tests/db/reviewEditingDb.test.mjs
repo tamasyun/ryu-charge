@@ -23,7 +23,7 @@ test('review updates allow only the author to change the rating and comment', as
       INSERT INTO rooms VALUES ('room');
       INSERT INTO profiles VALUES ('${owner}'), ('${other}');
     `)
-    const migrate = async name => db.exec(await readFile(new URL(`../supabase/migrations/${name}.sql`, import.meta.url), 'utf8'))
+    const migrate = async name => db.exec(await readFile(new URL(`../../supabase/migrations/${name}.sql`, import.meta.url), 'utf8'))
     await migrate('20261020071712_add_room_reviews_by_room')
     // 本番の既存列と、任意コメントの扱いを再現する。
     await db.exec(`
