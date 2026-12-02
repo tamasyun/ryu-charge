@@ -23,10 +23,10 @@ before(async () => {
 })
 after(async () => { await server?.close() })
 
-async function mockMapRequests(page) {
+async function mockMapRequests(page, records = buildings) {
   await page.route('**/src/services/buildings*', route => route.fulfill({
     contentType: 'text/javascript',
-    body: `export async function fetchBuildings() { return ${JSON.stringify(buildings)} }
+    body: `export async function fetchBuildings() { return ${JSON.stringify(records)} }
       export async function createRoom() {} export async function createOutlet() {} export async function changeBuildingRecord() {}`,
   }))
   // No test writes or reads production records.
@@ -304,3 +304,33 @@ for (const [label, browserType, viewport] of [
     }
   })
 }
+
+test('building and room URLs survive reload and follow browser history', async () => {
+  const browser = await chromium.launch()
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
+    const room = { id: 'room α', name: 'リンク用教室', outlets: [] }
+    await mockMapRequests(page, [{ ...buildings[0], rooms: [room] }, ...buildings.slice(1)])
+    await page.goto(baseURL + '/?source=test#map')
+    await page.locator('.building-list').getByRole('button', { name: '工学部1号館' }).click()
+    assert.equal(new URL(page.url()).searchParams.get('building'), 'eng-1')
+    const roomButton = page.getByRole('button', { name: /リンク用教室/ })
+    await roomButton.click()
+    const opened = new URL(page.url())
+    assert.equal(opened.searchParams.get('room'), room.id)
+    assert.equal(opened.searchParams.get('source'), 'test')
+    assert.equal(opened.hash, '#map')
+    await page.reload()
+    await page.getByRole('heading', { name: /リンク用教室/ }).waitFor()
+    await page.goBack()
+    await roomButton.waitFor()
+    await page.goForward()
+    await page.getByRole('heading', { name: /リンク用教室/ }).waitFor()
+
+    await page.goto(baseURL + '/?building=eng-1&room=missing')
+    await page.getByRole('alert').filter({ hasText: '指定された教室が見つかりません。' }).waitFor()
+    await roomButton.waitFor()
+  } finally {
+    await browser.close()
+  }
+})
