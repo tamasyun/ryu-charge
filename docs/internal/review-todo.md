@@ -81,7 +81,8 @@
   生成した DB の型をクライアント接続から使用し、サービスや補助関数から移行する。
 
 - [ ] **13. Edge Function の API キーを移行する**
-  Supabase の最新仕様を確認し、`delete-account` を publishable／secret キーに移行する。再認証と削除フローを検証する。
+  - [x] `delete-account` を publishable／secret キーに移行し、ローカル Supabase で再認証・削除と未認証時の拒否を確認する。
+  - [ ] 配備後に検証用アカウントで削除フローを確認する。[配備手順](../process/account-security.md#3-delete-account-edge-function)
 
 - [ ] **14. エラー時の表示とダイアログを整える**
   - [ ] Error Boundary を追加し、画面の描画エラーから復帰できることを確認する。
