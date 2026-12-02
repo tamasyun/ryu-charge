@@ -1,3 +1,4 @@
+import { readDeleteAccountConfig } from '../../supabase/functions/delete-account/config.js'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createDeleteAccountHandler, hashProof, reviewImagePath } from '../../supabase/functions/delete-account/handler.js'
@@ -129,4 +130,25 @@ test('Auth deletion failure is retryable, and review photos are paginated', asyn
   assert.equal((await f.request({ action: 'delete', proof, confirmation: '削除する' })).status, 503)
   assert.deepEqual(f.calls.filter(([method]) => method === 'reviews'), [['reviews', 0, 499], ['reviews', 500, 999]])
   assert.equal(f.calls.at(-1)[0], 'release_account_deletion_lease')
+})
+
+test('the Edge Function uses separate default publishable and secret keys from the runtime', () => {
+  const env = {
+    SUPABASE_URL: 'https://db.example.test',
+    ACCOUNT_ALLOWED_ORIGINS: ' https://app.example.test,https://preview.example.test ',
+    SUPABASE_PUBLISHABLE_KEYS: JSON.stringify({ default: 'sb_publishable_test' }),
+    SUPABASE_SECRET_KEYS: JSON.stringify({ default: 'sb_secret_test' }),
+  }
+  assert.deepEqual(readDeleteAccountConfig(name => env[name]), {
+    supabaseUrl: env.SUPABASE_URL,
+    allowedOrigins: ['https://app.example.test', 'https://preview.example.test'],
+    publicKey: 'sb_publishable_test',
+    serviceKey: 'sb_secret_test',
+  })
+  for (const keys of [undefined, '{broken sensitive value', 'null', '{"default":"sb_publishable_test"}']) {
+    env.SUPABASE_SECRET_KEYS = keys
+    assert.throws(() => readDeleteAccountConfig(name => env[name]), {
+      message: /^SUPABASE_SECRET_KEYS (must contain|is missing)/,
+    })
+  }
 })

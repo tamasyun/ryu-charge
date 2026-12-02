@@ -19,3 +19,9 @@ Safari では、利用者のタップから時間が空いたり非同期処理�
 ## Edge Function の認証
 
 ゲートウェイの `verify_jwt` を無効にした関数は、保護が必要な各操作で呼び出し元を関数内で検証します。公開キーはクライアントを識別する値で、ユーザーの本人確認には Auth が発行した JWT を使います。琉CHARGE の `delete-account` は受け取った JWT を `auth.getUser(token)` で検証し、その利用者を処理対象にします。管理権限を持つキーは関数の実行環境で扱います。[Supabase Edge Functions の認証](https://supabase.com/docs/guides/functions/auth) · [琉CHARGE の採用理由](../decisions/0002-delete-account-jwt.md)
+
+## Edge Function の認証とキー
+
+Supabase は `SUPABASE_PUBLISHABLE_KEYS` と `SUPABASE_SECRET_KEYS` を、キー名を持つ JSON として関数の実行環境に渡します。`delete-account` はどちらも `default` を使います。publishable キーで作ったクライアントでメール OTP を検証し、secret キーで作ったクライアントで管理 API・Storage・特権 RPC を操作します。secret キーには RLS をバイパスする権限があります。
+
+呼び出し元の本人確認は、リクエストの `Authorization` に届いたユーザーの JWT を `auth.getUser(token)` で検証して行います。管理操作には検証で得た本人の ID を使います。[Supabase の環境変数](https://supabase.com/docs/guides/functions/secrets#default-environment-variables) · [アカウント削除の運用](../process/account-security.md#3-delete-account-edge-function)

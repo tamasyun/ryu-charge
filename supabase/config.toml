@@ -12,6 +12,7 @@ enable_anonymous_sign_ins = false
 
 [auth.email]
 enable_confirmations = true
+otp_length = 8
 
 [auth.hook.before_user_created]
 enabled = true

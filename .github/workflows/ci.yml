@@ -41,6 +41,12 @@ jobs:
             echo '::error title=Lint に失敗::上のログに表示されたファイル・行とルール名を確認し、修正後に npm run lint を実行してください。'
             exit 1
           }
+      - name: TypeScript の型を確認
+        run: |
+          npm run typecheck || {
+            echo '::error title=型チェックに失敗::上のログのファイル・行を確認してください。DB を変更した場合は生成型も確認してください。'
+            exit 1
+          }
       - name: 全テストを実行
         run: |
           npm test || {
