@@ -22,13 +22,12 @@ function reviewOverviewLabel(overview, buildingId, roomId) {
 
 function RoomDetails({
   building, room, roomPhotos = {}, canPost, userId, uploadingRoomId, photoProgress,
-  onAddPhotos, reviews, onBack, onChangeRecord, onStartEdit, loadAcademicUnits, loadRoomAccess,
+  onAddPhotos, reviews, onBack, onChangeRecord, onStartEdit, loadAcademicUnits, roomAccess,
 }) {
   const [editing, setEditing] = useState(null)
   const [saving, setSaving] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
   const [currentTime, setCurrentTime] = useState(Date.now)
-  const [accessRevision, setAccessRevision] = useState(0)
   const changeLock = useRef(false)
   const isRoomOwner = Boolean(userId && room.user_id === userId)
   const deadline = roomEditDeadline(room.created_at)
@@ -56,7 +55,6 @@ function RoomDetails({
     setErrorMessage('')
     try {
       await onChangeRecord(table, id, changes)
-      if (table === 'room_access_posts') setAccessRevision(value => value + 1)
       setEditing(null)
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : `${label}を${changes ? '保存' : '削除'}できませんでした。`)
@@ -206,12 +204,11 @@ function RoomDetails({
             ))}
           </ul>
         )}
-        {loadRoomAccess && (
+        {roomAccess && (
           <RoomAccessList
-            roomId={room.id}
             userId={userId}
-            loadRoomAccess={loadRoomAccess}
-            revision={accessRevision}
+            data={roomAccess.data}
+            failed={roomAccess.failed}
             saving={saving}
             onEdit={post => startEdit('room_access_posts', post.id, post)}
             onDelete={id => changeRecord('room_access_posts', id)}

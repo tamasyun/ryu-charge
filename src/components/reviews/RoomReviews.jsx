@@ -1,35 +1,24 @@
-import { useEffect, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import ReviewList from './ReviewList'
+import { useAuth } from '../../auth/AuthContext'
+import { campusKey } from '../../lib/campusQueries'
+import { checkUserHasReviewed, fetchReviews } from '../../services/reviews'
 import './RoomReviews.css'
-import { checkUserHasReviewed } from '../../services/reviews'
 
-export default function RoomReviews({
-  roomId,
-  canPost,
-  authReady,
-  isLoggedIn,
-  onWrite,
-  onEdit,
-  onLogin,
-  onDeleted,
-  reviewVersion,
-}) {
-  const [hasReviewed, setHasReviewed] = useState(false)
-
-  // 教室やレビューが更新された時に、ログイン中のユーザーが投稿済みか確認する
-  useEffect(() => {
-    let active = true
-    async function check() {
-      if (!isLoggedIn) {
-        setHasReviewed(false)
-        return
-      }
-      const reviewed = await checkUserHasReviewed(roomId)
-      if (active) setHasReviewed(reviewed)
-    }
-    check()
-    return () => { active = false }
-  }, [roomId, isLoggedIn, reviewVersion])
+export default function RoomReviews({ roomId, onWrite, onEdit, onLogin, onDeleted }) {
+  const { authState, canPost, status: profileStatus } = useAuth()
+  const { userId } = authState.scope
+  const reviews = useQuery({
+    queryKey: campusKey(userId, 'reviews', 'list', roomId),
+    queryFn: () => fetchReviews(roomId),
+  })
+  const posted = useQuery({
+    queryKey: campusKey(userId, 'reviews', 'posted', roomId),
+    queryFn: () => checkUserHasReviewed(roomId),
+    enabled: userId !== null,
+  })
+  const hasReviewed = posted.data === true
+  const checking = !authState.ready || profileStatus === 'loading' || (userId !== null && posted.isPending)
 
   return (
     <section className="room-reviews">
@@ -38,12 +27,12 @@ export default function RoomReviews({
         <button
           type="button"
           className="write-review-button"
-          disabled={!authReady || hasReviewed}
+          disabled={checking || hasReviewed}
           onClick={canPost ? onWrite : onLogin}
         >
-          {!authReady
+          {checking
             ? '確認中...'
-            : !isLoggedIn
+            : !userId
             ? 'ログインして投稿'
             : hasReviewed
             ? 'レビュー済み'
@@ -51,13 +40,12 @@ export default function RoomReviews({
         </button>
       </div>
       <ReviewList
-        roomId={roomId}
-        reviewVersion={reviewVersion}
+        reviews={reviews.data}
+        loading={reviews.isPending}
+        failed={reviews.isError}
+        currentUserId={userId}
         onEdit={canPost ? onEdit : undefined}
-        onDeleted={() => {
-          setHasReviewed(false)
-          onDeleted()
-        }}
+        onDeleted={onDeleted}
       />
     </section>
   )

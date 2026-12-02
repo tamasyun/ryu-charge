@@ -7,7 +7,7 @@ import { chromium, expect, webkit } from '@playwright/test'
 let server, baseURL
 before(async () => {
   server = await createServer({ cacheDir: 'node_modules/.vite-demo-tests', optimizeDeps: {
-    noDiscovery: true, include: ['react', 'react-dom/client', 'react/jsx-runtime', 'react/jsx-dev-runtime', '@base-ui/react/dialog', '@base-ui/react/drawer', '@base-ui/react/menu', 'leaflet', 'react-leaflet', '@supabase/supabase-js', '@marsidev/react-turnstile'],
+    noDiscovery: true, include: ['react', 'react-dom/client', 'react/jsx-runtime', 'react/jsx-dev-runtime', '@base-ui/react/dialog', '@base-ui/react/drawer', '@base-ui/react/menu', 'leaflet', 'react-leaflet', '@supabase/supabase-js', '@tanstack/react-query', '@marsidev/react-turnstile'],
   }, server: { host: '127.0.0.1', port: 0, watch: null }, logLevel: 'error' })
   await server.listen()
   baseURL = `http://localhost:${server.httpServer.address().port}`

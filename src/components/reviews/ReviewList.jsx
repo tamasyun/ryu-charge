@@ -1,45 +1,16 @@
 import PhotoViewer from '../photos/PhotoViewer'
 import PostActionsMenu from '../PostActionsMenu'
-import { useEffect, useState } from 'react'
-import { fetchReviews, deleteReview } from '../../services/reviews'
-import { appAuth } from '../../lib/supabase'
+import { deleteReview } from '../../services/reviews'
 import { authorLabel } from '../../utils/nickname'
 
-export default function ReviewList({ roomId, onEdit, onDeleted, reviewVersion }) {
-  const [result, setResult] = useState(null)
-  const [revision, setRevision] = useState(0)
-  const [currentUserId, setCurrentUserId] = useState(null)
-  const current = result?.roomId === roomId && result.revision === revision && result.reviewVersion === reviewVersion ? result : null
-  const reviews = current?.reviews ?? []
-  const loading = !current
-  const errorMessage = current?.errorMessage
-
-  // ログイン・ログアウト後も、自分の投稿にだけ操作メニューを表示する。
-  useEffect(() => {
-    const { data: { subscription } } = appAuth.onAuthStateChange((_event, session) => {
-      setCurrentUserId(session?.user?.id ?? null)
-    })
-    return () => subscription.unsubscribe()
-  }, [])
-
-  useEffect(() => {
-    let active = true
-    fetchReviews(roomId).then(reviews => {
-      if (active) setResult({ roomId, revision, reviewVersion, reviews })
-    }).catch(() => {
-      if (active) setResult({ roomId, revision, reviewVersion, reviews: [], errorMessage: 'レビューを取得できませんでした。' })
-    })
-    return () => { active = false }
-  }, [roomId, revision, reviewVersion])
-
+export default function ReviewList({ reviews = [], loading, failed, currentUserId, onEdit, onDeleted }) {
   // 自分のレビューを削除する処理
   async function handleDelete(reviewId) {
     if (!window.confirm('このレビューを削除しますか？')) return
 
     try {
       const result = await deleteReview(reviewId)
-      setRevision(value => value + 1)
-      onDeleted?.() // 親コンポーネントに削除を通知してボタンを復活させる
+      onDeleted?.()
       if (result?.imageCleanupPending) alert('レビューを削除しました。写真ファイルの回収は確認待ちです。')
     } catch (error) {
       alert('削除に失敗しました: ' + (error?.message || 'エラー'))
@@ -47,7 +18,7 @@ export default function ReviewList({ roomId, onEdit, onDeleted, reviewVersion })
   }
 
   if (loading) return <p>レビューを読み込み中...</p>
-  if (errorMessage) return <p className="review-error" role="alert">{errorMessage}</p>
+  if (failed) return <p className="review-error" role="alert">レビューを取得できませんでした。</p>
 
   const average = reviews.length
     ? reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length

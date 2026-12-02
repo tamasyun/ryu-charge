@@ -21,6 +21,7 @@
     "@jsquash/webp": "1.5.0",
     "@marsidev/react-turnstile": "^1.6.3",
     "@supabase/supabase-js": "^2.117.3",
+    "@tanstack/react-query": "5.108.4",
     "exifreader": "4.54.0",
     "heic-to": "1.6.7",
     "image-size": "2.0.4",

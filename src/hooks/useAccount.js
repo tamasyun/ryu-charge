@@ -1,35 +1,29 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import { createAccountService } from '../services/account'
 
 const account = createAccountService(supabase)
 
 export function useAccount(user) {
-  const userId = user?.id
-  const email = user?.email
-  const nickname = user?.user_metadata?.nickname
-  const provider = user?.app_metadata?.provider
-  const [result, setResult] = useState(null)
-  const [revision, setRevision] = useState(0)
-  const reloadProfile = useCallback(() => setRevision(value => value + 1), [])
-  const updateProfile = useCallback(profile => {
-    setResult({ userId, revision, profile, status: 'ready' })
-  }, [userId, revision])
+  const queryClient = useQueryClient()
+  const userId = user?.id ?? null
+  const queryKey = ['profile', userId, user?.email, user?.user_metadata?.nickname, user?.app_metadata?.provider]
+  const query = useQuery({
+    queryKey,
+    queryFn: () => account.loadProfile(user),
+    enabled: userId !== null,
+  })
 
-  useEffect(() => {
-    if (!userId) return undefined
-    let active = true
-    account.loadProfile({ id: userId, email, user_metadata: { nickname }, app_metadata: { provider } }).then(profile => {
-      if (active) setResult({ userId, revision, profile, status: profile ? 'ready' : 'missing' })
-    }).catch(() => {
-      if (active) setResult({ userId, revision, profile: null, status: 'error' })
-    })
-    return () => { active = false }
-  }, [userId, email, nickname, provider, revision])
+  const profile = query.isError ? null : query.data ?? null
+  const status = !userId ? 'idle'
+    : query.isPending ? 'loading'
+    : query.isError ? 'error'
+    : profile ? 'ready' : 'missing'
 
-  const current = userId && result?.userId === userId && result.revision === revision
-    ? result
-    : { profile: null, status: userId ? 'loading' : 'idle' }
-
-  return { profile: current.profile, status: current.status, reloadProfile, updateProfile }
+  return {
+    profile,
+    status,
+    reloadProfile: query.refetch,
+    updateProfile: updated => queryClient.setQueryData(queryKey, updated),
+  }
 }
