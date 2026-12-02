@@ -1,21 +1,21 @@
 import { getDataClient } from '../lib/supabase'
 import { fetchAuthorNames } from './profiles'
-import { demoAccount } from '../demo/account.js'
+import { demoSession, loadActiveDemoAccount } from '../demo/session.js'
 
 export async function createRoom(record) {
-  if (demoAccount.isActive()) return demoAccount.add('rooms', [record])
+  if (demoSession.isActive()) return (await loadActiveDemoAccount()).add('rooms', [record])
   const { error } = await getDataClient().from('rooms').insert(record)
   if (error) throw error
 }
 
 export async function createOutlet(record) {
-  if (demoAccount.isActive()) return demoAccount.add('outlets', [record])
+  if (demoSession.isActive()) return (await loadActiveDemoAccount()).add('outlets', [record])
   const { error } = await getDataClient().from('outlets').insert(record)
   if (error) throw error
 }
 
 export async function changeBuildingRecord(table, id, changes = null) {
-  if (demoAccount.isActive()) return demoAccount.changeBuildingRecord(table, id, changes)
+  if (demoSession.isActive()) return (await loadActiveDemoAccount()).changeBuildingRecord(table, id, changes)
 
   const records = getDataClient().from(table)
   const request = changes ? records.update(changes) : records.delete()
@@ -33,8 +33,8 @@ export async function changeBuildingRecord(table, id, changes = null) {
 }
 
 export async function fetchBuildings() {
-  const demo = demoAccount.isActive()
-  const guard = demo ? demoAccount.capture() : () => {}
+  const demo = demoSession.isActive() ? await loadActiveDemoAccount() : null
+  const guard = demo?.capture()
   const client = getDataClient()
   const { data, error } = await client
     .from('buildings')
@@ -67,6 +67,6 @@ export async function fetchBuildings() {
         (a.floor ?? 0) - (b.floor ?? 0) || a.name.localeCompare(b.name, 'ja')
       ),
   }))
-  guard()
-  return demo ? demoAccount.mergeBuildings(buildings) : buildings
+  guard?.()
+  return demo ? demo.mergeBuildings(buildings) : buildings
 }

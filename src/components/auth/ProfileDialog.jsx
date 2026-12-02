@@ -3,6 +3,7 @@ import { Dialog } from '@base-ui/react/dialog'
 import { supabase } from '../../lib/supabase'
 import { createAccountService } from '../../services/account'
 import NicknameField from './NicknameField'
+import './LoginDialog.css'
 
 const account = createAccountService(supabase)
 

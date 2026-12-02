@@ -7,7 +7,7 @@ import { createPasskeyService, passkeyErrorMessage, supportsPasskeys } from '../
 import NicknameField from './NicknameField'
 import SecurityChallenge from './SecurityChallenge'
 import { isValidNickname } from '../../utils/nickname'
-import { DEMO_NOTICE, isDemoEmail, demoAccount } from '../../demo/account.js'
+import { DEMO_NOTICE, isDemoEmail, demoSession } from '../../demo/session.js'
 import './LoginDialog.css'
 import './LoginDialogOtp.css'
 
@@ -79,7 +79,7 @@ function LoginDialogContent({ initialMode, onClose, returnFocusRef, onPasskeyNot
   const resendSendingRef = useRef(false)
   const captchaPending = Boolean(turnstileSiteKey) && !captchaToken
   const demoEmail = isDemoEmail(email)
-  const demoPasskeyLogin = demoAccount.shouldUsePasskey(email)
+  const demoPasskeyLogin = demoSession.shouldUsePasskey(email)
 
   function resetCaptcha() {
     setCaptchaToken('')
@@ -109,10 +109,10 @@ function LoginDialogContent({ initialMode, onClose, returnFocusRef, onPasskeyNot
       await account.registerInitialPasskey(user)
       return ''
     } catch {
-      const message = demoAccount.isUser(user)
+      const message = demoSession.isUser(user)
         ? 'デモアカウントにはログインできましたが、パスキーの登録は完了していません。アカウント設定の「パスキー管理」から登録してください。'
         : 'ログインは完了しています。パスキーはアカウント設定から登録できます。'
-      if (!demoAccount.isUser(user)) onPasskeyNotice?.(message)
+      if (!demoSession.isUser(user)) onPasskeyNotice?.(message)
       return message
     }
   }
@@ -132,7 +132,7 @@ function LoginDialogContent({ initialMode, onClose, returnFocusRef, onPasskeyNot
       }
       setBusy(true)
       try {
-        const data = account.signInDemo()
+        const data = await account.signInDemo()
         storeRememberedEmail(normalizedEmail, rememberEmail)
         onClose()
         const passkeyNotice = await registerInitialPasskey(data.user)

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { Suspense, useEffect, useId, useRef, useState } from 'react'
 import { Dialog } from '@base-ui/react/dialog'
 import { supabase } from '../../lib/supabase'
 import { createAccountService } from '../../services/account'
@@ -6,8 +6,11 @@ import { createAccountDeletionService } from '../../services/accountDeletion'
 import { createPasskeyService, passkeyErrorMessage, supportsPasskeys } from '../../services/passkeys'
 import { isValidNickname } from '../../utils/nickname'
 import NicknameField from './NicknameField'
-import DeleteAccountForm from './DeleteAccountForm'
+import { lazyFeature } from '../../utils/lazyFeature'
+import './LoginDialog.css'
 import './AccountSettingsDialog.css'
+
+const DeleteAccountForm = lazyFeature(() => import('./DeleteAccountForm'))
 
 const account = createAccountService(supabase)
 const passkeys = createPasskeyService(supabase)
@@ -162,7 +165,11 @@ function SettingsContent({ user, profile, busy, setBusy, onSaved, onDeleted }) {
         onClick={() => changePasskey(() => Promise.resolve(), '一覧を更新しました。')}>一覧を再取得</button>}
     </section>}
     {notice && <p role="status" className="login-notice">{notice}</p>}
-    {view === 'delete' && <DeleteAccountForm user={user} busy={busy} setBusy={setBusy} onDeleted={onDeleted} onPending={() => setPending(true)} />}
+    {view === 'delete' && (
+      <Suspense fallback={<p role="status">フォームを読み込み中…</p>}>
+        <DeleteAccountForm user={user} busy={busy} setBusy={setBusy} onDeleted={onDeleted} onPending={() => setPending(true)} />
+      </Suspense>
+    )}
   </>
 }
 

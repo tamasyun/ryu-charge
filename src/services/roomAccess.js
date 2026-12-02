@@ -1,4 +1,4 @@
-import { demoAccount } from '../demo/account.js'
+import { demoSession, loadActiveDemoAccount } from '../demo/session.js'
 import { getDataClient } from '../lib/supabase'
 import { academicUnitNames, ROOM_ACCESS_ALREADY_REGISTERED } from '../utils/roomAccess.js'
 import { fetchAuthorNames } from './profiles'
@@ -11,8 +11,8 @@ export async function fetchAcademicUnits(client = getDataClient()) {
 }
 
 export async function fetchRegisteredRoomIds(roomIds) {
-  const demo = demoAccount.isActive()
-  const guard = demo ? demoAccount.capture() : () => {}
+  const demo = demoSession.isActive() ? await loadActiveDemoAccount() : null
+  const guard = demo?.capture()
   const client = getDataClient()
   const registered = new Set()
 
@@ -22,11 +22,11 @@ export async function fetchRegisteredRoomIds(roomIds) {
     if (error) throw error
     for (const { room_id } of data ?? []) registered.add(room_id)
   }
-  guard()
+  guard?.()
 
   if (demo) {
     const requestedRooms = new Set(roomIds)
-    for (const { room_id } of demoAccount.rows('room_access_posts')) {
+    for (const { room_id } of demo.rows('room_access_posts')) {
       if (requestedRooms.has(room_id)) registered.add(room_id)
     }
   }
@@ -34,21 +34,21 @@ export async function fetchRegisteredRoomIds(roomIds) {
 }
 
 export async function fetchRoomAccess(roomId) {
-  const demo = demoAccount.isActive()
-  const guard = demo ? demoAccount.capture() : () => {}
+  const demo = demoSession.isActive() ? await loadActiveDemoAccount() : null
+  const guard = demo?.capture()
   const client = getDataClient()
   const { data, error } = await client.from('room_access_posts')
     .select('id, room_id, user_id, weekdays, starts_at, ends_at, room_access_audiences(unit_id)')
     .eq('room_id', roomId).order('created_at', { ascending: false })
   // マイグレーション前も既存の教室画面を表示できるようにする。
   if (error && error.code !== 'PGRST205') throw error
-  guard()
+  guard?.()
 
   const publicPosts = (data ?? []).map(({ room_access_audiences, ...post }) => ({
     ...post, academic_unit_ids: room_access_audiences.map(({ unit_id }) => unit_id),
   }))
   const localPosts = demo
-    ? demoAccount.rows('room_access_posts').filter(post => post.room_id === roomId).slice(0, 1)
+    ? demo.rows('room_access_posts').filter(post => post.room_id === roomId).slice(0, 1)
     : []
   const posts = publicPosts.length ? publicPosts : localPosts
   if (!posts.length) return { posts, names: new Map() }
@@ -57,7 +57,7 @@ export async function fetchRoomAccess(roomId) {
     fetchAcademicUnits(client),
     fetchAuthorNames(posts.map(post => post.user_id), client),
   ])
-  guard()
+  guard?.()
   return {
     names: academicUnitNames(units),
     posts: posts.map(post => ({ ...post, author_nickname: authorNames.get(post.user_id) })),
@@ -65,13 +65,14 @@ export async function fetchRoomAccess(roomId) {
 }
 
 export async function saveRoomAccess(record, id = null) {
-  if (demoAccount.isActive()) {
-    if (id) return demoAccount.changeBuildingRecord('room_access_posts', id, record)
-    const guard = demoAccount.capture()
+  if (demoSession.isActive()) {
+    const demo = await loadActiveDemoAccount()
+    if (id) return demo.changeBuildingRecord('room_access_posts', id, record)
+    const guard = demo.capture()
     const registered = await fetchRegisteredRoomIds([record.room_id])
     guard()
     if (registered.has(record.room_id)) throw new Error(ROOM_ACCESS_ALREADY_REGISTERED)
-    return demoAccount.add('room_access_posts', [record])
+    return demo.add('room_access_posts', [record])
   }
   const { error } = await getDataClient().rpc('save_room_access', {
     p_room_id: record.room_id,
@@ -86,7 +87,7 @@ export async function saveRoomAccess(record, id = null) {
 }
 
 export async function deleteRoomAccess(id) {
-  if (demoAccount.isActive()) return demoAccount.changeBuildingRecord('room_access_posts', id, null)
+  if (demoSession.isActive()) return (await loadActiveDemoAccount()).changeBuildingRecord('room_access_posts', id, null)
 
   const { data, error } = await getDataClient().from('room_access_posts').delete().eq('id', id).select('id')
   if (error) throw error

@@ -371,6 +371,21 @@
   color: var(--text);
 }
 
+.auth-nickname-button {
+  border: 0;
+  border-radius: 6px;
+  padding: 10px 6px;
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  min-width: 0;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.auth-nickname-button:focus-visible { outline: 2px solid #2563eb; }
+.app-account-notice { padding: 10px 16px; margin: 0; color: var(--text-h); background: var(--code-bg); font-size: 14px; }
+
 .app-messages {
   position: absolute;
   z-index: 4;

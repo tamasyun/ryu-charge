@@ -1,7 +1,8 @@
 import { useState, useRef, useEffect } from 'react'
 import { createReview, updateReview } from '../../services/reviews'
-import { IMAGE_ACCEPT, processImage } from '../../utils/imageProcessor.js'
-import { demoAccount } from '../../demo/account.js'
+import { IMAGE_ACCEPT } from '../../utils/imageAccept.js'
+import { demoSession } from '../../demo/session.js'
+import './RoomReviews.css'
 
 export default function ReviewForm({ roomId, roomName, review, canPost, onCancel, onSubmitted }) {
   const isEditing = Boolean(review)
@@ -36,6 +37,7 @@ export default function ReviewForm({ roomId, roomName, review, canPost, onCancel
     setProcessing(true)
     processingRef.current = true
     try {
+      const { processImage } = await import('../../utils/imageProcessor.js')
       const converted = await processImage(file)
       if (version !== selectionVersion.current) return
       setImageFile(converted)
@@ -88,7 +90,11 @@ export default function ReviewForm({ roomId, roomName, review, canPost, onCancel
       }
       onSubmitted()
     } catch (error) {
-      setErrorMessage(error?.message || 'レビューを保存できませんでした。')
+      if (!isEditing && error?.code === '23505') {
+        setErrorMessage('この教室にはすでにレビューを投稿しています。')
+      } else {
+        setErrorMessage(error?.message || 'レビューを保存できませんでした。')
+      }
     } finally {
       savingRef.current = false
       setSaving(false)
@@ -167,7 +173,7 @@ export default function ReviewForm({ roomId, roomName, review, canPost, onCancel
         </>
       )}
 
-      {!demoAccount.isActive() && <p className="review-note">レビューは公開されます。個人情報は書き込まないでください。</p>}
+      {!demoSession.isActive() && <p className="review-note">レビューは公開されます。個人情報は書き込まないでください。</p>}
       {errorMessage && <p className="review-error" role="alert">{errorMessage}</p>}
 
       <button

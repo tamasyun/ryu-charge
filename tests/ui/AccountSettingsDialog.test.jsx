@@ -71,8 +71,9 @@ async function verifyDeletion() {
   if (screen.queryByRole('button', { name: 'アカウント削除', exact: true })) {
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'アカウント削除', exact: true })))
   }
+  const send = await screen.findByRole('button', { name: '削除用コードを送信' })
   act(() => mock.captcha.onSuccess('deletion-captcha'))
-  await act(async () => fireEvent.click(screen.getByRole('button', { name: '削除用コードを送信' })))
+  await act(async () => fireEvent.click(send))
   fireEvent.change(screen.getByLabelText('削除用の認証コード'), { target: { value: '12345678' } })
   await act(async () => fireEvent.click(screen.getByRole('button', { name: '本人確認を完了する' })))
 }
@@ -131,7 +132,7 @@ it('cancelled manual registration preserves the account and allows another butto
 
 it('requires CAPTCHA, a fresh eight-digit OTP and two explicit final confirmations for account deletion', async () => {
   const props = await open('アカウント削除')
-  expect(screen.getByRole('button', { name: '削除用コードを送信' }).disabled).toBe(true)
+  expect((await screen.findByRole('button', { name: '削除用コードを送信' })).disabled).toBe(true)
   expect(screen.queryByRole('button', { name: 'アカウントを完全に削除する' })).toBeNull()
   await verifyDeletion()
   expect(mock.send).toHaveBeenCalledWith({ email: user.email, options: { shouldCreateUser: false, captchaToken: 'deletion-captcha' } })
