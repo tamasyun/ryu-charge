@@ -15,7 +15,11 @@ after(async () => { await server?.close() })
 
 async function mount(page, { review = false, mobile = false, gallery = false } = {}) {
   await page.route('**/src/services/reviews*', route => route.fulfill({
-    contentType: 'text/javascript', body: 'export async function deleteReview() {}',
+    contentType: 'text/javascript', body: `
+      export async function createReview() {}
+      export async function updateReview() {}
+      export async function deleteReview() {}
+    `,
   }))
   await page.goto(`${baseURL}/tests/browser/browser-harness.html`)
   await page.evaluate(async ({ review, mobile, gallery }) => {
