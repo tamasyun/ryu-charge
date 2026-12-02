@@ -1,0 +1,24 @@
+name: 不具合報告
+description: 想定と異なる動作を報告する
+labels: [bug]
+body:
+  - type: textarea
+    id: actual
+    attributes:
+      label: 実際の動作
+      description: どの画面で何が起きたかを記載してください。
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期待する動作
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 再現手順と利用環境
+      description: 端末、ブラウザー、操作手順を記載してください。個人情報や鍵は除いてください。
+    validations:
+      required: true
