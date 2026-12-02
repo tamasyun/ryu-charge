@@ -25,12 +25,12 @@ async function mount(page, { review = false, mobile = false, gallery = false } =
     export const supabase = { auth: { onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }) } }
     export const appAuth = supabase.auth
   ` }))
-  await page.goto(`${baseURL}/tests/browser-harness.html`)
+  await page.goto(`${baseURL}/tests/browser/browser-harness.html`)
   await page.evaluate(async ({ review, mobile, gallery }) => {
     await import('/src/index.css')
     await import('/src/App.css')
     await import('/src/components/reviews/RoomReviews.css')
-    const { React, createRoot, BuildingRooms } = await import('/tests/browser-harness.mjs')
+    const { React, createRoot, BuildingRooms } = await import('/tests/browser/browser-harness.mjs')
     const { default: ReviewList } = await import('/src/components/reviews/ReviewList.jsx')
     const { default: BuildingDetailsPanel } = await import('/src/components/buildings/BuildingDetailsPanel.jsx')
     const building = { id: 'building-1', name: 'テスト棟', rooms: [
@@ -89,7 +89,7 @@ for (const [label, type, viewport] of [
         assert.equal(await dialog.getByRole('button', { name: /前の写真|次の写真/ }).count(), 0)
         assert.equal(await dialog.locator('.photo-viewer-counter').count(), 0)
         assert.equal(page.context().pages().length, 1)
-        assert.equal(page.url(), `${baseURL}/tests/browser-harness.html`)
+        assert.equal(page.url(), `${baseURL}/tests/browser/browser-harness.html`)
         await page.keyboard.press('Escape')
         await dialog.waitFor({ state: 'detached' })
         await page.waitForFunction(() => document.activeElement?.classList.contains('photo-viewer-trigger'))
@@ -161,9 +161,9 @@ test('broken photo shows a recoverable error and can still be closed', async () 
   try {
     const page = await browser.newPage()
     await page.route('**/src/services/reviews*', route => route.fulfill({ contentType: 'text/javascript', body: 'export async function createReview() {} export async function updateReview() {}' }))
-    await page.goto(`${baseURL}/tests/browser-harness.html`)
+    await page.goto(`${baseURL}/tests/browser/browser-harness.html`)
     await page.evaluate(async () => {
-      const { React, createRoot } = await import('/tests/browser-harness.mjs')
+      const { React, createRoot } = await import('/tests/browser/browser-harness.mjs')
       const { default: PhotoViewer } = await import('/src/components/photos/PhotoViewer.jsx')
       createRoot(document.getElementById('root')).render(React.createElement(PhotoViewer, { photos: [
         { src: '/missing-photo.png', alt: 'テスト写真' },

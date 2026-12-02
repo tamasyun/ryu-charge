@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createPasskeyService, supportsPasskeys } from '../src/services/passkeys.js'
-import { createAccountService } from '../src/services/account.js'
+import { createPasskeyService, supportsPasskeys } from '../../src/services/passkeys.js'
+import { createAccountService } from '../../src/services/account.js'
 
 function fixture() {
   const calls = []

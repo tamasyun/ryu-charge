@@ -6,7 +6,7 @@ const fixture = vi.hoisted(() => ({
   buildings: [{ id: 'eng-1', name: '工学部1号館', rooms: [] }],
 }))
 
-vi.mock('../src/lib/supabase', () => ({
+vi.mock('../../src/lib/supabase', () => ({
   appAuth: {
     onAuthStateChange(callback) {
       callback('INITIAL_SESSION', null)
@@ -14,30 +14,30 @@ vi.mock('../src/lib/supabase', () => ({
     },
   },
 }))
-vi.mock('../src/services/buildings', () => ({
+vi.mock('../../src/services/buildings', () => ({
   fetchBuildings: async () => fixture.buildings,
   createRoom: vi.fn(),
   createOutlet: vi.fn(),
 }))
-vi.mock('../src/services/RoomPhotos.js', () => ({
+vi.mock('../../src/services/RoomPhotos.js', () => ({
   fetchRoomPhotos: async () => ({}),
   uploadRoomPhotos: vi.fn(),
 }))
-vi.mock('../src/hooks/useMediaQuery', () => ({
+vi.mock('../../src/hooks/useMediaQuery', () => ({
   useMediaQuery: query => query.includes('max-width'),
 }))
-vi.mock('../src/hooks/useReviewOverview', () => ({
+vi.mock('../../src/hooks/useReviewOverview', () => ({
   useReviewOverview: () => ({}),
 }))
-vi.mock('../src/hooks/useAccount', () => ({
+vi.mock('../../src/hooks/useAccount', () => ({
   useAccount: () => ({ profile: null, status: 'ready', reloadProfile: vi.fn(), updateProfile: vi.fn() }),
 }))
-vi.mock('../src/components/map/CampusMap', () => ({
+vi.mock('../../src/components/map/CampusMap', () => ({
   default: ({ buildings, onSelectBuilding }) => (
     <button type="button" onClick={() => onSelectBuilding(buildings[0])}>地図上のピン</button>
   ),
 }))
-vi.mock('../src/components/buildings/BuildingDetailsPanel', () => ({
+vi.mock('../../src/components/buildings/BuildingDetailsPanel', () => ({
   default: ({ building, snapIndex, onSnapIndexChange, onClose, children }) => (
     <section data-testid="panel" data-peeking={!building && snapIndex === 0}>
       {!building && snapIndex === 0 ? (
@@ -59,17 +59,17 @@ vi.mock('../src/components/buildings/BuildingDetailsPanel', () => ({
     </section>
   ),
 }))
-vi.mock('../src/components/buildings/BuildingRooms', () => ({
+vi.mock('../../src/components/buildings/BuildingRooms', () => ({
   default: ({ building }) => <div>{building.name}の詳細</div>,
 }))
-vi.mock('../src/components/auth/LoginDialog', () => ({ default: () => null }))
-vi.mock('../src/components/auth/ProfileDialog', () => ({ default: () => null }))
-vi.mock('../src/components/auth/AccountSettingsDialog', () => ({ default: () => null }))
+vi.mock('../../src/components/auth/LoginDialog', () => ({ default: () => null }))
+vi.mock('../../src/components/auth/ProfileDialog', () => ({ default: () => null }))
+vi.mock('../../src/components/auth/AccountSettingsDialog', () => ({ default: () => null }))
 
 afterEach(cleanup)
 
 it('mobile begins with a compact building list and restores it after details', async () => {
-  const { default: App } = await import('../src/App.jsx')
+  const { default: App } = await import('../../src/App.jsx')
   await act(async () => render(<App />))
 
   expect(screen.getByTestId('panel').getAttribute('data-peeking')).toBe('false')
@@ -92,7 +92,7 @@ it('mobile begins with a compact building list and restores it after details', a
 })
 
 it('tapping a map marker opens building details from the compact list', async () => {
-  const { default: App } = await import('../src/App.jsx')
+  const { default: App } = await import('../../src/App.jsx')
   await act(async () => render(<App />))
   fireEvent.click(screen.getByRole('button', { name: '地図上のピン' }))
   expect(screen.getByText('工学部1号館の詳細')).toBeTruthy()

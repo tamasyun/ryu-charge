@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { layoutBuildingMarkers } from '../src/utils/layoutBuildingMarkers.js'
+import { layoutBuildingMarkers } from '../../src/utils/layoutBuildingMarkers.js'
 
 const building = (id, x, y = 0) => ({ id, latitude: x, longitude: y })
 

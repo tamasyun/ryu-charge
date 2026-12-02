@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { webcrypto } from 'node:crypto'
-import { createDemoAccount } from '../src/demo/account.js'
-import { createDemoPasskeys } from '../src/demo/passkeys.js'
+import { createDemoAccount } from '../../src/demo/account.js'
+import { createDemoPasskeys } from '../../src/demo/passkeys.js'
 
 const location = { origin: 'https://demo.example.test', hostname: 'demo.example.test' }
 const encoder = new TextEncoder()

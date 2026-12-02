@@ -20,10 +20,10 @@ test('review: processing disables submit, reselection/removal cannot restore sta
       if (window.failSave) throw new Error('DB保存に失敗しました');
     }
   ` }))
-  await page.goto(`${baseURL}/tests/browser-harness.html`)
+  await page.goto(`${baseURL}/tests/browser/browser-harness.html`)
   await page.evaluate(async () => {
     window.posts = []
-    const { createRoot, React, ReviewForm } = await import('/tests/browser-harness.mjs')
+    const { createRoot, React, ReviewForm } = await import('/tests/browser/browser-harness.mjs')
     createRoot(document.getElementById('root')).render(React.createElement(ReviewForm, {
       roomId: 'room-1', canPost: true, onSubmitted: () => { window.submitted = true },
     }))
@@ -73,9 +73,9 @@ test('review: processing disables submit, reselection/removal cannot restore sta
 test('room UI: accepts five HEIC files in selection order and announces progress', async () => {
   const page = await browser.newPage()
   await page.route('**/src/services/reviews*', route => route.fulfill({ contentType: 'text/javascript', body: 'export async function createReview() {} export async function updateReview() {}' }))
-  await page.goto(`${baseURL}/tests/browser-harness.html`)
+  await page.goto(`${baseURL}/tests/browser/browser-harness.html`)
   await page.evaluate(async () => {
-    const { createRoot, React, BuildingRooms } = await import('/tests/browser-harness.mjs')
+    const { createRoot, React, BuildingRooms } = await import('/tests/browser/browser-harness.mjs')
     const room = { id: 'room-1', name: '101', outlets: [] }
     window.root = createRoot(document.getElementById('root'))
     window.renderRooms = progress => window.root.render(React.createElement(BuildingRooms, {

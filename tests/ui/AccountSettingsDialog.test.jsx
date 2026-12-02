@@ -7,7 +7,7 @@ const mock = vi.hoisted(() => ({
   invoke: vi.fn(), send: vi.fn(), clearSession: vi.fn(), captcha: null, resetCaptcha: vi.fn(), keys: [],
 }))
 
-vi.mock('../src/lib/supabase', () => ({
+vi.mock('../../src/lib/supabase', () => ({
   clearDeletedAccountSession: mock.clearSession,
   supabase: {
     auth: { signInWithOtp: mock.send, registerPasskey: mock.register,
@@ -55,7 +55,7 @@ beforeEach(async () => {
   mock.clearSession.mockResolvedValue()
   mock.invoke.mockImplementation(async (_name, { body }) => ({ data:
     body.action === 'status' ? { pending: false } : body.action === 'verify' ? { proof: 'a'.repeat(64) } : { deleted: true }, error: null }))
-  ;({ default: AccountSettingsDialog } = await import('../src/components/auth/AccountSettingsDialog.jsx'))
+  ;({ default: AccountSettingsDialog } = await import('../../src/components/auth/AccountSettingsDialog.jsx'))
 })
 
 afterEach(() => { cleanup(); vi.unstubAllEnvs(); vi.unstubAllGlobals() })

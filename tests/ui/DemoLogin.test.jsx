@@ -4,9 +4,9 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 const auth = vi.hoisted(() => ({ signInWithOtp: vi.fn(), verifyOtp: vi.fn(), from: vi.fn() }))
 const enrollment = vi.hoisted(() => ({ register: vi.fn(), signIn: vi.fn() }))
-vi.mock('../src/lib/supabase', () => ({ supabase: { auth, from: auth.from }, setKeepSignedIn: vi.fn() }))
-vi.mock('../src/components/auth/SecurityChallenge', () => ({ default: () => <p>通常アカウントのCAPTCHA</p> }))
-vi.mock('../src/demo/passkeys.js', () => ({ demoPasskeys: enrollment }))
+vi.mock('../../src/lib/supabase', () => ({ supabase: { auth, from: auth.from }, setKeepSignedIn: vi.fn() }))
+vi.mock('../../src/components/auth/SecurityChallenge', () => ({ default: () => <p>通常アカウントのCAPTCHA</p> }))
+vi.mock('../../src/demo/passkeys.js', () => ({ demoPasskeys: enrollment }))
 
 let LoginDialog, demoAccount
 function storage() {
@@ -22,8 +22,8 @@ beforeEach(async () => {
   vi.stubGlobal('localStorage', storage())
   vi.stubGlobal('sessionStorage', storage())
   vi.spyOn(window, 'alert').mockImplementation(() => {})
-  ;({ default: LoginDialog } = await import('../src/components/auth/LoginDialog.jsx'))
-  ;({ demoAccount } = await import('../src/demo/account.js'))
+  ;({ default: LoginDialog } = await import('../../src/components/auth/LoginDialog.jsx'))
+  ;({ demoAccount } = await import('../../src/demo/account.js'))
 })
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.unstubAllEnvs() })
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createAuthStorage } from '../src/lib/authStorage.js'
+import { createAuthStorage } from '../../src/lib/authStorage.js'
 
 const key = 'sb-example-auth-token'
 
