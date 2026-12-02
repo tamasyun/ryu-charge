@@ -1,15 +1,13 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import './App.css'
-import { appAuth } from './lib/supabase'
-import { demoSession } from './demo/session.js'
+import AuthProvider from './auth/AuthProvider'
+import { useAuth } from './auth/AuthContext'
 import { changeBuildingRecord, createRoom, createOutlet, fetchBuildings } from './services/buildings'
 import { deleteRoomAccess, fetchAcademicUnits, fetchRegisteredRoomIds, fetchRoomAccess, saveRoomAccess } from './services/roomAccess'
 import { fetchRoomPhotos, uploadRoomPhotos } from './services/RoomPhotos.js'
-import { isUniversityEmail } from './utils/universityEmail'
 import { readRedirectIntent, clearRedirectIntent } from './utils/authRedirect'
 import { useMediaQuery } from './hooks/useMediaQuery'
 import { useReviewOverview } from './hooks/useReviewOverview'
-import { useAccount } from './hooks/useAccount'
 import BuildingDetailsPanel from './components/buildings/BuildingDetailsPanel'
 import CampusMap from './components/map/CampusMap'
 import DeferredDialog from './components/auth/DeferredDialog'
@@ -34,7 +32,7 @@ const SHEET_SNAP_POINTS = {
   },
 }
 
-function App() {
+function AppContent() {
   const isMobile = useMediaQuery('(max-width: 760px)')
   const isLandscape = useMediaQuery('(orientation: landscape)')
   const [sheetSnapIndex, setSheetSnapIndex] = useState(1)
@@ -51,8 +49,6 @@ function App() {
   // PC版パネルの開閉状態
   const [isDesktopOpen, setIsDesktopOpen] = useState(true)
 
-  const [user, setUser] = useState(null)
-  const [authReady, setAuthReady] = useState(false)
   const [isLoginOpen, setIsLoginOpen] = useState(false)
   const [authMode, setAuthMode] = useState('login')
   const [dismissedProfileUserId, setDismissedProfileUserId] = useState(null)
@@ -73,10 +69,29 @@ function App() {
   const accountIdentityRef = useRef(null)
   const buildingRequestRef = useRef(0)
 
-  const { profile, status: profileStatus, reloadProfile, updateProfile } = useAccount(user)
-  const isDemo = demoSession.isUser(user)
-  const hasUniversityEmail = isUniversityEmail(user?.email) || isDemo
-  const canPost = authReady && hasUniversityEmail && profileStatus === 'ready'
+  const {
+    authState, profile, status: profileStatus, reloadProfile, updateProfile,
+    isDemo, hasUniversityEmail, canPost, clearAccount, signOut,
+  } = useAuth()
+  const { user, ready: authReady } = authState
+  const [previousAuthState, setPreviousAuthState] = useState(authState)
+  if (previousAuthState !== authState) {
+    setPreviousAuthState(authState)
+    if (previousAuthState.user?.id !== user?.id) {
+      setBuildings([])
+      setRoomPhotos({})
+      setReviewEditor(null)
+      setIsFormOpen(false)
+      setIsAccountOpen(false)
+      setReviewVersion(value => value + 1)
+      setRoomPhotosVersion(value => value + 1)
+    }
+    if (authState.event === 'SIGNED_IN') setIsLoginOpen(false)
+    if (authState.event === 'SIGNED_OUT') {
+      setIsFormOpen(false)
+      setIsAccountOpen(false)
+    }
+  }
   const needsNickname = hasUniversityEmail && profileStatus === 'missing'
   const selectedBuilding =
     buildings.find(building => building.id === selectedBuildingId) ?? null
@@ -113,28 +128,8 @@ function App() {
   }
 
   useEffect(() => {
-    const { data: { subscription } } = appAuth.onAuthStateChange((event, session) => {
-      const nextId = session?.user?.id ?? null
-      if (accountIdentityRef.current !== nextId) {
-        accountIdentityRef.current = nextId
-        setBuildings([])
-        setRoomPhotos({})
-        setReviewEditor(null)
-        setIsFormOpen(false)
-        setIsAccountOpen(false)
-        setReviewVersion(value => value + 1)
-        setRoomPhotosVersion(value => value + 1)
-      }
-      setUser(session?.user ?? null)
-      setAuthReady(true)
-      if (event === 'SIGNED_IN') setIsLoginOpen(false)
-      if (event === 'SIGNED_OUT') {
-        setIsFormOpen(false)
-        setIsAccountOpen(false)
-      }
-    })
-    return () => subscription.unsubscribe()
-  }, [])
+    accountIdentityRef.current = user?.id ?? null
+  }, [user?.id])
 
   function handleNicknameSaved(updated) {
     updateProfile(updated)
@@ -161,7 +156,7 @@ function App() {
   }, [])
 
   function handleAccountDeleted(confirmed = true) {
-    setUser(null)
+    clearAccount()
     setIsAccountOpen(false)
     setIsFormOpen(false)
     setLoginIntent(null)
@@ -177,7 +172,7 @@ function App() {
     setSigningOut(true)
     setErrorMessage('')
     try {
-      const { error } = await appAuth.signOut()
+      const { error } = await signOut()
       if (error) throw error
       setIsLoginOpen(false)
       setLoginIntent(null)
@@ -626,4 +621,6 @@ function App() {
   )
 }
 
-export default App
+export default function App() {
+  return <AuthProvider><AppContent /></AuthProvider>
+}

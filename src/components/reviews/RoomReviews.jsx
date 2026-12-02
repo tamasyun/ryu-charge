@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import ReviewList from './ReviewList'
+import { useAuth } from '../../auth/AuthContext'
 import './RoomReviews.css'
 import { checkUserHasReviewed } from '../../services/reviews'
 
@@ -14,6 +15,7 @@ export default function RoomReviews({
   onDeleted,
   reviewVersion,
 }) {
+  const { authState: { user } } = useAuth()
   const [hasReviewed, setHasReviewed] = useState(false)
 
   // 教室やレビューが更新された時に、ログイン中のユーザーが投稿済みか確認する
@@ -52,6 +54,7 @@ export default function RoomReviews({
       </div>
       <ReviewList
         roomId={roomId}
+        currentUserId={user?.id}
         reviewVersion={reviewVersion}
         onEdit={canPost ? onEdit : undefined}
         onDeleted={() => {

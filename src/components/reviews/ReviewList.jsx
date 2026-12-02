@@ -2,25 +2,15 @@ import PhotoViewer from '../photos/PhotoViewer'
 import PostActionsMenu from '../PostActionsMenu'
 import { useEffect, useState } from 'react'
 import { fetchReviews, deleteReview } from '../../services/reviews'
-import { appAuth } from '../../lib/supabase'
 import { authorLabel } from '../../utils/nickname'
 
-export default function ReviewList({ roomId, onEdit, onDeleted, reviewVersion }) {
+export default function ReviewList({ roomId, currentUserId, onEdit, onDeleted, reviewVersion }) {
   const [result, setResult] = useState(null)
   const [revision, setRevision] = useState(0)
-  const [currentUserId, setCurrentUserId] = useState(null)
   const current = result?.roomId === roomId && result.revision === revision && result.reviewVersion === reviewVersion ? result : null
   const reviews = current?.reviews ?? []
   const loading = !current
   const errorMessage = current?.errorMessage
-
-  // ログイン・ログアウト後も、自分の投稿にだけ操作メニューを表示する。
-  useEffect(() => {
-    const { data: { subscription } } = appAuth.onAuthStateChange((_event, session) => {
-      setCurrentUserId(session?.user?.id ?? null)
-    })
-    return () => subscription.unsubscribe()
-  }, [])
 
   useEffect(() => {
     let active = true
