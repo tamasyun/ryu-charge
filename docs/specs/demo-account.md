@@ -20,4 +20,4 @@
 
 デモのアカウント削除は、このブラウザのデモデータだけを消す。本番DB・Storage・Authに変更は加えない。
 
-検証は `npm run lint`、`npm test`、`npm run build`。`demoBrowser.test.mjs` は公開データの応答を差し替え、通常画面での投稿、最新公開データとの合成、再読込、ログアウト後の分離、Chromium仮想認証器でのパスキー登録と再ログイン、モバイルWebKitの操作を確認する。OSの実パスキー画面・実機Safariの確認は別途必要。
+検証は `npm run lint`、`npm test`、`npm run build`。デモのブラウザーテストは公開データの応答を差し替え、通常画面での投稿、最新公開データとの合成、再読込、ログアウト後の分離、Chromium仮想認証器でのパスキー登録と再ログイン、モバイルWebKitの操作を確認する。OSの実パスキー画面・実機Safariの確認は別途必要。[デモのブラウザーテスト](../../tests/browser/demoBrowser.test.mjs)

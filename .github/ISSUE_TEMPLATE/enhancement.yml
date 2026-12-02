@@ -1,0 +1,25 @@
+name: 機能・改善提案
+description: 開発タスクの背景と完了条件を決める
+labels: [enhancement]
+body:
+  - type: textarea
+    id: purpose
+    attributes:
+      label: 背景・目的
+      description: 誰がどんな場面で困っているかを記載してください。
+    validations:
+      required: true
+  - type: textarea
+    id: requirements
+    attributes:
+      label: 要件
+      description: 利用者ができるようになることを記載してください。
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: 完了条件
+      description: 確認する操作と期待する結果を記載してください。
+    validations:
+      required: true
