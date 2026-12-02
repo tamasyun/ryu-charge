@@ -64,13 +64,15 @@ Supabase Auth の Before User Created Hook に `public.enforce_ryukyu_email_sign
 | 変数 | 用途 |
 |---|---|
 | `SUPABASE_URL` | 同じプロジェクトのAPI URL |
-| `SUPABASE_ANON_KEY` | OTP検証用の分離クライアント。Edge Functionの標準環境変数 |
-| `SUPABASE_SERVICE_ROLE_KEY` | Storage・Authユーザー削除と特権RPC。Edge Functionの標準サーバー環境変数 |
+| `SUPABASE_PUBLISHABLE_KEYS` | JSON の `default` にある公開キーを OTP 検証用の分離クライアントに使う |
+| `SUPABASE_SECRET_KEYS` | JSON の `default` にあるサーバー専用キーを Storage・Auth ユーザー削除と特権 RPC に使う |
 | `ACCOUNT_ALLOWED_ORIGINS` | `https://ryu-charge.vercel.app` など。複数はカンマ区切り。ワイルドカードなし |
 
-既定の `SUPABASE_*` はSupabaseのEdge Function実行環境が提供する値を使います。実際の鍵をフロントエンドやサンプルファイルへコピーしないでください。独自の管理用Secret Keyを使う構成へ変える場合も、必ずサーバー側だけで扱います。
+対象プロジェクトに既定の publishable キーと secret キーを用意し、Edge Function 実行環境が提供する `SUPABASE_*` を使います。キーの JSON や値はログに出力せず、secret キーは実行環境内で管理します。配備後は検証専用アカウントで、未ログイン時の拒否、本人のメール OTP の確認と削除、削除後のログアウトを確認します。[Edge Function のキー](../reference/supabase-auth.md#edge-function-の認証とキー)
 
 `config.toml` の `verify_jwt = false` は新しい署名鍵への対応のためです。代わりに**すべての操作で**関数内の `admin.auth.getUser(AuthorizationのJWT)` が本人を検証します。公開キーや呼び出し本文の `userId` だけでは削除できません。認証を行うこの処理を削除しないでください。[採用理由と見直す条件](../decisions/0002-delete-account-jwt.md)
+
+ローカル Supabase では、アプリと同じ8桁のコードを使用するよう `auth.email.otp_length` を設定しています。[ローカル Auth の設定](https://supabase.com/docs/guides/local-development/cli/config#authemailotp_length)
 
 削除の流れ：
 
