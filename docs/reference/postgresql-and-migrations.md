@@ -20,8 +20,10 @@ PostgreSQL の複合一意制約は、指定した列の値の組み合わせの
 npx supabase@3.5.0 start
 npx supabase@3.5.0 db reset
 generated=$(mktemp)
+formatted=$(mktemp)
 npx supabase@3.5.0 gen types --schema public > "$generated" &&
-  npx prettier@3.10.1 --parser typescript --no-semi --single-quote "$generated" > src/lib/database.types.ts
+  npx prettier@3.10.1 --parser typescript --no-semi --single-quote "$generated" > "$formatted" &&
+  mv "$formatted" src/lib/database.types.ts
 npm run typecheck
 ```
 
