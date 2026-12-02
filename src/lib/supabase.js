@@ -1,4 +1,4 @@
-import { createClient } from '@supabase/supabase-js'
+import { createProjectClient } from './createSupabaseClient'
 import { createAuthStorage } from './authStorage'
 import { demoSession } from '../demo/session.js'
 import { createAppAuth } from '../demo/auth.js'
@@ -36,7 +36,7 @@ export async function clearDeletedAccountSession() {
   }
 }
 
-export const supabase = createClient(
+export const supabase = createProjectClient(
   supabaseUrl,
   import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
   {
@@ -51,7 +51,7 @@ export const supabase = createClient(
   }
 )
 
-const publicReadClient = createClient(supabaseUrl, import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY, {
+const publicReadClient = createProjectClient(supabaseUrl, import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY, {
   auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'ryu-charge-public-reader' },
   global: { fetch: guardedFetch({ readOnly: true }) },
 })

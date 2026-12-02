@@ -79,7 +79,8 @@
   - [x] 再読み込み、ブラウザーの戻る・進む、認証後の投稿画面への復帰をテストする。[建物と教室のリンク](../specs/campus-and-rooms.md#建物と教室をリンクで開く)
 
 - [ ] **12. TypeScript と Supabase の型生成を段階的に導入する**
-  生成した DB の型をクライアント接続から使用し、サービスや補助関数から移行する。
+  - [x] ローカル DB から公開スキーマの型を生成し、両方の Supabase クライアントで使う。
+  - [x] 投稿者名のサービスを TypeScript に移行し、CI に型チェックを追加する。[型の再生成手順](../reference/postgresql-and-migrations.md#supabase-の型を生成する)
 
 - [ ] **13. Edge Function の API キーを移行する**
   Supabase の最新仕様を確認し、`delete-account` を publishable／secret キーに移行する。再認証と削除フローを検証する。
