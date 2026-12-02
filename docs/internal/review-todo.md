@@ -2,7 +2,12 @@
 
 更新日 2026-12-02。優先順位はレビューの順番に合わせています。[コードレビューの記録と出典](../log/2026-12-01-code-review.md#レビュー資料)
 
-**1〜6 の主要な修正と 5a のテスト整理はローカルで実装・検証済みです。** 変更は `fix/21-review-follow-up` にまとめています。GitHub の `main` への取り込みと反映後の確認が残っています。次の優先項目は **7 のセキュリティヘッダー** です。
+**1〜6 の主要な修正と 5a のテスト整理はローカルで実装・検証済みです。** 対応を4つのドラフト PR に分けました。GitHub の `main` への取り込みと反映後の確認が残っています。次の優先項目は **7 のセキュリティヘッダー** です。
+
+- CI・テスト整理は [PR #23](https://github.com/tamasyun/ryu-charge/pull/23) で確認します。
+- Supabase の再構築・Auth Hook・一意制約は [PR #24](https://github.com/tamasyun/ryu-charge/pull/24) で確認します。
+- 投稿画面・バンドル分割は [PR #25](https://github.com/tamasyun/ryu-charge/pull/25) で確認します。テスト配置は #23 を前提にします。
+- 技術資料・共同開発ガイドは [PR #26](https://github.com/tamasyun/ryu-charge/pull/26) で確認します。変更後の画面・テスト・マイグレーションを参照するため、先に #23・#24・#25 を取り込みます。
 
 作業を終えた行にチェックを付け、PR や検証結果があればその行に追記します。項目の見出しは、実装・検証と必要な反映が揃った時点でチェックします。
 
@@ -34,7 +39,8 @@
 - [ ] **5. GitHub Actions の CI を追加する**
   - [x] PR と `main` への push で、lint・全テスト・ビルドを実行するワークフローを追加する。Ubuntu 24.04 のローカルコンテナで全198件の通過を確認する。
   - [x] 本番の適用履歴を週1回読み取り専用で照合するワークフローを追加する。
-  - [ ] PR を作成し、GitHub 上の CI が成功することを確認する。
+  - [x] CI 用のドラフト PR を作成する。[PR #23](https://github.com/tamasyun/ryu-charge/pull/23)
+  - [ ] GitHub 上の CI が成功することを確認する。
   - [ ] `SUPABASE_ACCESS_TOKEN` と `SUPABASE_PROJECT_REF` を GitHub Actions に設定し、履歴照合の初回実行を確認する。[CI と定期照合](../process/development.md#ci-と配信)
 
 - [ ] **5a. テストを種類別に整理する**

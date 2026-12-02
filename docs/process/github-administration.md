@@ -32,7 +32,8 @@ gh repo view tamasyun/ryu-charge --json mergeCommitAllowed,rebaseMergeAllowed,sq
 - [x] `main` の PR、承認、レビュー会話の解決、force push・削除の防止を Ruleset で有効化した。
 - [x] Squash and merge、マージ後の作業ブランチ自動削除、非公開の脆弱性報告を有効化した。
 - [x] Issue ラベル、参加者向けガイド、Issue・PR テンプレート、AI 向けのルールを整備した。
-- [ ] チーム運用ファイルを GitHub のデフォルトブランチへ反映し、Issue・PR の作成画面にテンプレートが表示されることを確認する。
+- [x] CI とチーム運用ファイルを作業ブランチで公開した。[CI の PR #23](https://github.com/tamasyun/ryu-charge/pull/23) · [資料とテンプレートの PR #26](https://github.com/tamasyun/ryu-charge/pull/26)
+- [ ] `main` へ取り込み、Issue・PR の作成画面にテンプレートが表示されることを確認する。
 - [ ] GitHub Actions の初回成功を確認し、`verify` を Ruleset の必須チェックに追加する。
 - [x] GitHub Projects のボードを作成し、5つの列と Issue #20・#21 を確認した。
 - [ ] 開発メンバーが Private のボードを閲覧・編集できるようにする。
