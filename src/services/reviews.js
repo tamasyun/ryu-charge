@@ -1,14 +1,12 @@
-import { appAuth, getDataClient } from '../lib/supabase'
+import { getDataAccess } from '../lib/supabase'
 import { fetchAuthorNames } from './profiles'
 import { createPhotoUploader } from './photoUpload.js'
 import { createReviewDeleter } from './reviewDeletion.js'
-import { demoSession, loadActiveDemoAccount } from '../demo/session.js'
 
 // レビュー一覧取得（image_url を追加）
 export async function fetchReviews(roomId) {
-  const demo = demoSession.isActive() ? await loadActiveDemoAccount() : null
-  const guard = demo?.capture()
-  const client = getDataClient()
+  const access = await getDataAccess()
+  const { client, demo, check } = access
   const { data, error } = await client
     .from('room_reviews')
     .select('id, rating, comment, image_url, user_id, created_at')
@@ -16,28 +14,26 @@ export async function fetchReviews(roomId) {
     .order('created_at', { ascending: false })
 
   if (error) throw error
-  const authorNames = await fetchAuthorNames((data ?? []).map(review => review.user_id), client)
-  guard?.()
+  const authorNames = await fetchAuthorNames((data ?? []).map(review => review.user_id), access)
+  check?.()
   const local = demo ? demo.reviews(roomId) : []
   return [...local.reverse(), ...(data ?? []).map(review => ({ ...review, author_nickname: authorNames.get(review.user_id) }))]
 }
 
 // 写真付きレビューはアップロードからDB登録・失敗時の回収まで一括して扱う。
 export async function createReview({ roomId, rating, comment, imageFile = null }) {
-  if (demoSession.isActive()) {
-    const demo = await loadActiveDemoAccount()
-    const guard = demo.capture()
+  const { client, demo, check } = await getDataAccess()
+  if (demo) {
     let imageUrl = null
     if (imageFile) {
       const { prepareDemoPhotos } = await import('../demo/photos.js')
       const [url] = await prepareDemoPhotos([imageFile])
       imageUrl = url
     }
-    guard()
-    demo.add('reviews', [{ room_id: roomId, rating, comment, image_url: imageUrl }])
-    return
+    check()
+    const [review] = demo.add('reviews', [{ room_id: roomId, rating, comment, image_url: imageUrl }])
+    return { ...review, author_nickname: demo.profile().nickname }
   }
-  const client = getDataClient()
   if (imageFile) {
     await createPhotoUploader(client)({
       bucket: 'review-images', folder: 'reviews', files: [imageFile], table: 'room_reviews',
@@ -52,12 +48,12 @@ export async function createReview({ roomId, rating, comment, imageFile = null }
 }
 
 export async function updateReview(id, { rating, comment }) {
-  if (demoSession.isActive()) {
-    const demo = await loadActiveDemoAccount()
-    demo.updateReview(id, { rating, comment })
-    return
+  const { client, demo, check } = await getDataAccess()
+  if (demo) {
+    check()
+    return demo.updateReview(id, { rating, comment })
   }
-  const { data, error } = await getDataClient()
+  const { data, error } = await client
     .from('room_reviews')
     .update({ rating, comment })
     .eq('id', id)
@@ -95,9 +91,7 @@ async function fetchReviewOverviewBeforeMigration(client, roomIds) {
 export async function fetchReviewOverview(roomIds) {
   const byRoom = Object.create(null)
   if (roomIds.length === 0) return byRoom
-  const demo = demoSession.isActive() ? await loadActiveDemoAccount() : null
-  const guard = demo?.capture()
-  const client = getDataClient()
+  const { client, demo, check } = await getDataAccess()
 
   for (let offset = 0; offset < roomIds.length; offset += 100) {
     const batch = roomIds.slice(offset, offset + 100)
@@ -113,7 +107,7 @@ export async function fetchReviewOverview(roomIds) {
     }
   }
 
-  guard?.()
+  check?.()
   if (demo) {
     for (const review of demo.rows('reviews').filter(row => roomIds.includes(row.room_id))) {
       const summary = byRoom[review.room_id] ?? { count: 0, ratingTotal: 0 }
@@ -126,16 +120,18 @@ export async function fetchReviewOverview(roomIds) {
   return byRoom
 }
 
-export async function checkUserHasReviewed(roomId) {
-  if (demoSession.isActive()) return (await loadActiveDemoAccount()).reviews(roomId).length > 0
-  const { data: { user } } = await appAuth.getUser()
-  if (!user) return false
-
-  const { data, error } = await getDataClient()
+export async function checkUserHasReviewed(roomId, userId) {
+  if (!userId) return false
+  const { client, demo, check } = await getDataAccess()
+  if (demo) {
+    check()
+    return demo.getUser().id === userId && demo.reviews(roomId).length > 0
+  }
+  const { data, error } = await client
     .from('room_reviews')
     .select('id')
     .eq('room_id', roomId)
-    .eq('user_id', user.id)
+    .eq('user_id', userId)
     .limit(1)
     .maybeSingle()
 
@@ -148,6 +144,10 @@ export async function checkUserHasReviewed(roomId) {
 }
 
 export async function deleteReview(id) {
-  if (demoSession.isActive()) return (await loadActiveDemoAccount()).removeReview(id)
-  return createReviewDeleter(getDataClient())(id)
+  const { client, demo, check } = await getDataAccess()
+  if (demo) {
+    check()
+    return demo.removeReview(id)
+  }
+  return createReviewDeleter(client)(id)
 }

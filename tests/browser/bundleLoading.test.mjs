@@ -55,7 +55,7 @@ test('production delays optional features and recovers when a deployed chunk dis
       'src/components/auth/ProfileDialog.jsx', 'src/components/auth/DeleteAccountForm.jsx',
       'src/components/buildings/BuildingRooms.jsx', 'src/components/buildings/BuildingDataForm.jsx',
       'src/components/reviews/ReviewForm.jsx', 'src/components/photos/PhotoLightbox.jsx',
-      'src/utils/imageProcessor.js', 'src/demo/account.js', 'src/demo/passkeys.js',
+      'src/utils/imageProcessor.js', 'src/demo/account.js',
     ]) {
       assert.equal(seen.has('/' + manifest[id].file), false, `Loaded on the initial page: ${id}`)
     }

@@ -1,12 +1,4 @@
 import { isUniversityEmail } from '../utils/universityEmail.js'
-import { demoSession } from '../demo/session.js'
-
-async function loadActiveDemoPasskeys() {
-  const guard = demoSession.capture()
-  const { demoPasskeys } = await import('../demo/passkeys.js')
-  guard()
-  return demoPasskeys
-}
 
 export function supportsPasskeys() {
   return typeof window !== 'undefined' && window.isSecureContext === true &&
@@ -15,7 +7,6 @@ export function supportsPasskeys() {
 }
 
 export function passkeyErrorMessage(error) {
-  if (error?.code === 'DEMO_PASSKEY_NOT_REGISTERED') return error.message
   if (['NotAllowedError', 'AbortError'].includes(error?.name) ||
       ['ERROR_CEREMONY_ABORTED', 'ERROR_PASSTHROUGH_SEE_CAUSE_PROPERTY', 'ERROR_NOT_ALLOWED'].includes(error?.code)) {
     return 'パスキー操作を完了できませんでした。キャンセルした場合や端末の確認画面が開かない場合は、もう一度ボタンからお試しください。'
@@ -25,11 +16,7 @@ export function passkeyErrorMessage(error) {
 
 export function createPasskeyService(client) {
   return {
-    async signIn(captchaToken, email) {
-      if (demoSession.shouldUsePasskey(email)) {
-        const { demoPasskeys } = await import('../demo/passkeys.js')
-        return demoPasskeys.signIn()
-      }
+    async signIn(captchaToken) {
       const { data, error } = await client.auth.signInWithPasskey({
         options: captchaToken ? { captchaToken } : {},
       })
@@ -41,13 +28,11 @@ export function createPasskeyService(client) {
       return data
     },
     async register() {
-      if (demoSession.isActive()) return (await loadActiveDemoPasskeys()).register()
       const { data, error } = await client.auth.registerPasskey()
       if (error) throw error
       return data
     },
     async list() {
-      if (demoSession.isActive()) return (await loadActiveDemoPasskeys()).list()
       const { data, error } = await client.auth.passkey.list()
       if (error) throw error
       return data ?? []
@@ -57,13 +42,11 @@ export function createPasskeyService(client) {
       if (!friendlyName || Array.from(friendlyName).length > 120 || /\p{Cc}/u.test(friendlyName)) {
         throw new Error('パスキーの名前を1〜120文字で入力してください。')
       }
-      if (demoSession.isActive()) return (await loadActiveDemoPasskeys()).rename(passkeyId, friendlyName)
       const { data, error } = await client.auth.passkey.update({ passkeyId, friendlyName })
       if (error) throw error
       return data
     },
     async remove(passkeyId) {
-      if (demoSession.isActive()) return (await loadActiveDemoPasskeys()).remove(passkeyId)
       const { error } = await client.auth.passkey.delete({ passkeyId })
       if (error) throw error
     },

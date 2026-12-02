@@ -8,7 +8,7 @@ import { createPasskeyService, passkeyErrorMessage, supportsPasskeys } from '../
 import NicknameField from './NicknameField'
 import SecurityChallenge from './SecurityChallenge'
 import { isValidNickname } from '../../utils/nickname'
-import { DEMO_NOTICE, isDemoEmail, demoSession } from '../../demo/session.js'
+import { DEMO_NOTICE, isDemoEmail } from '../../demo/session.js'
 import './LoginDialog.css'
 import './LoginDialogOtp.css'
 
@@ -20,7 +20,7 @@ const turnstileSiteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY?.trim() ?? ''
 function readRememberedEmail() {
   try {
     const saved = window.localStorage.getItem(REMEMBERED_EMAIL_KEY) ?? ''
-    return isUniversityEmail(saved) || isDemoEmail(saved) ? saved : ''
+    return isUniversityEmail(saved) ? saved : ''
   } catch {
     return ''
   }
@@ -80,7 +80,6 @@ function LoginDialogContent({ initialMode, onClose, returnFocusRef, onPasskeyNot
   const resendSendingRef = useRef(false)
   const captchaPending = Boolean(turnstileSiteKey) && !captchaToken
   const demoEmail = isDemoEmail(email)
-  const demoPasskeyLogin = demoSession.shouldUsePasskey(email)
 
   function resetCaptcha() {
     setCaptchaToken('')
@@ -108,13 +107,8 @@ function LoginDialogContent({ initialMode, onClose, returnFocusRef, onPasskeyNot
   async function registerInitialPasskey(user) {
     try {
       await account.registerInitialPasskey(user)
-      return ''
     } catch {
-      const message = demoSession.isUser(user)
-        ? 'デモアカウントにはログインできましたが、パスキーの登録は完了していません。アカウント設定の「パスキー管理」から登録してください。'
-        : 'ログインは完了しています。パスキーはアカウント設定から登録できます。'
-      if (!demoSession.isUser(user)) onPasskeyNotice?.(message)
-      return message
+      onPasskeyNotice?.('ログインは完了しています。パスキーはアカウント設定から登録できます。')
     }
   }
 
@@ -133,11 +127,10 @@ function LoginDialogContent({ initialMode, onClose, returnFocusRef, onPasskeyNot
       }
       setBusy(true)
       try {
-        const data = await account.signInDemo()
-        storeRememberedEmail(normalizedEmail, rememberEmail)
+        await account.signInDemo()
+        setEmail(readRememberedEmail())
         onClose()
-        const passkeyNotice = await registerInitialPasskey(data.user)
-        onDemoNotice(passkeyNotice ? `${DEMO_NOTICE}\n\n${passkeyNotice}` : DEMO_NOTICE)
+        onDemoNotice(DEMO_NOTICE)
       } catch (error) {
         setErrorMessage(error.message)
       } finally { setBusy(false) }
@@ -207,17 +200,16 @@ function LoginDialogContent({ initialMode, onClose, returnFocusRef, onPasskeyNot
   }
 
   async function handlePasskeyLogin() {
-    if (busy || (!demoPasskeyLogin && !canSendWithCaptcha())) return
+    if (busy || demoEmail || !canSendWithCaptcha()) return
     setBusy(true)
     setErrorMessage('')
     setNotice('')
     const token = captchaToken
     setCaptchaToken('')
     try {
-      if (!demoPasskeyLogin) setKeepSignedIn(true)
-      await passkeys.signIn(token, email)
+      setKeepSignedIn(true)
+      await passkeys.signIn(token)
       onClose()
-      if (demoPasskeyLogin) onDemoNotice(DEMO_NOTICE)
     } catch (error) {
       setErrorMessage(error?.code === 'captcha_failed'
         ? authErrorMessage(error, 'send', 'login') : passkeyErrorMessage(error))
@@ -329,7 +321,7 @@ function LoginDialogContent({ initialMode, onClose, returnFocusRef, onPasskeyNot
               disabled={busy}
               required
             />
-            <label className="login-remember">
+            {!demoEmail && <label className="login-remember">
               <input
                 type="checkbox"
                 disabled={busy}
@@ -341,14 +333,14 @@ function LoginDialogContent({ initialMode, onClose, returnFocusRef, onPasskeyNot
                 }}
               />
               <span>メールアドレスを記憶する</span>
-            </label>
-            {!demoEmail && !demoPasskeyLogin && captcha}
+            </label>}
+            {!demoEmail && captcha}
             <button type="submit" className="login-submit" disabled={busy || resendWait > 0 || (!demoEmail && captchaPending)}>
               {busy ? '送信中...' : resendWait > 0 ? `送信まで ${resendWait}秒` : demoEmail && mode === 'login' ? 'ログイン' : '認証コードを送信'}
             </button>
-            {mode === 'login' && <>
+            {mode === 'login' && !demoEmail && <>
               <button type="button" className="auth-button" onClick={handlePasskeyLogin}
-                disabled={busy || (!demoPasskeyLogin && captchaPending) || !supportsPasskeys()}>
+                disabled={busy || captchaPending || !supportsPasskeys()}>
                 パスキーでログイン
               </button>
               {!supportsPasskeys() && <p className="nickname-note">この環境ではパスキーを利用できません。メール認証をご利用ください。</p>}

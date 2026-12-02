@@ -45,6 +45,7 @@ function AppContent() {
   const [isFormOpen, setIsFormOpen] = useState(false)
   const [formMode, setFormMode] = useState('outlet')
   const [reviewEditor, setReviewEditor] = useState(null)
+  const [savedDemoReviewRoom, setSavedDemoReviewRoom] = useState(null)
   const [saving, setSaving] = useState(false)
   const [actionError, setErrorMessage] = useState('')
 
@@ -75,6 +76,7 @@ function AppContent() {
   if (previousAuthState !== authState) {
     setPreviousAuthState(authState)
     if (previousAuthState.scope !== authState.scope) {
+      setSavedDemoReviewRoom(null)
       setErrorMessage('')
       setReviewEditor(null)
       setIsFormOpen(false)
@@ -92,6 +94,7 @@ function AppContent() {
   const buildings = buildingQuery.data ?? EMPTY_BUILDINGS
   const needsNickname = hasUniversityEmail && profileStatus === 'missing'
   const resetDetailState = useCallback(() => {
+    setSavedDemoReviewRoom(null)
     setFormMode('outlet')
     setReviewEditor(null)
     setIsFormOpen(false)
@@ -245,6 +248,7 @@ function AppContent() {
   // ★ マップ上のピンを押したときの処理：直接その建物の教室情報を開く
   function selectBuilding(building) {
     selectCampusLocation(building.id)
+    setSavedDemoReviewRoom(null)
     setReviewEditor(null)
     setFormMode(building.rooms.length ? 'outlet' : 'room')
     setIsFormOpen(false)
@@ -255,6 +259,7 @@ function AppContent() {
 
   function closeDetails() {
     selectCampusLocation(null)
+    setSavedDemoReviewRoom(null)
     setIsFormOpen(false)
     setReviewEditor(null)
     setSheetSnapIndex(1)
@@ -380,6 +385,7 @@ function AppContent() {
 
   function openReviewEditor(review = null) {
     setErrorMessage('')
+    setSavedDemoReviewRoom(null)
     setReviewEditor({ roomId: selectedRoom.id, review })
     setSheetSnapIndex(2)
   }
@@ -395,7 +401,19 @@ function AppContent() {
             review={reviewEditor.review}
             canPost={canPost}
             onCancel={() => setReviewEditor(null)}
-            onSubmitted={() => {
+            onSubmitted={saved => {
+              if (!isCurrentSession()) return
+              if (isDemo && saved) {
+                const roomId = selectedRoom.id
+                queryClient.setQueryData(campusKey(userId, 'reviews', 'list', roomId), reviews => {
+                  if (!reviews) return reviews
+                  return reviewEditor.review
+                    ? reviews.map(review => review.id === saved.id ? saved : review)
+                    : [saved, ...reviews.filter(review => review.id !== saved.id)]
+                })
+                queryClient.setQueryData(campusKey(userId, 'reviews', 'posted', roomId), true)
+                setSavedDemoReviewRoom(roomId)
+              }
               handleReviewsChanged()
               setReviewEditor(current => current === reviewEditor ? null : current)
             }}
@@ -428,6 +446,7 @@ function AppContent() {
           selectedRoom={selectedRoom}
           onSelectRoom={roomId => {
             selectCampusLocation(selectedBuilding.id, roomId)
+            setSavedDemoReviewRoom(null)
             setReviewEditor(null)
           }}
           reviewOverview={reviewOverview}
@@ -446,10 +465,14 @@ function AppContent() {
             <Suspense fallback={<p role="status">レビューを読み込み中…</p>}>
               <RoomReviews
                 roomId={selectedRoom.id}
+                savedInDemo={savedDemoReviewRoom === selectedRoom.id}
                 onWrite={() => openReviewEditor()}
                 onEdit={openReviewEditor}
                 onLogin={handleReviewLogin}
-                onDeleted={handleReviewsChanged}
+                onDeleted={() => {
+                  setSavedDemoReviewRoom(null)
+                  handleReviewsChanged()
+                }}
               />
             </Suspense>
           )}

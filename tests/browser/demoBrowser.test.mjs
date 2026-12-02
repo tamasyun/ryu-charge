@@ -14,31 +14,15 @@ before(async () => {
 })
 after(async () => { await server?.close() })
 
-async function setup(browser, viewport, { registerOnFirstLogin = false } = {}) {
+async function setup(browser, viewport) {
   const context = await browser.newContext({ viewport })
   const page = await context.newPage()
   page.setDefaultTimeout(12000)
-  let cdp, authenticatorId
-  if (registerOnFirstLogin) {
-    cdp = await context.newCDPSession(page)
-    await cdp.send('WebAuthn.enable')
-    ;({ authenticatorId } = await cdp.send('WebAuthn.addVirtualAuthenticator', { options: {
-      protocol: 'ctap2', transport: 'internal', hasResidentKey: true,
-      hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true,
-    } }))
-  } else {
-    await context.addInitScript(() => {
-      if (!navigator.credentials) return
-      const create = navigator.credentials.create.bind(navigator.credentials)
-      navigator.credentials.create = async () => { throw new DOMException('cancelled', 'NotAllowedError') }
-      window.restoreDemoCredentials = () => { navigator.credentials.create = create }
-    })
-  }
   const writes = [], reads = [], notices = [], errors = []
   const buildings = [{ id: 'b1', name: 'テスト棟', latitude: 26.248, longitude: 127.766,
     rooms: [{ id: 'r1', name: '公開教室', floor: 1, location_detail: '公開の場所', outlets: [], user_id: null }] }]
   page.on('pageerror', error => errors.push(error.message))
-  await page.route('**/*', async route => {
+  await context.route('**/*', async route => {
     const request = route.request(), url = new URL(request.url())
     if (url.origin === new URL(baseURL).origin) return route.continue()
     // タイル・CAPTCHA等の外部通信はテスト中に使わない。
@@ -66,15 +50,22 @@ async function setup(browser, viewport, { registerOnFirstLogin = false } = {}) {
     await route.fulfill({ json: data })
   })
   await page.goto(baseURL)
-  await page.getByRole('button', { name: 'ログイン', exact: true }).click()
-  const dialog = page.getByRole('dialog', { name: 'ログイン', exact: true })
-  await dialog.getByLabel('大学のメールアドレス').fill('demo@example.com')
-  await dialog.locator('form').getByRole('button', { name: 'ログイン', exact: true }).click()
-  notices.push(await dismissDemoNotice(page))
+  notices.push(await signInDemo(page))
   await page.getByRole('button', { name: 'デモアカウントのアカウント設定' }).waitFor().catch(async error => {
     throw new Error(JSON.stringify({ body: await page.locator('body').innerText(), errors, notices, writes }), { cause: error })
   })
-  return { context, page, writes, reads, notices, errors, buildings, cdp, authenticatorId }
+  return { context, page, writes, reads, notices, errors, buildings }
+}
+
+async function signInDemo(page) {
+  await page.getByRole('button', { name: 'ログイン', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: 'ログイン', exact: true })
+  const email = dialog.getByLabel('大学のメールアドレス')
+  await expect(email).toHaveValue('')
+  await email.fill('demo@example.com')
+  await expect(dialog.getByRole('button', { name: 'パスキーでログイン' })).toHaveCount(0)
+  await dialog.locator('form').getByRole('button', { name: 'ログイン', exact: true }).click()
+  return dismissDemoNotice(page)
 }
 
 async function dismissDemoNotice(page) {
@@ -157,27 +148,41 @@ test('room access form selects a collapsed faculty and saves editable schedules'
   }
 })
 
-test('first browser login automatically registers a working passkey; reload and later login do not repeat enrollment', async () => {
+test('a demo review stays in its tab across reload and is cleared on logout', async () => {
   const browser = await chromium.launch()
   try {
-    const f = await setup(browser, { width: 1280, height: 850 }, { registerOnFirstLogin: true })
-    const { page, cdp, authenticatorId } = f
-    const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('ryu-charge:demo:v1')))
-    assert.equal(stored.passkeys.length, 1)
-    assert.equal(stored.initialPasskeyEnrollmentClaimed, true)
+    const { page, context, writes } = await setup(browser, { width: 1280, height: 850 })
+    await page.getByRole('button', { name: 'テスト棟', exact: true }).last().click()
+    await page.getByRole('button', { name: /^公開教室/ }).click()
+    await page.getByText('公開レビュー', { exact: true }).waitFor()
+    await page.getByRole('button', { name: 'レビューを投稿', exact: true }).click()
+    await page.getByRole('button', { name: '5つ星' }).click()
+    await page.getByLabel('コメント（任意）').fill('同じタブの試用レビュー')
+    await page.getByRole('button', { name: '投稿する', exact: true }).click()
+    await expect(page.getByText('このタブに保存しました。', { exact: true })).toBeVisible()
+    const trial = page.getByText('同じタブの試用レビュー', { exact: true })
+    await expect(trial).toBeVisible()
     await page.reload()
-    await page.getByRole('button', { name: 'デモアカウントのアカウント設定' }).waitFor()
+    await expect(trial).toBeVisible()
+
+    const other = await context.newPage()
+    await other.goto(page.url())
+    await expect(other.getByRole('button', { name: 'ログインして投稿', exact: true })).toBeVisible()
+    await expect(other.getByText('公開レビュー', { exact: true })).toBeVisible()
+    await expect(other.getByText('同じタブの試用レビュー', { exact: true })).toHaveCount(0)
+    await signInDemo(other)
+    await expect(other.getByText('同じタブの試用レビュー', { exact: true })).toHaveCount(0)
+    await expect(trial).toBeVisible()
+
     await page.getByRole('button', { name: 'ログアウト', exact: true }).click()
-    await page.getByRole('button', { name: 'ログイン', exact: true }).click()
-    const login = page.getByRole('dialog', { name: 'ログイン', exact: true })
-    assert.equal(await login.getByLabel('大学のメールアドレス').inputValue(), '')
-    await login.getByRole('button', { name: 'パスキーでログイン', exact: true }).click()
-    await dismissDemoNotice(page)
-    await page.getByRole('button', { name: 'デモアカウントのアカウント設定' }).waitFor()
-    assert.equal((await cdp.send('WebAuthn.getCredentials', { authenticatorId })).credentials.length, 1)
-    assert.deepEqual(f.writes, [])
-    assert.deepEqual(f.errors, [])
-    await f.context.close()
+    await expect(page.getByText('公開レビュー', { exact: true })).toBeVisible()
+    await expect(trial).toHaveCount(0)
+    assert.equal(await page.evaluate(() => sessionStorage.getItem('ryu-charge:demo-tab:v1')), null)
+    await signInDemo(page)
+    await expect(page.getByRole('button', { name: 'レビューを投稿', exact: true })).toBeEnabled()
+    await expect(trial).toHaveCount(0)
+    assert.deepEqual(writes, [])
+    await context.close()
   } finally { await browser.close() }
 })
 
@@ -248,11 +253,11 @@ for (const [label, browserType, viewport] of [
       await expect(roomActions).toHaveCount(0)
 
       await page.evaluate(() => {
-        const key = 'ryu-charge:demo:v1'
-        const data = JSON.parse(localStorage.getItem(key))
+        const key = 'ryu-charge:demo-tab:v1'
+        const data = JSON.parse(sessionStorage.getItem(key))
         data.rooms.push({ id: 'expired', building_id: 'b1', name: '期限切れ教室',
           user_id: data.userId, created_at: '2020-01-01T00:00:00Z' })
-        localStorage.setItem(key, JSON.stringify(data))
+        sessionStorage.setItem(key, JSON.stringify(data))
         window.dispatchEvent(new Event('focus'))
       })
       await page.getByRole('button', { name: '← 教室一覧に戻る' }).click()
@@ -266,60 +271,13 @@ for (const [label, browserType, viewport] of [
   })
 }
 
-test('blank-email login explains when first demo passkey registration did not complete', async () => {
-  const browser = await chromium.launch()
-  try {
-    const f = await setup(browser, { width: 390, height: 844 })
-    assert.match(f.notices[0], /パスキーの登録は完了していません/)
-    await f.page.getByRole('button', { name: 'ログアウト', exact: true }).click()
-    await f.page.getByRole('button', { name: 'ログイン', exact: true }).click()
-    const login = f.page.getByRole('dialog', { name: 'ログイン', exact: true })
-    assert.equal(await login.getByLabel('大学のメールアドレス').inputValue(), '')
-    await login.getByRole('button', { name: 'パスキーでログイン', exact: true }).click()
-    await login.getByRole('alert').getByText(/このブラウザにはデモ用パスキーが登録されていません/).waitFor()
-    assert.deepEqual(f.writes, [])
-    await f.context.close()
-  } finally { await browser.close() }
-})
-
-test('an existing demo account without a passkey gets one registration offer', async () => {
-  const browser = await chromium.launch()
-  try {
-    const f = await setup(browser, { width: 390, height: 844 })
-    await f.page.evaluate(() => {
-      const key = 'ryu-charge:demo:v1'
-      const data = JSON.parse(localStorage.getItem(key))
-      delete data.initialPasskeyEnrollmentClaimed
-      localStorage.setItem(key, JSON.stringify(data))
-      window.restoreDemoCredentials?.()
-    })
-    const cdp = await f.context.newCDPSession(f.page)
-    await cdp.send('WebAuthn.enable')
-    await cdp.send('WebAuthn.addVirtualAuthenticator', { options: {
-      protocol: 'ctap2', transport: 'internal', hasResidentKey: true,
-      hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true,
-    } })
-    await f.page.getByRole('button', { name: 'ログアウト', exact: true }).click()
-    await f.page.getByRole('button', { name: 'ログイン', exact: true }).click()
-    const login = f.page.getByRole('dialog', { name: 'ログイン', exact: true })
-    await login.getByLabel('大学のメールアドレス').fill('demo@example.com')
-    // アカウント表示の後に登録処理が終わり、案内が出る。
-    await login.locator('form').getByRole('button', { name: 'ログイン', exact: true }).click()
-    await dismissDemoNotice(f.page)
-    await f.page.getByRole('button', { name: 'デモアカウントのアカウント設定' }).waitFor()
-    assert.equal(await f.page.evaluate(() => JSON.parse(localStorage.getItem('ryu-charge:demo:v1')).passkeys.length), 1)
-    assert.deepEqual(f.writes, [])
-    await f.context.close()
-  } finally { await browser.close() }
-})
-
-test('shared desktop app: local posting, fresh public data, photos, WebAuthn registration/sign-in and normal logout', async () => {
+test('shared desktop app: local posting, fresh public data, photos, nickname and logout reset', async () => {
   const browser = await chromium.launch()
   try {
     const f = await setup(browser, { width: 1280, height: 850 })
     const { page } = f
     assert.equal(f.notices.length, 1)
-    assert.match(f.notices[0], /このブラウザ内だけ/)
+    assert.match(f.notices[0], /このタブだけ/)
     assert.equal(await page.getByText(/デモ用画面|保存されません/).count(), 0)
     await page.getByRole('button', { name: 'テスト棟', exact: true }).last().click()
     await page.getByRole('button', { name: '＋ 追加', exact: true }).click()
@@ -352,6 +310,7 @@ test('shared desktop app: local posting, fresh public data, photos, WebAuthn reg
     await page.getByAltText('プレビュー').waitFor()
     await page.getByRole('button', { name: '投稿する', exact: true }).click()
     await roomDetails.getByText('ブラウザだけのレビュー', { exact: true }).waitFor()
+    await expect(roomDetails.getByText('このタブに保存しました。', { exact: true })).toBeVisible()
     assert.equal(await roomDetails.getByText('試用のコンセント', { exact: true }).count(), 1)
     const mine = roomDetails.locator('.review-item').filter({ hasText: 'ブラウザだけのレビュー' })
     const originalDate = await mine.locator('time').getAttribute('datetime')
@@ -391,64 +350,24 @@ test('shared desktop app: local posting, fresh public data, photos, WebAuthn reg
     await page.getByRole('button', { name: /^公開教室/ }).click()
     await page.getByRole('button', { name: '公開教室のコンセント・教室の写真を全画面表示' }).waitFor()
 
-    const cdp = await page.context().newCDPSession(page)
-    await page.evaluate(() => window.restoreDemoCredentials?.())
-    await cdp.send('WebAuthn.enable')
-    await cdp.send('WebAuthn.addVirtualAuthenticator', { options: {
-      protocol: 'ctap2', transport: 'internal', hasResidentKey: true,
-      hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true,
-    } })
-    await page.evaluate(async () => {
-      const { demoPasskeys } = await import('/src/demo/passkeys.js')
-      const register = demoPasskeys.register
-      demoPasskeys.register = async () => {
-        try { return await register() } catch (error) { window.demoPasskeyError = `${error.name}: ${error.message}`; throw error }
-      }
-    })
     await page.getByRole('button', { name: 'デモアカウントのアカウント設定' }).click()
-    await page.getByRole('button', { name: 'パスキー管理', exact: true }).click()
-    await page.getByRole('button', { name: 'パスキーを登録', exact: true }).click()
-    await page.getByText('パスキーを登録しました。', { exact: true }).waitFor().catch(async error => {
-      throw new Error(await page.evaluate(() => window.demoPasskeyError), { cause: error })
-    })
-    await page.getByRole('button', { name: '名前を変更', exact: true }).click()
-    await page.getByLabel('パスキーの名前').fill('デモ端末')
-    await page.getByRole('button', { name: '名前を保存', exact: true }).click()
-    await page.getByRole('heading', { name: 'デモ端末', exact: true }).waitFor()
-    await page.getByRole('button', { name: '閉じる', exact: true }).click()
-    await page.getByRole('button', { name: 'ログアウト', exact: true }).click()
-    await page.getByRole('button', { name: 'ログイン', exact: true }).click()
-    const login = page.getByRole('dialog', { name: 'ログイン', exact: true })
-    await login.getByLabel('大学のメールアドレス').fill('demo@example.com')
-    await login.getByRole('button', { name: 'パスキーでログイン', exact: true }).click()
-    await dismissDemoNotice(page)
-    await page.getByRole('button', { name: 'デモアカウントのアカウント設定' }).waitFor()
-    await page.getByRole('button', { name: 'ログアウト', exact: true }).click()
-    await page.getByRole('button', { name: 'テスト棟', exact: true }).last().click()
-    await page.getByRole('button', { name: /新たな公開教室/ }).waitFor()
-    assert.equal(await page.getByRole('button', { name: /ローカル教室/ }).count(), 0)
-    assert.equal(await page.getByText('試用のコンセント', { exact: true }).count(), 0)
-    assert.equal(await page.locator('img[src^="data:"]').count(), 0)
-
-    await page.getByRole('button', { name: 'ログイン', exact: true }).click()
-    const again = page.getByRole('dialog', { name: 'ログイン', exact: true })
-    await again.getByLabel('大学のメールアドレス').fill('demo@example.com')
-    await again.locator('form').getByRole('button', { name: 'ログイン', exact: true }).click()
-    await dismissDemoNotice(page)
-    await page.getByRole('button', { name: 'デモアカウントのアカウント設定' }).click()
+    await expect(page.getByRole('button', { name: 'パスキー管理', exact: true })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'アカウント削除', exact: true })).toHaveCount(0)
     await page.getByRole('button', { name: 'ユーザー名変更', exact: true }).click()
     await page.getByLabel('ニックネーム', { exact: true }).fill('試用ユーザー')
     await page.getByRole('button', { name: 'ユーザー名を保存', exact: true }).click()
     await page.getByText('ユーザー名を保存しました。', { exact: true }).waitFor()
     await page.getByRole('button', { name: '閉じる', exact: true }).click()
-    await page.getByRole('button', { name: '試用ユーザーのアカウント設定' }).click()
-    await page.getByRole('button', { name: 'アカウント削除', exact: true }).click()
-    assert.equal(await page.getByRole('button', { name: '削除用コードを送信' }).count(), 0)
-    await page.getByLabel('削除対象を確認しました', { exact: true }).check()
-    await page.getByLabel('最終確認として「削除する」と入力してください').fill('削除する')
-    await page.getByRole('button', { name: 'アカウントを完全に削除する', exact: true }).click()
-    await page.getByRole('button', { name: 'ログイン', exact: true }).waitFor()
-    assert.equal(await page.evaluate(() => localStorage.getItem('ryu-charge:demo:v1')), null)
+    await page.getByRole('button', { name: '試用ユーザーのアカウント設定' }).waitFor()
+
+    await page.getByRole('button', { name: 'ログアウト', exact: true }).click()
+    await page.getByRole('button', { name: 'テスト棟', exact: true }).last().click()
+    await page.getByRole('button', { name: /新たな公開教室/ }).waitFor()
+    await expect(page.getByRole('button', { name: /ローカル教室/ })).toHaveCount(0)
+    await page.getByRole('button', { name: /^公開教室/ }).click()
+    await expect(page.getByText('試用のコンセント', { exact: true })).toHaveCount(0)
+    await expect(page.locator('img[src^="data:"]')).toHaveCount(0)
+    assert.equal(await page.evaluate(() => sessionStorage.getItem('ryu-charge:demo-tab:v1')), null)
     assert.deepEqual(f.writes, [])
     assert.deepEqual(f.errors, [])
     assert.ok(f.reads.length > 0)
@@ -476,6 +395,7 @@ test('mobile WebKit uses the same map and account screens and keeps trials in th
     await login.locator('form').getByRole('button', { name: 'ログイン', exact: true }).click()
     await dismissDemoNotice(page)
     await page.getByRole('heading', { name: '公開教室のレビューを投稿' }).waitFor()
+    assert.equal(new URL(page.url()).searchParams.get('room'), 'r1')
     assert.equal(await reviews.count(), 0)
     const cancel = page.getByRole('button', { name: '← 教室に戻る' })
     await expect(cancel).toBeInViewport()

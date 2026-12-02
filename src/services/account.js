@@ -68,14 +68,7 @@ export function createAccountService(client) {
     },
 
     async registerInitialPasskey(user) {
-      if (demoSession.isUser(user)) {
-        const guard = demoSession.capture()
-        const [{ demoPasskeys }, demo] = await Promise.all([import('../demo/passkeys.js'), loadActiveDemoAccount()])
-        guard()
-        if (!demo.claimInitialPasskeyEnrollment()) return false
-        await demoPasskeys.register()
-        return true
-      }
+      if (isDemoEmail(user?.email)) return false
       // 新規登録の完了時だけ呼ぶ。再読込・通常ログインでは呼ばない。
       const profile = await this.loadProfile(user)
       if (!profile) return false
