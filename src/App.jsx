@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import './App.css'
 import { appAuth } from './lib/supabase'
-import { demoAccount } from './demo/account.js'
+import { demoSession } from './demo/session.js'
 import { changeBuildingRecord, createRoom, createOutlet, fetchBuildings } from './services/buildings'
 import { deleteRoomAccess, fetchAcademicUnits, fetchRegisteredRoomIds, fetchRoomAccess, saveRoomAccess } from './services/roomAccess'
 import { fetchRoomPhotos, uploadRoomPhotos } from './services/RoomPhotos.js'
@@ -10,15 +10,18 @@ import { readRedirectIntent, clearRedirectIntent } from './utils/authRedirect'
 import { useMediaQuery } from './hooks/useMediaQuery'
 import { useReviewOverview } from './hooks/useReviewOverview'
 import { useAccount } from './hooks/useAccount'
-import BuildingDataForm from './components/buildings/BuildingDataForm'
-import BuildingRooms from './components/buildings/BuildingRooms'
 import BuildingDetailsPanel from './components/buildings/BuildingDetailsPanel'
 import CampusMap from './components/map/CampusMap'
-import ReviewForm from './components/reviews/ReviewForm'
-import RoomReviews from './components/reviews/RoomReviews'
-import LoginDialog from './components/auth/LoginDialog'
-import ProfileDialog from './components/auth/ProfileDialog'
-import AccountSettingsDialog from './components/auth/AccountSettingsDialog'
+import DeferredDialog from './components/auth/DeferredDialog'
+import { lazyFeature } from './utils/lazyFeature'
+
+const BuildingRooms = lazyFeature(() => import('./components/buildings/BuildingRooms'))
+const RoomReviews = lazyFeature(() => import('./components/reviews/RoomReviews'))
+const BuildingDataForm = lazyFeature(() => import('./components/buildings/BuildingDataForm'))
+const ReviewForm = lazyFeature(() => import('./components/reviews/ReviewForm'))
+const LoginDialog = lazyFeature(() => import('./components/auth/LoginDialog'))
+const ProfileDialog = lazyFeature(() => import('./components/auth/ProfileDialog'))
+const AccountSettingsDialog = lazyFeature(() => import('./components/auth/AccountSettingsDialog'))
 
 const SHEET_SNAP_POINTS = {
   list: {
@@ -71,7 +74,7 @@ function App() {
   const buildingRequestRef = useRef(0)
 
   const { profile, status: profileStatus, reloadProfile, updateProfile } = useAccount(user)
-  const isDemo = demoAccount.isUser(user)
+  const isDemo = demoSession.isUser(user)
   const hasUniversityEmail = isUniversityEmail(user?.email) || isDemo
   const canPost = authReady && hasUniversityEmail && profileStatus === 'ready'
   const needsNickname = hasUniversityEmail && profileStatus === 'missing'
@@ -396,71 +399,79 @@ function App() {
   function renderDetailBody() {
     if (isReviewFormOpen) {
       return (
-        <ReviewForm
-          key={reviewEditor.review?.id ?? selectedRoom.id}
-          roomId={selectedRoom.id}
-          roomName={selectedRoom.name}
-          review={reviewEditor.review}
-          canPost={canPost}
-          onCancel={() => setReviewEditor(null)}
-          onSubmitted={() => {
-            handleReviewsChanged()
-            setReviewEditor(current => current === reviewEditor ? null : current)
-          }}
-        />
+        <Suspense fallback={<p role="status">フォームを読み込み中…</p>}>
+          <ReviewForm
+            key={reviewEditor.review?.id ?? selectedRoom.id}
+            roomId={selectedRoom.id}
+            roomName={selectedRoom.name}
+            review={reviewEditor.review}
+            canPost={canPost}
+            onCancel={() => setReviewEditor(null)}
+            onSubmitted={() => {
+              handleReviewsChanged()
+              setReviewEditor(current => current === reviewEditor ? null : current)
+            }}
+          />
+        </Suspense>
       )
     }
 
     if (isFormOpen && canPost) {
       return (
-        <BuildingDataForm
-          building={selectedBuilding}
-          formMode={formMode}
-          onFormModeChange={setFormMode}
-          onSubmit={handleAdd}
-          saving={saving}
-          defaultRoomId={selectedRoom?.id}
-          loadAcademicUnits={fetchAcademicUnits}
-          loadRegisteredRoomIds={fetchRegisteredRoomIds}
-        />
+        <Suspense fallback={<p role="status">フォームを読み込み中…</p>}>
+          <BuildingDataForm
+            building={selectedBuilding}
+            formMode={formMode}
+            onFormModeChange={setFormMode}
+            onSubmit={handleAdd}
+            saving={saving}
+            defaultRoomId={selectedRoom?.id}
+            loadAcademicUnits={fetchAcademicUnits}
+            loadRegisteredRoomIds={fetchRegisteredRoomIds}
+          />
+        </Suspense>
       )
     }
 
     return (
-      <BuildingRooms
-        building={selectedBuilding}
-        selectedRoom={selectedRoom}
-        onSelectRoom={roomId => {
-          setSelectedRoomId(roomId)
-          setReviewEditor(null)
-        }}
-        reviewOverview={reviewOverview}
-        roomPhotos={roomPhotos}
-        canPost={canPost}
-        userId={user?.id}
-        onChangeRecord={handleChangeBuildingRecord}
-        loadAcademicUnits={fetchAcademicUnits}
-        loadRoomAccess={fetchRoomAccess}
-        onStartEdit={() => setSheetSnapIndex(2)}
-        uploadingRoomId={uploadingRoomId}
-        photoProgress={photoProgress}
-        onAddPhotos={handleAddRoomPhotos}
-        onBackToBuildings={closeDetails}
-        reviews={selectedRoom && (
-          <RoomReviews
-            reviewVersion={reviewVersion}
-            key={`${user?.id ?? 'guest'}-${selectedRoom.id}`}
-            roomId={selectedRoom.id}
-            canPost={canPost}
-            authReady={authReady && profileStatus !== 'loading'}
-            isLoggedIn={Boolean(user)}
-            onWrite={() => openReviewEditor()}
-            onEdit={openReviewEditor}
-            onLogin={handleReviewLogin}
-            onDeleted={handleReviewsChanged}
-          />
-        )}
-      />
+      <Suspense fallback={<p role="status">教室を読み込み中…</p>}>
+        <BuildingRooms
+          building={selectedBuilding}
+          selectedRoom={selectedRoom}
+          onSelectRoom={roomId => {
+            setSelectedRoomId(roomId)
+            setReviewEditor(null)
+          }}
+          reviewOverview={reviewOverview}
+          roomPhotos={roomPhotos}
+          canPost={canPost}
+          userId={user?.id}
+          onChangeRecord={handleChangeBuildingRecord}
+          loadAcademicUnits={fetchAcademicUnits}
+          loadRoomAccess={fetchRoomAccess}
+          onStartEdit={() => setSheetSnapIndex(2)}
+          uploadingRoomId={uploadingRoomId}
+          photoProgress={photoProgress}
+          onAddPhotos={handleAddRoomPhotos}
+          onBackToBuildings={closeDetails}
+          reviews={selectedRoom && (
+            <Suspense fallback={<p role="status">レビューを読み込み中…</p>}>
+              <RoomReviews
+                reviewVersion={reviewVersion}
+                key={`${user?.id ?? 'guest'}-${selectedRoom.id}`}
+                roomId={selectedRoom.id}
+                canPost={canPost}
+                authReady={authReady && profileStatus !== 'loading'}
+                isLoggedIn={Boolean(user)}
+                onWrite={() => openReviewEditor()}
+                onEdit={openReviewEditor}
+                onLogin={handleReviewLogin}
+                onDeleted={handleReviewsChanged}
+              />
+            </Suspense>
+          )}
+        />
+      </Suspense>
     )
   }
 
@@ -537,31 +548,32 @@ function App() {
         </div>
       </header>
 
-      <LoginDialog
-        key={authMode}
-        open={isLoginOpen && !user}
-        initialMode={authMode}
-        onClose={closeLogin}
-        onAfterClose={restoreLoginFocus}
-        returnFocusRef={loginReturnFocusRef}
-        onPasskeyNotice={setAccountNotice}
-      />
-
-      {user && profile && <AccountSettingsDialog key={`settings-${user.id}`} open={isAccountOpen}
-        user={user} profile={profile} returnFocusRef={accountReturnFocusRef}
-        onClose={() => setIsAccountOpen(false)} onSaved={handleNicknameSaved} onDeleted={handleAccountDeleted} />}
-
-      {user && (
-        <ProfileDialog
-          key={user.id}
-          open={needsNickname && dismissedProfileUserId !== user.id}
-          user={user}
-          onClose={() => setDismissedProfileUserId(user.id)}
-          onSaved={reloadProfile}
-        />
-      )}
-
       <div className="app-messages">
+        <DeferredDialog
+          component={LoginDialog}
+          key={authMode}
+          open={isLoginOpen && !user}
+          initialMode={authMode}
+          onClose={closeLogin}
+          onAfterClose={restoreLoginFocus}
+          returnFocusRef={loginReturnFocusRef}
+          onPasskeyNotice={setAccountNotice}
+        />
+
+        {user && profile && <DeferredDialog component={AccountSettingsDialog} key={`settings-${user.id}`} open={isAccountOpen}
+          user={user} profile={profile} returnFocusRef={accountReturnFocusRef}
+          onClose={() => setIsAccountOpen(false)} onSaved={handleNicknameSaved} onDeleted={handleAccountDeleted} />}
+
+        {user && (
+          <DeferredDialog
+            component={ProfileDialog}
+            key={user.id}
+            open={needsNickname && dismissedProfileUserId !== user.id}
+            user={user}
+            onClose={() => setDismissedProfileUserId(user.id)}
+            onSaved={reloadProfile}
+          />
+        )}
         {accountNotice && <p role="status" className="app-account-notice">{accountNotice}</p>}
         {user && profileStatus === 'error' && (
           <p role="alert" className="app-error">プロフィールを取得・保存できませんでした。「再試行」を押してください。</p>
