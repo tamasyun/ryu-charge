@@ -1,4 +1,6 @@
-import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
+import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query'
+import { campusKey } from './lib/campusQueries'
 import './App.css'
 import AuthProvider from './auth/AuthProvider'
 import { useAuth } from './auth/AuthContext'
@@ -32,19 +34,20 @@ const SHEET_SNAP_POINTS = {
   },
 }
 
+const EMPTY_BUILDINGS = []
+
 function AppContent() {
   const isMobile = useMediaQuery('(max-width: 760px)')
   const isLandscape = useMediaQuery('(orientation: landscape)')
   const [sheetSnapIndex, setSheetSnapIndex] = useState(1)
   const [overviewRequest, setOverviewRequest] = useState(0)
-  const [buildings, setBuildings] = useState([])
   const [selectedBuildingId, setSelectedBuildingId] = useState(null)
   const [isFormOpen, setIsFormOpen] = useState(false)
   const [formMode, setFormMode] = useState('outlet')
   const [selectedRoomId, setSelectedRoomId] = useState(null)
   const [reviewEditor, setReviewEditor] = useState(null)
   const [saving, setSaving] = useState(false)
-  const [errorMessage, setErrorMessage] = useState('')
+  const [actionError, setErrorMessage] = useState('')
 
   // PC版パネルの開閉状態
   const [isDesktopOpen, setIsDesktopOpen] = useState(true)
@@ -56,35 +59,27 @@ function AppContent() {
   const [signingOut, setSigningOut] = useState(false)
   const [loginIntent, setLoginIntent] = useState(null)
   const [redirectIntent, setRedirectIntent] = useState(readRedirectIntent)
-  const [reviewVersion, setReviewVersion] = useState(0)
   const [isAccountOpen, setIsAccountOpen] = useState(false)
   const [accountNotice, setAccountNotice] = useState('')
   const accountReturnFocusRef = useRef(null)
-  const [roomPhotos, setRoomPhotos] = useState({})
   const [uploadingRoomId, setUploadingRoomId] = useState(null)
   const [photoProgress, setPhotoProgress] = useState(null)
-  const [roomPhotosVersion, setRoomPhotosVersion] = useState(0)
   const photoUploadLock = useRef(false)
   const addDataLock = useRef(false)
-  const accountIdentityRef = useRef(null)
-  const buildingRequestRef = useRef(0)
 
   const {
     authState, profile, status: profileStatus, reloadProfile, updateProfile,
-    isDemo, hasUniversityEmail, canPost, clearAccount, signOut,
+    isDemo, hasUniversityEmail, canPost, clearAccount, isCurrentSession, signOut,
   } = useAuth()
-  const { user, ready: authReady } = authState
+  const { user, scope: { userId }, ready: authReady } = authState
   const [previousAuthState, setPreviousAuthState] = useState(authState)
   if (previousAuthState !== authState) {
     setPreviousAuthState(authState)
-    if (previousAuthState.user?.id !== user?.id) {
-      setBuildings([])
-      setRoomPhotos({})
+    if (previousAuthState.scope !== authState.scope) {
+      setErrorMessage('')
       setReviewEditor(null)
       setIsFormOpen(false)
       setIsAccountOpen(false)
-      setReviewVersion(value => value + 1)
-      setRoomPhotosVersion(value => value + 1)
     }
     if (authState.event === 'SIGNED_IN') setIsLoginOpen(false)
     if (authState.event === 'SIGNED_OUT') {
@@ -92,13 +87,32 @@ function AppContent() {
       setIsAccountOpen(false)
     }
   }
+  const queryClient = useQueryClient()
+  const buildingsKey = campusKey(userId, 'buildings')
+  const buildingQuery = useQuery({ queryKey: buildingsKey, queryFn: fetchBuildings, enabled: authReady })
+  const buildings = buildingQuery.data ?? EMPTY_BUILDINGS
   const needsNickname = hasUniversityEmail && profileStatus === 'missing'
   const selectedBuilding =
     buildings.find(building => building.id === selectedBuildingId) ?? null
   const selectedRoom =
     selectedBuilding?.rooms.find(room => room.id === selectedRoomId) ?? null
   const isReviewFormOpen = canPost && reviewEditor != null && selectedRoom?.id === reviewEditor.roomId
-  const reviewOverview = useReviewOverview(selectedBuilding, reviewVersion)
+  const roomIds = selectedBuilding?.rooms.map(room => room.id).sort() ?? []
+  const photosKey = campusKey(userId, 'photos', roomIds)
+  const photosQuery = useQuery({
+    queryKey: photosKey,
+    queryFn: () => fetchRoomPhotos(roomIds),
+    enabled: roomIds.length > 0,
+  })
+  const roomAccessQuery = useQuery({
+    queryKey: campusKey(userId, 'room-access', selectedRoom?.id),
+    queryFn: () => fetchRoomAccess(selectedRoom.id),
+    enabled: selectedRoom != null,
+  })
+  const errorMessage = actionError
+    || (buildingQuery.isError && (buildingQuery.error?.message || '建物を取得できませんでした。'))
+    || (photosQuery.isError && (photosQuery.error?.message || '教室の写真を取得できませんでした。'))
+  const reviewOverview = useReviewOverview(selectedBuilding, userId)
   const sheetSnapPoints = SHEET_SNAP_POINTS[selectedBuilding ? 'details' : 'list'][isLandscape ? 'landscape' : 'portrait']
   const sheetSnap = sheetSnapPoints[sheetSnapIndex]
   const sheetHeight = typeof sheetSnap === 'number' ? `${sheetSnap * 100}dvh` : sheetSnap
@@ -127,13 +141,10 @@ function AppContent() {
     target?.focus()
   }
 
-  useEffect(() => {
-    accountIdentityRef.current = user?.id ?? null
-  }, [user?.id])
-
   function handleNicknameSaved(updated) {
+    if (!isCurrentSession()) return
     updateProfile(updated)
-    setBuildings(items => items.map(building => ({
+    queryClient.setQueryData(buildingsKey, items => items?.map(building => ({
       ...building,
       rooms: building.rooms.map(room => ({
         ...room,
@@ -143,17 +154,9 @@ function AppContent() {
         })),
       })),
     })))
-    setReviewVersion(value => value + 1)
+    handleReviewsChanged()
+    void queryClient.invalidateQueries({ queryKey: campusKey(userId, 'room-access') })
   }
-
-  const loadBuildings = useCallback(async (isActive = () => true) => {
-    const identity = accountIdentityRef.current
-    const request = ++buildingRequestRef.current
-    const data = await fetchBuildings()
-    if (identity === accountIdentityRef.current && request === buildingRequestRef.current && isActive()) {
-      setBuildings(data)
-    }
-  }, [])
 
   function handleAccountDeleted(confirmed = true) {
     clearAccount()
@@ -162,9 +165,6 @@ function AppContent() {
     setLoginIntent(null)
     setReviewEditor(null)
     setAccountNotice(confirmed ? 'アカウントを削除しました。' : 'セッションが無効になりました。再ログインして削除状態を確認してください。')
-    setReviewVersion(value => value + 1)
-    setRoomPhotosVersion(value => value + 1)
-    loadBuildings().catch(() => setErrorMessage('設備情報を再取得できませんでした。ページを再読み込みしてください。'))
   }
 
   async function handleSignOut() {
@@ -184,46 +184,20 @@ function AppContent() {
   }
 
   useEffect(() => {
-    let active = true
-    async function initialize() {
-      try {
-        await loadBuildings(() => active)
-      } catch (error) {
-        if (active) setErrorMessage(error instanceof Error ? error.message : '建物を取得できませんでした。')
+    if (!isDemo) return undefined
+
+    function refresh() {
+      if (document.visibilityState !== 'hidden') {
+        void queryClient.invalidateQueries({ queryKey: campusKey(userId) })
       }
     }
-    initialize()
-    function refresh() {
-      if (document.visibilityState === 'hidden') return
-      initialize()
-      setReviewVersion(value => value + 1)
-      setRoomPhotosVersion(value => value + 1)
-    }
-    const timer = isDemo ? window.setInterval(refresh, 60000) : null
-    if (isDemo) window.addEventListener('focus', refresh)
+    const timer = window.setInterval(refresh, 60000)
+    window.addEventListener('focus', refresh)
     return () => {
-      active = false
-      if (timer) window.clearInterval(timer)
+      window.clearInterval(timer)
       window.removeEventListener('focus', refresh)
     }
-  }, [user?.id, isDemo, loadBuildings])
-
-  const selectedRoomIdsKey = selectedBuilding?.rooms.map(room => room.id).join('|') ?? ''
-  useEffect(() => {
-    let active = true
-    const roomIds = selectedRoomIdsKey ? selectedRoomIdsKey.split('|') : []
-    fetchRoomPhotos(roomIds)
-      .then(photosByRoom => {
-        if (active) setRoomPhotos(photosByRoom)
-      })
-      .catch(error => {
-        if (active) {
-          setErrorMessage(error instanceof Error ? error.message : '教室の写真を取得できませんでした。')
-        }
-      })
-
-    return () => { active = false }
-  }, [selectedBuildingId, selectedRoomIdsKey, roomPhotosVersion, user?.id])
+  }, [userId, isDemo, queryClient])
 
   useEffect(() => {
     const intent = redirectIntent ?? loginIntent
@@ -296,7 +270,8 @@ function AppContent() {
 
   async function refreshBuildingData() {
     try {
-      await loadBuildings()
+      if (!isCurrentSession()) return
+      await queryClient.invalidateQueries({ queryKey: buildingsKey }, { throwOnError: true })
     } catch {
       setErrorMessage('変更を保存しました。最新の情報を表示するにはページを再読み込みしてください。')
     }
@@ -306,6 +281,7 @@ function AppContent() {
     if (table === 'room_access_posts') {
       if (changes) await saveRoomAccess(changes, id)
       else await deleteRoomAccess(id)
+      await refreshRoomAccess()
       return
     }
     await changeBuildingRecord(table, id, changes)
@@ -326,7 +302,8 @@ function AppContent() {
     try {
       if (formMode === 'room-access') {
         await saveRoomAccess(fields)
-        setSelectedRoomId(fields.room_id)
+        await refreshRoomAccess()
+        if (isCurrentSession()) setSelectedRoomId(fields.room_id)
       } else {
         const record = { id: `${formMode}-${crypto.randomUUID()}`, ...fields }
         if (formMode === 'room') await createRoom({ ...record, building_id: selectedBuilding.id })
@@ -359,11 +336,14 @@ function AppContent() {
     setErrorMessage('')
     try {
       const uploadedPhotos = await uploadRoomPhotos(roomId, files, setPhotoProgress)
-      setRoomPhotosVersion(version => version + 1)
-      setRoomPhotos(current => ({
+      if (!isCurrentSession()) return
+      await queryClient.cancelQueries({ queryKey: photosKey, exact: true })
+      if (!isCurrentSession()) return
+      queryClient.setQueryData(photosKey, current => ({
         ...current,
-        [roomId]: [...(current[roomId] ?? []), ...uploadedPhotos],
+        [roomId]: [...(current?.[roomId] ?? []), ...uploadedPhotos],
       }))
+      void queryClient.invalidateQueries({ queryKey: campusKey(userId, 'photos') })
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : '写真を追加できませんでした。')
     } finally {
@@ -382,7 +362,15 @@ function AppContent() {
   }
 
   function handleReviewsChanged() {
-    setReviewVersion(version => version + 1)
+    if (isCurrentSession()) {
+      void queryClient.invalidateQueries({ queryKey: campusKey(userId, 'reviews') })
+    }
+  }
+
+  async function refreshRoomAccess() {
+    if (isCurrentSession()) {
+      await queryClient.invalidateQueries({ queryKey: campusKey(userId, 'room-access') })
+    }
   }
 
   function openReviewEditor(review = null) {
@@ -438,12 +426,12 @@ function AppContent() {
             setReviewEditor(null)
           }}
           reviewOverview={reviewOverview}
-          roomPhotos={roomPhotos}
+          roomPhotos={photosQuery.data}
           canPost={canPost}
           userId={user?.id}
           onChangeRecord={handleChangeBuildingRecord}
           loadAcademicUnits={fetchAcademicUnits}
-          loadRoomAccess={fetchRoomAccess}
+          roomAccess={selectedRoom && { data: roomAccessQuery.data, failed: roomAccessQuery.isError }}
           onStartEdit={() => setSheetSnapIndex(2)}
           uploadingRoomId={uploadingRoomId}
           photoProgress={photoProgress}
@@ -452,12 +440,7 @@ function AppContent() {
           reviews={selectedRoom && (
             <Suspense fallback={<p role="status">レビューを読み込み中…</p>}>
               <RoomReviews
-                reviewVersion={reviewVersion}
-                key={`${user?.id ?? 'guest'}-${selectedRoom.id}`}
                 roomId={selectedRoom.id}
-                canPost={canPost}
-                authReady={authReady && profileStatus !== 'loading'}
-                isLoggedIn={Boolean(user)}
                 onWrite={() => openReviewEditor()}
                 onEdit={openReviewEditor}
                 onLogin={handleReviewLogin}
@@ -622,5 +605,15 @@ function AppContent() {
 }
 
 export default function App() {
-  return <AuthProvider><AppContent /></AuthProvider>
+  const [queryClient] = useState(() => new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: 30000, refetchOnWindowFocus: false } },
+  }))
+
+  return (
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <AppContent />
+      </AuthProvider>
+    </QueryClientProvider>
+  )
 }

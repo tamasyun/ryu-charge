@@ -34,7 +34,7 @@ vi.mock('../../src/hooks/useAccount', () => ({
 }))
 vi.mock('../../src/components/map/CampusMap', () => ({
   default: ({ buildings, onSelectBuilding }) => (
-    <button type="button" onClick={() => onSelectBuilding(buildings[0])}>地図上のピン</button>
+    buildings.length > 0 && <button type="button" onClick={() => onSelectBuilding(buildings[0])}>地図上のピン</button>
   ),
 }))
 vi.mock('../../src/components/buildings/BuildingDetailsPanel', () => ({
@@ -74,7 +74,7 @@ it('mobile begins with a compact building list and restores it after details', a
 
   expect(screen.getByTestId('panel').getAttribute('data-peeking')).toBe('false')
   expect(document.querySelector('.map-layout').classList.contains('sheet-collapsed')).toBe(false)
-  expect(screen.getByRole('button', { name: '工学部1号館' })).toBeTruthy()
+  expect(await screen.findByRole('button', { name: '工学部1号館' })).toBeTruthy()
   expect(document.querySelector('.map-layout').style.getPropertyValue('--sheet-height')).toBe('30dvh')
 
   fireEvent.click(screen.getByRole('button', { name: '建物一覧を閉じる' }))
@@ -94,9 +94,9 @@ it('mobile begins with a compact building list and restores it after details', a
 it('tapping a map marker opens building details from the compact list', async () => {
   const { default: App } = await import('../../src/App.jsx')
   await act(async () => render(<App />))
-  fireEvent.click(screen.getByRole('button', { name: '地図上のピン' }))
+  fireEvent.click(await screen.findByRole('button', { name: '地図上のピン' }))
   expect(await screen.findByText('工学部1号館の詳細')).toBeTruthy()
   expect(document.querySelector('.map-layout').style.getPropertyValue('--sheet-height')).toBe('40dvh')
   fireEvent.click(screen.getByRole('button', { name: '詳細を閉じる' }))
-  expect(screen.getByRole('button', { name: '工学部1号館' })).toBeTruthy()
+  expect(await screen.findByRole('button', { name: '工学部1号館' })).toBeTruthy()
 })

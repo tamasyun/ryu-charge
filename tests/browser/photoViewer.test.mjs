@@ -14,17 +14,9 @@ before(async () => {
 after(async () => { await server?.close() })
 
 async function mount(page, { review = false, mobile = false, gallery = false } = {}) {
-  await page.route('**/src/services/reviews*', route => route.fulfill({ contentType: 'text/javascript', body: `
-    export async function createReview() {}
-    export async function updateReview() {}
-    export async function deleteReview() {}
-    export async function fetchReviews() { return [{ id: 'review-1', rating: 5,
-      created_at: '2026-11-07T00:00:00Z', image_url: '/tests/fixtures/oriented.png' }] }
-  ` }))
-  await page.route('**/src/lib/supabase*', route => route.fulfill({ contentType: 'text/javascript', body: `
-    export const supabase = { auth: { onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }) } }
-    export const appAuth = supabase.auth
-  ` }))
+  await page.route('**/src/services/reviews*', route => route.fulfill({
+    contentType: 'text/javascript', body: 'export async function deleteReview() {}',
+  }))
   await page.goto(`${baseURL}/tests/browser/browser-harness.html`)
   await page.evaluate(async ({ review, mobile, gallery }) => {
     await import('/src/index.css')
@@ -37,7 +29,9 @@ async function mount(page, { review = false, mobile = false, gallery = false } =
       { id: 'room-1', name: '101', outlets: [] },
       ...(gallery ? [{ id: 'room-2', name: '102', outlets: [] }] : []),
     ] }
-    const content = review ? React.createElement(ReviewList, { roomId: 'room-1' }) : React.createElement(BuildingRooms, {
+    const content = review ? React.createElement(ReviewList, { reviews: [{
+      id: 'review-1', rating: 5, created_at: '2026-11-07T00:00:00Z', image_url: '/tests/fixtures/oriented.png',
+    }] }) : React.createElement(BuildingRooms, {
       building, selectedRoom: building.rooms[0], reviewOverview: { buildingId: 'building-1', status: 'ready', byRoom: {} },
       roomPhotos: {
         'room-1': gallery ? [1, 2, 3].map(id => ({ id: `photo-${id}`, image_url: `/tests/fixtures/oriented.png?photo=${id}` }))
