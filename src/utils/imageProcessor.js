@@ -4,7 +4,6 @@ import { PNG } from 'image-size/types/png'
 import { WEBP } from 'image-size/types/webp'
 import { HEIF } from 'image-size/types/heif'
 
-export const IMAGE_ACCEPT = 'image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif'
 export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 export const MAX_INPUT_BYTES = 30 * 1024 * 1024
 export const MAX_INPUT_PIXELS = 50_000_000

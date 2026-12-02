@@ -1,9 +1,9 @@
 import { getDataClient } from '../lib/supabase'
-import { demoAccount } from '../demo/account.js'
+import { demoSession, loadActiveDemoAccount } from '../demo/session.js'
 
 // 投稿ごとに通信せず、必要な投稿者だけをまとめて取得する。
 export async function fetchAuthorNames(userIds, client = getDataClient()) {
-  const names = demoAccount.isActive() ? demoAccount.authorNames() : new Map()
+  const names = demoSession.isActive() ? (await loadActiveDemoAccount()).authorNames() : new Map()
   const ids = [...new Set(userIds.filter(id => id && !names.has(id)))]
   for (let offset = 0; offset < ids.length; offset += 200) {
     const { data, error } = await client.from('profiles')

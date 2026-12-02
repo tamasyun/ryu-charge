@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { createAuthStorage } from './authStorage'
-import { demoAccount } from '../demo/account.js'
+import { demoSession } from '../demo/session.js'
 import { createAppAuth } from '../demo/auth.js'
 import { guardedFetch } from '../demo/network.js'
 
@@ -25,8 +25,8 @@ export const setKeepSignedIn = authStorage.setKeepSignedIn
 
 // Authユーザー削除後、サーバーへのsignOutが失敗しても保存済みセッションを除去する。
 export async function clearDeletedAccountSession() {
-  if (demoAccount.isActive()) {
-    demoAccount.signOut()
+  if (demoSession.isActive()) {
+    demoSession.signOut()
     return
   }
   try {
@@ -40,7 +40,7 @@ export const supabase = createClient(
   supabaseUrl,
   import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
   {
-    global: { fetch: guardedFetch({ isDemo: demoAccount.isActive }) },
+    global: { fetch: guardedFetch({ isDemo: demoSession.isActive }) },
     auth: {
       // supabase-js 2.117以降、パスキーAPIは既定で有効（experimental.passkeyは非推奨）。
       persistSession: true,
@@ -56,5 +56,5 @@ const publicReadClient = createClient(supabaseUrl, import.meta.env.VITE_SUPABASE
   global: { fetch: guardedFetch({ readOnly: true }) },
 })
 
-export const appAuth = createAppAuth(supabase.auth, demoAccount)
-export const getDataClient = () => demoAccount.isActive() ? publicReadClient : supabase
+export const appAuth = createAppAuth(supabase.auth, demoSession)
+export const getDataClient = () => demoSession.isActive() ? publicReadClient : supabase

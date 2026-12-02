@@ -17,6 +17,7 @@ test('review: processing disables submit, reselection/removal cannot restore sta
     export async function updateReview() {}
     export async function createReview(record) {
       window.posts.push(record);
+      if (window.duplicateReview) throw { code: '23505', message: 'duplicate key' };
       if (window.failSave) throw new Error('DB保存に失敗しました');
     }
   ` }))
@@ -58,7 +59,11 @@ test('review: processing disables submit, reselection/removal cannot restore sta
   await page.getByRole('alert').waitFor()
   assert.match(await page.getByRole('alert').textContent(), /DB保存/)
   assert.deepEqual(await page.evaluate(() => ({ name: window.posts[0].imageFile.name, type: window.posts[0].imageFile.type })), { name: 'third.webp', type: 'image/webp' })
-  await page.evaluate(() => { window.failSave = false })
+  await page.evaluate(() => { window.failSave = false; window.duplicateReview = true })
+  await page.getByRole('button', { name: '投稿する', exact: true }).click()
+  await page.getByRole('alert').filter({ hasText: 'この教室にはすでにレビューを投稿しています。' }).waitFor()
+  assert.equal(await page.evaluate(() => window.submitted), undefined)
+  await page.evaluate(() => { window.duplicateReview = false })
   await page.getByRole('button', { name: '投稿する', exact: true }).click()
   await page.waitForFunction(() => window.submitted)
   await page.getByRole('button', { name: '写真を削除' }).click()

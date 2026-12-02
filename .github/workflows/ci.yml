@@ -11,7 +11,11 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 30
+    container:
+      # Keep the image and @playwright/test in package-lock.json on the same version.
+      image: mcr.microsoft.com/playwright:v1.65.0-noble@sha256:9beb546099e11f52d62e505537914870e01a67e0e6b00ae41da4775324e73dbe
+      options: --ipc=host
     env:
       VITE_SUPABASE_URL: https://ryu-charge-test.invalid
       VITE_SUPABASE_PUBLISHABLE_KEY: test-publishable-key
@@ -35,12 +39,6 @@ jobs:
         run: |
           npm run lint || {
             echo '::error title=Lint に失敗::上のログに表示されたファイル・行とルール名を確認し、修正後に npm run lint を実行してください。'
-            exit 1
-          }
-      - name: テスト用ブラウザーを準備
-        run: |
-          npx playwright install --with-deps chromium webkit || {
-            echo '::error title=ブラウザーの準備に失敗::上のログを確認してください。ダウンロードや一時的な通信の失敗は、時間をおいて再実行してください。'
             exit 1
           }
       - name: 全テストを実行

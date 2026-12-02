@@ -33,4 +33,6 @@ Lint の失敗を再現し、日本語の注釈と元のログが表示される
 該当なし。
 ```
 
+CI は Chromium・WebKit と依存ライブラリが入った Playwright の公式コンテナで実行します。コンテナ自体の初期化に失敗した場合は、GitHub が表示する `Initialize containers` ステップのログを確認します。
+
 チェックの処理と出力文は、それぞれ [PR の運用チェック](../../.github/workflows/pr-conventions.yml) と [ビルド・テストの CI](../../.github/workflows/ci.yml) から確認できます。

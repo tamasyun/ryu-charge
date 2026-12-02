@@ -287,8 +287,11 @@ test('an existing demo account without a passkey gets one registration offer', a
     await f.page.getByRole('button', { name: 'ログイン', exact: true }).click()
     const login = f.page.getByRole('dialog', { name: 'ログイン', exact: true })
     await login.getByLabel('大学のメールアドレス').fill('demo@example.com')
+    // アカウント表示の後に登録処理が終わり、案内が出る。
+    const registrationNotice = f.page.waitForEvent('dialog')
     await login.locator('form').getByRole('button', { name: 'ログイン', exact: true }).click()
     await f.page.getByRole('button', { name: 'デモアカウントのアカウント設定' }).waitFor()
+    await registrationNotice
     assert.equal(await f.page.evaluate(() => JSON.parse(localStorage.getItem('ryu-charge:demo:v1')).passkeys.length), 1)
     assert.deepEqual(f.writes, [])
     await f.context.close()

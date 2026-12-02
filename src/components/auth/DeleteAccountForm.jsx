@@ -3,7 +3,7 @@ import SecurityChallenge from './SecurityChallenge'
 import { supabase, clearDeletedAccountSession } from '../../lib/supabase'
 import { createAccountService } from '../../services/account'
 import { createAccountDeletionService } from '../../services/accountDeletion'
-import { isDemoEmail } from '../../demo/account.js'
+import { isDemoEmail } from '../../demo/session.js'
 
 const account = createAccountService(supabase)
 const deletion = createAccountDeletionService(supabase)

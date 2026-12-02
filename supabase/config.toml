@@ -1,5 +1,22 @@
 project_id = "ryu-charge"
 
+[db]
+major_version = 17
+
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]
+
+[auth]
+enable_anonymous_sign_ins = false
+
+[auth.email]
+enable_confirmations = true
+
+[auth.hook.before_user_created]
+enabled = true
+uri = "pg-functions://postgres/public/enforce_ryukyu_email_signup"
+
 # 新しいJWT署名鍵にも対応するため、関数内でAuth.getUserによる検証を必ず行う。
 [functions.delete-account]
 verify_jwt = false
