@@ -14,7 +14,7 @@ test('room access keeps the academic catalog read-only and saves schedules and a
         'supabase/migrations/20261124080240_add_room_access_and_academic_units.sql',
         'supabase/migrations/20261124083301_limit_room_access_to_one_post_per_room.sql',
       ]) {
-        await db.exec(await readFile(new URL(`../${file}`, import.meta.url), 'utf8'))
+        await db.exec(await readFile(new URL(`../../${file}`, import.meta.url), 'utf8'))
       }
       const owner = '00000000-0000-4000-8000-000000000001'
       const other = '00000000-0000-4000-8000-000000000003'

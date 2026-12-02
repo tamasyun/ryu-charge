@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, render, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import BuildingDetailsPanel from '../src/components/buildings/BuildingDetailsPanel.jsx'
+import BuildingDetailsPanel from '../../src/components/buildings/BuildingDetailsPanel.jsx'
 
 // The Drawer portal deliberately mounts after its parent's first effect.
 // This reproduces the lifecycle that previously prevented control tracking.

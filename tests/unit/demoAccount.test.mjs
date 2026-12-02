@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createDemoAccount, DEMO_STORAGE_KEY, isDemoEmail } from '../src/demo/account.js'
-import { createAppAuth } from '../src/demo/auth.js'
-import { guardedFetch } from '../src/demo/network.js'
+import { createDemoAccount, DEMO_STORAGE_KEY, isDemoEmail } from '../../src/demo/account.js'
+import { createAppAuth } from '../../src/demo/auth.js'
+import { guardedFetch } from '../../src/demo/network.js'
 
 function memory() {
   const values = new Map()

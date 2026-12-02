@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { removePhotoObjects, verifyPublicPhotoAbsent } from '../src/services/photoRemoval.js'
+import { removePhotoObjects, verifyPublicPhotoAbsent } from '../../src/services/photoRemoval.js'
 
 const base = 'https://abcdefghijklmnopqrst.supabase.co/storage/v1/object/public/review-images/reviews/test.webp'
 function clientWith(data, error) {

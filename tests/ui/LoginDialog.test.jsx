@@ -8,7 +8,7 @@ const auth = vi.hoisted(() => ({
 }))
 const captcha = vi.hoisted(() => ({ props: null, reset: vi.fn(), expired: false }))
 
-vi.mock('../src/lib/supabase', () => ({
+vi.mock('../../src/lib/supabase', () => ({
   supabase: { auth, rpc: auth.rpc, from: auth.from }, setKeepSignedIn: auth.setKeepSignedIn,
 }))
 vi.mock('@marsidev/react-turnstile', async () => {
@@ -39,7 +39,7 @@ beforeEach(async () => {
   captcha.props = null
   // Node側のWeb Storageではなく、ブラウザーの保存領域を模擬する。
   vi.stubGlobal('localStorage', { getItem: vi.fn(() => null), setItem: vi.fn(), removeItem: vi.fn() })
-  ;({ default: LoginDialog } = await import('../src/components/auth/LoginDialog.jsx'))
+  ;({ default: LoginDialog } = await import('../../src/components/auth/LoginDialog.jsx'))
 })
 
 afterEach(() => {
@@ -267,7 +267,7 @@ describe('without a Site Key', () => {
   beforeEach(async () => {
     vi.resetModules()
     vi.stubEnv('VITE_TURNSTILE_SITE_KEY', '  ')
-    ;({ default: LoginDialog } = await import('../src/components/auth/LoginDialog.jsx'))
+    ;({ default: LoginDialog } = await import('../../src/components/auth/LoginDialog.jsx'))
   })
 
   it.each(['login', 'signup'])('preserves %s and resend when server-side CAPTCHA is disabled', async mode => {

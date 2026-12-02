@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { spawnSync } from 'node:child_process'
-import { auditPhotos, SNAPSHOT_QUERY } from '../scripts/audit-photo-storage.mjs'
-import { readOnlyQuery } from '../scripts/lib/read-only.mjs'
+import { auditPhotos, SNAPSHOT_QUERY } from '../../scripts/audit-photo-storage.mjs'
+import { readOnlyQuery } from '../../scripts/lib/read-only.mjs'
 
 const projectRef = 'abcdefghijklmnopqrst', supabaseUrl = `https://${projectRef}.supabase.co`
 const photoUrl = (bucket, name) => `${supabaseUrl}/storage/v1/object/public/${bucket}/${name}`

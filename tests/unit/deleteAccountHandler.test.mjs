@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createDeleteAccountHandler, hashProof, reviewImagePath } from '../supabase/functions/delete-account/handler.js'
+import { createDeleteAccountHandler, hashProof, reviewImagePath } from '../../supabase/functions/delete-account/handler.js'
 
 const origin = 'https://charge.example.com'
 const supabaseUrl = 'https://project.supabase.co'

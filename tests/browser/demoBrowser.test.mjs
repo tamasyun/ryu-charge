@@ -329,7 +329,7 @@ test('shared desktop app: local posting, fresh public data, photos, WebAuthn reg
     assert.equal(await page.getByRole('button', { name: '＋ 追加', exact: true }).count(), 0)
     await page.getByRole('button', { name: '5つ星' }).click()
     await page.getByLabel('コメント（任意）').fill('ブラウザだけのレビュー')
-    const photo = await readFile(new URL('./fixtures/oriented.png', import.meta.url))
+    const photo = await readFile(new URL('../fixtures/oriented.png', import.meta.url))
     await page.getByLabel('写真（任意）').setInputFiles({ name: 'test.png', mimeType: 'image/png', buffer: photo })
     await page.getByAltText('プレビュー').waitFor()
     await page.getByRole('button', { name: '投稿する', exact: true }).click()

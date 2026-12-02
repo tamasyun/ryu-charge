@@ -23,7 +23,7 @@ before(async () => {
 })
 after(async () => { await server?.close() })
 
-async function openApp(page) {
+async function mockMapRequests(page) {
   await page.route('**/src/services/buildings*', route => route.fulfill({
     contentType: 'text/javascript',
     body: `export async function fetchBuildings() { return ${JSON.stringify(buildings)} }
@@ -31,6 +31,11 @@ async function openApp(page) {
   }))
   // No test writes or reads production records.
   await page.route('**/rest/v1/**', route => route.abort())
+  await page.route('https://tile.openstreetmap.org/**', route => route.abort())
+}
+
+async function openApp(page) {
+  await mockMapRequests(page)
   await page.goto(baseURL)
   await page.locator('.building-marker').first().waitFor()
 }
@@ -70,14 +75,11 @@ for (const [label, browserType] of [['Chrome', chromium], ['WebKit', webkit]]) {
           }
         }
       })
-      await page.route('**/src/services/buildings*', route => route.fulfill({
-        contentType: 'text/javascript', body: `export async function fetchBuildings() { return ${JSON.stringify(buildings)} }
-          export async function createRoom() {} export async function createOutlet() {} export async function changeBuildingRecord() {}`,
-      }))
-      await page.route('**/rest/v1/**', route => route.abort())
-      await page.goto(`${baseURL}/tests/browser-harness.html`)
+      await mockMapRequests(page)
+      // Allow time for a cold Vite start while other browser suites run.
+      await page.goto(`${baseURL}/tests/browser/browser-harness.html`, { waitUntil: 'domcontentloaded', timeout: 30_000 })
       await page.evaluate(async () => {
-        const { React, createRoot } = await import('/tests/browser-harness.mjs')
+        const { React, createRoot } = await import('/tests/browser/browser-harness.mjs')
         const { default: App } = await import('/src/App.jsx')
         await import('/src/index.css')
         window.testRoot = createRoot(document.getElementById('root'))
@@ -185,7 +187,8 @@ for (const [label, browserType, viewport] of [
 
       await page.getByRole('button', { name: '詳細を閉じる' }).click()
       if (viewport.width < 761) {
-        await page.getByRole('button', { name: '建物一覧を閉じる' }).click()
+        const closeList = page.getByRole('button', { name: '一覧を閉じる', exact: true })
+        await closeList.click()
         const openingHeights = await page.evaluate(async () => {
           const heights = []
           const record = () => {
@@ -223,8 +226,10 @@ for (const [label, browserType, viewport] of [
         await page.getByRole('button', { name: '建物一覧を広げる' }).click()
         await page.waitForFunction(() => document.querySelector('.map-layout').classList.contains('sheet-expanded'))
         await page.getByRole('button', { name: '建物一覧を縮める' }).click()
-        await page.getByRole('button', { name: '建物一覧を閉じる' }).click()
+        await closeList.click()
         assert.equal(await page.locator('.mobile-detail-panel').count(), 0)
+      } else {
+        await page.getByRole('button', { name: '一覧を開く', exact: true }).waitFor()
       }
 
       const locate = page.getByRole('button', { name: '現在地を拡大して表示' })
@@ -254,8 +259,9 @@ for (const [label, browserType, viewport] of [
 
       for (const size of [30, 32, 34]) {
         await page.locator('.leaflet-control-zoom-out').click()
+        // Desktop keeps the selected building highlighted when its sidebar closes.
         await page.waitForFunction(expected =>
-          document.querySelector('.building-marker').getBoundingClientRect().width === expected, size)
+          document.querySelector('.building-marker[title="理学部棟"]').getBoundingClientRect().width === expected, size)
         assert.equal(await page.locator('.location-dot').evaluate(node => node.getBoundingClientRect().width), locationSize)
         assert.equal(await page.locator('.building-marker').count(), buildings.length)
       }

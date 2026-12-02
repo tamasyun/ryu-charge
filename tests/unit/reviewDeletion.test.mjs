@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createReviewDeleter } from '../src/services/reviewDeletion.js'
-import { publicPhotoPath } from '../src/utils/photoReferences.js'
+import { createReviewDeleter } from '../../src/services/reviewDeletion.js'
+import { publicPhotoPath } from '../../src/utils/photoReferences.js'
 
 const base = 'https://abcdefghijklmnopqrst.supabase.co'
 const url = `${base}/storage/v1/object/public/review-images/reviews/own.webp`
