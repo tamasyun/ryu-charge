@@ -9,6 +9,12 @@ const hash = sql => createHash('sha256').update(normalize(sql)).digest('hex')
 
 export async function checkMigrations(applied, directory) {
   if (!Array.isArray(applied) || !applied.length) throw new Error('適用履歴が空または未取得です。')
+  const historical = await readFile(join(directory, 'production-data-history.json'), 'utf8')
+    .then(JSON.parse)
+    .catch(error => {
+      if (error.code === 'ENOENT') return {}
+      throw error
+    })
   const local = new Map()
   for (const file of await readdir(directory)) {
     const match = /^(\d{14})_(.+)\.sql$/.exec(file)
@@ -20,15 +26,22 @@ export async function checkMigrations(applied, directory) {
   for (const row of applied) {
     if (!/^\d{14}$/.test(row.version) || typeof row.name !== 'string' || !Array.isArray(row.statements) || !row.statements.every(sql => typeof sql === 'string') || !row.statements.length || versions.has(row.version)) throw new Error('適用履歴が不完全・重複しています。')
     versions.add(row.version)
-    const file = local.get(row.version), appliedHash = hash(row.statements.join('\n\n'))
-    const status = !file ? 'missing-local' : file.name !== row.name ? 'name-mismatch' : hash(file.sql) !== appliedHash ? 'sql-mismatch' : 'match'
-    results.push({ version: row.version, name: row.name, file: file?.file ?? null, status, appliedHash, localHash: file ? hash(file.sql) : null })
+    const file = local.get(row.version)
+    const appliedHash = hash(row.statements.join('\n\n'))
+    const localHash = file ? hash(file.sql) : null
+    const entry = historical[row.version]
+    const knownHistory = entry?.name === row.name && entry.appliedHash === appliedHash && entry.localHash === localHash
+    let status = 'match'
+    if (!file) status = 'missing-local'
+    else if (file.name !== row.name) status = 'name-mismatch'
+    else if (localHash !== appliedHash) status = knownHistory ? 'historical-data' : 'sql-mismatch'
+    results.push({ version: row.version, name: row.name, file: file?.file ?? null, status, appliedHash, localHash })
   }
   for (const [version, file] of local) if (!versions.has(version)) results.push({ version, name: file.name, file: file.file, status: 'not-applied' })
   return {
     mode: 'read-only', scope: 'migration-history-only', generatedAt: new Date().toISOString(),
     notice: '履歴の比較のみです。履歴外の手動DDLや、空DBからの再構築可能性は別途確認が必要です。',
-    consistent: results.every(row => row.status === 'match'), applied: applied.length, results,
+    consistent: results.every(row => ['match', 'historical-data'].includes(row.status)), applied: applied.length, results,
   }
 }
 

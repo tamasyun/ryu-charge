@@ -33,3 +33,10 @@ npm run check:migrations -- --live --project-ref <project-ref>
 ```
 
 照合結果に差分がある場合は、その SQL が実際のスキーマに反映されているかを個別に確認します。履歴外の SQL 変更は履歴照合だけでは検出できないため、スキーマの確認と組み合わせます。[履歴照合スクリプト](../../scripts/check-migration-history.mjs)
+
+### 2026-12-03 の履歴整理
+
+- 再構築用の `backfill_` 3件、11月24日の4件、`building_reviews` の削除とレビューの一意制約は、対応する本番の定義または後続の定義を確認し、SQL を再実行せず履歴を補記しました。写真 URL・登録フック・レビュー集計ビューの3件は本番に適用し、Git の番号で記録しました。
+- 11月の本番固有の補正3件では、既存データの投稿者を調整しました。最初の2件で追加・削除した一時的なカラム、インデックス、ポリシーは現行スキーマに存在しません。再構築用の同番号ファイルは確認済みの履歴を表し、実データへの更新を実行しません。監査はファイル名と本番・Git 両方の SQL ハッシュが揃う場合だけ `historical-data` と判定します。[本番の履歴ハッシュ](../../supabase/migrations/production-data-history.json)
+- 旧提案は取り下げました。大学メールでの投稿制限はプロフィール導入時のマイグレーション、写真を削除するための Storage 権限は写真削除用のマイグレーションを参照します。[大学メールでの投稿制限](../../supabase/migrations/20261105164718_add_nickname_profiles_and_authorship.sql) · [写真削除時の権限](../../supabase/migrations/20261106191625_photo_storage_owner_select_for_delete_many_20261107.sql)
+- 新規投稿やアカウント削除で使う列権限を明示し、教室と設備の旧匿名投稿ポリシーを除去する追加マイグレーションを用意しました。本番の `rls_auto_enable` は Supabase 管理の定義を維持し、ローカルでは再構築時の補完定義を使います。[権限調整](../../supabase/migrations/20261203143000_align_review_and_photo_grants.sql)

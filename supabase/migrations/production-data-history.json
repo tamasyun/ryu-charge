@@ -1,0 +1,17 @@
+{
+  "20261106203051": {
+    "name": "assign_demo_display_authors_legacy_records_20261107",
+    "appliedHash": "cc27f91d65afe0a5972830234fa99b1d14686b81d831a37da8fcbbf32af4318c",
+    "localHash": "87dcc9cb44d86bc1184f3580f5fe4db7c2156706b325a2b7fdefe4f7819af37d"
+  },
+  "20261106203539": {
+    "name": "replace_demo_display_authors_with_real_user_ids_20261107",
+    "appliedHash": "5caa6785f3f977a2cd061e0160af83d201d170884f613efc7a60a1ce0d561bdf",
+    "localHash": "02d03f8fbc11bfdb3f375671d403b84f290a1dc2722c038a83a4e93608ead28f"
+  },
+  "20261107044452": {
+    "name": "align_room_21_review_author_with_storage_owner_20261107",
+    "appliedHash": "8aad35ddd7242efc63ccfd541b3f471925cee1bf69ddc60cba3cfcef4e5d5e41",
+    "localHash": "55f93c575849925fe6e0dd9a9e7a8d836e243700086e8e61a8ffa28f71280839"
+  }
+}
