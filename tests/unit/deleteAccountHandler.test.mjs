@@ -145,6 +145,13 @@ test('the Edge Function uses separate default publishable and secret keys from t
     publicKey: 'sb_publishable_test',
     serviceKey: 'sb_secret_test',
   })
+  const production = { ...env, SUPABASE_URL: 'https://gpamidyeyyprvahxloyd.supabase.co' }
+  assert.equal(readDeleteAccountConfig(name => production[name]).allowedOrigins[0], 'https://app.example.test')
+  delete production.ACCOUNT_ALLOWED_ORIGINS
+  assert.deepEqual(readDeleteAccountConfig(name => production[name]).allowedOrigins, ['https://ryu-charge.vercel.app'])
+  assert.throws(() => readDeleteAccountConfig(name => ({ ...production, SUPABASE_URL: env.SUPABASE_URL })[name]), {
+    message: 'Account deletion server configuration is incomplete',
+  })
   for (const keys of [undefined, '{broken sensitive value', 'null', '{"default":"sb_publishable_test"}']) {
     env.SUPABASE_SECRET_KEYS = keys
     assert.throws(() => readDeleteAccountConfig(name => env[name]), {

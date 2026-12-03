@@ -15,6 +15,9 @@ function readDefaultKey(readEnv, name, prefix) {
 export function readDeleteAccountConfig(readEnv) {
   const supabaseUrl = readEnv('SUPABASE_URL')
   const allowedOrigins = (readEnv('ACCOUNT_ALLOWED_ORIGINS') ?? '').split(',').map(value => value.trim()).filter(Boolean)
+  if (!allowedOrigins.length && supabaseUrl === 'https://gpamidyeyyprvahxloyd.supabase.co') {
+    allowedOrigins.push('https://ryu-charge.vercel.app')
+  }
   if (!supabaseUrl || !allowedOrigins.length) throw new Error('Account deletion server configuration is incomplete')
 
   return {
