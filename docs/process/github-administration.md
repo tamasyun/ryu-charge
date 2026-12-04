@@ -43,7 +43,8 @@ gh repo view tamasyun/ryu-charge --json mergeCommitAllowed,rebaseMergeAllowed,sq
 - [x] CI とチーム運用ファイルを作業ブランチで公開した。[CI の PR #23](https://github.com/tamasyun/ryu-charge/pull/23) · [資料とテンプレートの PR #26](https://github.com/tamasyun/ryu-charge/pull/26)
 - [ ] `main` へ取り込み、Issue・PR の作成画面にテンプレートが表示されることを確認する。
 - [x] GitHub Actions の初回成功と、`verify` が Ruleset の必須チェックになっていることを確認した。[CI の実行結果](https://github.com/tamasyun/ryu-charge/actions/runs/46839557745)
-- [ ] 履歴監査用の `SUPABASE_ACCESS_TOKEN` と `SUPABASE_PROJECT_REF` を GitHub Actions に設定し、監査の初回実行を確認する。
+- [x] 履歴監査用の `SUPABASE_ACCESS_TOKEN` と `SUPABASE_PROJECT_REF` を GitHub Actions に設定し、監査の初回実行を確認した。[初回実行](https://github.com/tamasyun/ryu-charge/actions/runs/46917981080)
+- [ ] 本番との履歴整理後に監査を再実行し、差分なしを確認する。[レビュー対応 Todo](../internal/review-todo.md)
 - [x] GitHub Projects のボードを作成し、5つの列と Issue #20・#21 を確認した。
 - [x] ボードが Public であり、チームメンバーが閲覧できることを確認した。
 - [ ] 共同編集するメンバーにボードの編集権限を付与する。

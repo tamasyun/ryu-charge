@@ -1,8 +1,8 @@
 # コードレビュー対応 Todo
 
-更新日 2026-12-02。優先順位はレビューの順番に合わせています。[コードレビューの記録と出典](../log/2026-12-01-code-review.md#レビュー資料)
+更新日 2026-12-03。優先順位はレビューの順番に合わせています。[コードレビューの記録と出典](../log/2026-12-01-code-review.md#レビュー資料)
 
-**PR #23〜#27 は `main` に取り込み済みです。** 本番 DB の履歴照合など、反映後の確認は各項目に記録しています。
+**項目1〜14・5aのレビュー修正は `main` に取り込み済みです。** 本番確認で見つかった差分と残りの操作を各項目に記録しています。[本番配信のコミットの CI](https://github.com/tamasyun/ryu-charge/actions/runs/46929088938)
 
 - CI・テスト整理は [PR #23](https://github.com/tamasyun/ryu-charge/pull/23) で確認します。
 - Supabase の再構築・Auth Hook・一意制約は [PR #24](https://github.com/tamasyun/ryu-charge/pull/24) で確認します。
@@ -16,11 +16,11 @@
 - [ ] **1. DB をリポジトリから再構築する**
   - [x] 不足していたテーブル・権限・バケットをマイグレーションで補い、空のローカル DB とサンプルデータを再構築する。
   - [x] 写真 URL の許可オリジンを環境ごとに設定し、両バケットでアップロード・参照・削除を確認する。
-  - [ ] 本番と Git の履歴を個別に照合する。11月24日の Git 側4件は、本番に対応する定義がある一方で履歴表に載っていない。本番の履歴にだけあるデータ補正3件も確認する。
-  - [ ] 正式な履歴との重複を確認し、旧提案 SQL `harden_university_insert_policies.sql` と `photo_storage_recovery_proposal.sql` を整理する。
-  - [ ] PR の取り込みと、必要な本番マイグレーションの適用を確認する。[DB の運用](../process/database-migrations.md)
+  - [x] 本番に反映済みの9件を照合して適用履歴を補記し、今回適用した3件を Git の番号に合わせた。本番固有の補正3件は、照合用のファイルと元 SQL のハッシュを登録した。
+  - [x] 旧提案 SQL 2ファイルを整理した。新しい権限調整を含め、空のローカル DB から再構築し SQL テスト25件を確認した。[DB の運用](../process/database-migrations.md)
+  - [ ] 権限を揃える追加マイグレーションを本番へ適用し、`main` の履歴監査を完走させる。
 
-- [ ] **2. 未使用の `building_reviews` を削除する**
+- [x] **2. 未使用の `building_reviews` を削除する**
   - [x] 本番にテーブルが存在しないことを確認する。
   - [x] ローカル再構築で空のレガシーテーブルを削除する。テーブルがなければそのまま完了し、既存データがあれば保持して適用を止めることを確認する。
   - [x] 削除マイグレーションを `main` に取り込む。[削除マイグレーション](../../supabase/migrations/20261202063154_drop_unused_building_reviews.sql)
@@ -28,13 +28,14 @@
 - [ ] **3. 大学メール限定登録を Supabase Auth で保証する**
   - [x] 本番の Before User Created Hook が有効で、メール確認が必須、匿名ログインが無効であることを確認する。
   - [x] フックの関数・実行権限・ローカルの有効化設定を Git で管理する。ローカルの登録 API で大学メールの許可、学外・類似ドメインの拒否、メール＋パスワード経由の学外登録の拒否を確認する。
-  - [ ] 新しい関数定義を本番に適用し、必要な登録経路を確認する。[登録時のドメイン制限](../process/account-security.md#新規登録のドメイン制限)
+  - [x] 新しい関数定義を本番に適用し、関数で大学ドメインの許可、学外ドメインの403と公開ロールの実行拒否を確認した。[登録時のドメイン制限](../process/account-security.md#新規登録のドメイン制限)
+  - [ ] 検証用の大学メールアドレスで新規登録コードを受信し、ログインまで確認する。
 
-- [ ] **4. 1教室につき1ユーザー1レビューを保証する**
+- [x] **4. 1教室につき1ユーザー1レビューを保証する**
   - [x] 本番で `UNIQUE (room_id, user_id)` が有効で、同じ教室・投稿者の重複が0件であることを確認する。
   - [x] 一意制約をマイグレーションに追加し、同時投稿で1件だけ保存されることを確認する。
   - [x] 重複エラー `23505` を「この教室にはすでにレビューを投稿しています。」に変換して、投稿画面で確認する。
-  - [ ] 変更を `main` に取り込み、投稿画面の変更が本番に配信されたことを確認する。[一意制約](../../supabase/migrations/20261202064620_enforce_one_review_per_room_and_user.sql) · [投稿画面](../../src/components/reviews/ReviewForm.jsx)
+  - [x] `main` に取り込んだ投稿画面の変更が Vercel の本番配信に含まれることを確認した。[一意制約](../../supabase/migrations/20261202064620_enforce_one_review_per_room_and_user.sql) · [投稿画面](../../src/components/reviews/ReviewForm.jsx)
 
 - [ ] **5. GitHub Actions の CI を追加する**
   - [x] PR と `main` への push で、lint・全テスト・ビルドを実行するワークフローを追加する。Ubuntu 24.04 のローカルコンテナで全198件の通過を確認する。
@@ -42,53 +43,60 @@
   - [x] CI 用のドラフト PR を作成する。[PR #23](https://github.com/tamasyun/ryu-charge/pull/23)
   - [x] GitHub 上で CI が成功した。[PR #23 の初回 CI](https://github.com/tamasyun/ryu-charge/actions/runs/46839557745)
   - [x] PR と CI の日本語案内を追加し、GitHub 上の運用チェックと通常の CI が成功した。[PR #27](https://github.com/tamasyun/ryu-charge/pull/27)
-  - [ ] `SUPABASE_ACCESS_TOKEN` と `SUPABASE_PROJECT_REF` を GitHub Actions に設定し、履歴照合の初回実行を確認する。[CI と定期照合](../process/development.md#ci-と配信)
+  - [x] `SUPABASE_ACCESS_TOKEN` と `SUPABASE_PROJECT_REF` は設定済み。初回実行で本番への接続と、履歴差分を検出したことを確認した。[初回実行](https://github.com/tamasyun/ryu-charge/actions/runs/46917981080)
+  - [ ] 項目1の反映後に `main` の監査を実行し、差分なしを確認する。[CI と定期照合](../process/development.md#ci-と配信)
 
-- [ ] **5a. テストを種類別に整理する**
+- [x] **5a. テストを種類別に整理する**
   - [x] 既存のテスト28ファイルを `unit`・`ui`・`db`・`browser` に移し、個別コマンドを追加する。
   - [x] Ubuntu の Node.js 24 環境で `npm test` の全198件とビルドの通過を確認する。[テストの実行手順](../process/development.md#テストとビルド)
-  - [ ] PR の CI で4種類が実行されることを確認する。
+  - [x] `main` への取り込み後、CI で4種類のテストが通過した。[CI](https://github.com/tamasyun/ryu-charge/actions/runs/46929088938)
 
-- [ ] **6. バンドルを分割する**
+- [x] **6. バンドルを分割する**
   - [x] 教室詳細、認証・アカウント設定、フォーム、全画面写真、画像変換、デモの保存処理を操作時に読み込む。
   - [x] React、Leaflet、Supabase を分割する。アプリの文言だけを変更したビルドで、3つのファイル名が維持されることを確認した。
   - [x] 本番向けビルドの初回 JavaScript 合計を gzip で 275.3 kB から 218.7 kB に削減した（約21%）。[配信とバンドルの確認](../process/development.md#バンドルの確認)
   - [x] ローカルで新旧ビルドを切り替え、古いファイルが 404 を返すと自動で再読み込みして新しいログイン画面を開けることを確認した。同じビルドで再度失敗した場合の手動復帰もテストした。[ブラウザーテスト](../../tests/browser/bundleLoading.test.mjs)
   - [x] Node.js 24 の Ubuntu 24.04 環境で lint、全199テスト、ビルドが通過した。
-  - [ ] Vercel への反映後に HTML のキャッシュヘッダーと、古いタブからの復帰を確認する。
+  - [x] Vercel 本番の HTML が `Cache-Control: no-cache` を返した。本番サイトでログイン用の分割ファイルに一時的に404を返すブラウザーテストを行い、自動再読み込み後にログイン画面が開くことを確認した。
 
 - [ ] **7. セキュリティヘッダーを追加する**
   - [x] Vercel に Report-Only の CSP、MIME 型と Referer の設定を追加する。[確認手順](../reference/security-headers.md)
-  - [ ] プレビューで地図・写真・認証の通信先を確認してから、強制モードへの移行を判断する。
+  - [x] 本番の Chromium で地図タイル・教室写真・ログイン画面を確認した。操作中に CSP 違反報告はなかった。
+  - [ ] 実アカウントで Turnstile、メール OTP、パスキーの通信を確認し、強制モードへの移行を判断する。現在は Report-Only で配信中。
 
 - [ ] **8. 評価の集計と画像配信を改善する**
   - [x] DB で教室ごとのレビュー件数・評価合計を集計し、権限と集計結果をテストする。[PR #29](https://github.com/tamasyun/ryu-charge/pull/29)
   - [x] 新規画像のキャッシュ期間を1年に延ばし、アップロード・削除をテストする。[PR #30](https://github.com/tamasyun/ryu-charge/pull/30)
-  - [ ] 本番 DB に集計ビューを適用し、表示件数と平均評価、新規画像の配信ヘッダーを確認する。
+  - [x] 本番 DB に集計ビューを適用した。レビュー8件・評価合計35で、教室別の件数と評価合計も元データと一致した。
+  - [ ] 検証用アカウントで教室写真とレビュー写真を新規投稿し、画像の配信ヘッダーを確認する。
 
 - [ ] **9. 認証とデータ取得の状態を整理する**
   - [x] 認証イベントを1か所で購読し、ユーザー、プロフィール、投稿可否を共有する。
   - [x] TanStack Query で建物・レビュー・写真・利用条件の取得と再取得を管理する。[認証と取得データの状態](../system/architecture.md#認証と取得データの状態)
-  - [ ] プレビューで実際の大学メールによる認証と投稿を確認する。
+  - [ ] 検証用の大学メールで本番の認証と投稿を確認する。
 
 - [x] **10. 本番とデモのデータアクセスを整理する**
   - [x] ダミーアカウントのパスキーとメールアドレスの記憶を廃止し、ログアウトでタブの試用データを消去する。[デモの仕様](../specs/demo-account.md)
   - [x] 操作の開始時に保存先を選び、デモの読み取り・保存範囲を検証する。[データアクセスの契約](../contracts/data-access.md#通常利用とデモの保存先)
   - [x] デモログイン後に選択中の教室の投稿フォームに戻り、レビュー保存後に同じ画面で結果を表示する。
+  - [x] 本番のブラウザーでデモ投稿・ログアウトを確認した。Supabase への書き込みリクエストは発生せず、ログアウト後に試用レビューが消えた。
 
 - [ ] **11. `App.jsx` を分割し、建物と教室を URL で開けるようにする**
   - [x] URL から建物・教室の選択を復元する。地図・詳細パネルとヘッダーを別コンポーネントにする。
   - [x] 再読み込み、ブラウザーの戻る・進む、認証後の投稿画面への復帰をテストする。[建物と教室のリンク](../specs/campus-and-rooms.md#建物と教室をリンクで開く)
+  - [x] 本番で教室への直リンク、ブラウザーの戻る・進む、デモ認証後の投稿画面への復帰を確認した。
+  - [ ] 項目9の実アカウントによる認証時にも、元の投稿画面に戻ることを確認する。
 
-- [ ] **12. TypeScript と Supabase の型生成を段階的に導入する**
+- [x] **12. TypeScript と Supabase の型生成を段階的に導入する**
   - [x] ローカル DB から公開スキーマの型を生成し、両方の Supabase クライアントで使う。
   - [x] 投稿者名のサービスを TypeScript に移行し、CI に型チェックを追加する。[型の再生成手順](../reference/postgresql-and-migrations.md#supabase-の型を生成する)
 
 - [ ] **13. Edge Function の API キーを移行する**
   - [x] `delete-account` を publishable／secret キーに移行し、ローカル Supabase で再認証・削除と未認証時の拒否を確認する。
-  - [ ] 配備後に検証用アカウントで削除フローを確認する。[配備手順](../process/account-security.md#3-delete-account-edge-function)
+  - [x] 本番の `delete-account` v6 に配備した。本番からの OPTIONS が204、許可外のオリジンが403、未ログインの POST が401であることを確認した。[本番のオリジン設定](https://github.com/tamasyun/ryu-charge/pull/37)
+  - [ ] 検証用アカウントで OTP 送信からアカウント削除とログアウトまで確認する。[配備手順](../process/account-security.md#3-delete-account-edge-function)
 
-- [ ] **14. エラー時の表示とダイアログを整える**
+- [x] **14. エラー時の表示とダイアログを整える**
   - [x] Error Boundary を追加し、画面の描画エラーから復帰できることを確認する。
   - [x] 必須環境変数の不足を読みやすく表示する。
   - [x] デモの案内と投稿の削除確認を Base UI ダイアログに置き換える。[起動時のエラーと削除確認](../reference/frontend-build.md#起動時のエラーと削除確認)
