@@ -66,7 +66,7 @@ Supabase Auth の Before User Created Hook に `public.enforce_ryukyu_email_sign
 | `SUPABASE_URL` | 同じプロジェクトのAPI URL |
 | `SUPABASE_PUBLISHABLE_KEYS` | JSON の `default` にある公開キーを OTP 検証用の分離クライアントに使う |
 | `SUPABASE_SECRET_KEYS` | JSON の `default` にあるサーバー専用キーを Storage・Auth ユーザー削除と特権 RPC に使う |
-| `ACCOUNT_ALLOWED_ORIGINS` | `https://ryu-charge.vercel.app` など。複数はカンマ区切り。ワイルドカードなし |
+| `ACCOUNT_ALLOWED_ORIGINS` | 許可するオリジン。複数はカンマ区切り。本番 Supabase で未設定の場合は `https://ryu-charge.vercel.app` のみを許可する。他の環境では設定が必須 |
 
 対象プロジェクトに既定の publishable キーと secret キーを用意し、Edge Function 実行環境が提供する `SUPABASE_*` を使います。キーの JSON や値はログに出力せず、secret キーは実行環境内で管理します。配備後は検証専用アカウントで、未ログイン時の拒否、本人のメール OTP の確認と削除、削除後のログアウトを確認します。[Edge Function のキー](../reference/supabase-auth.md#edge-function-の認証とキー)
 
