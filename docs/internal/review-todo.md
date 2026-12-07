@@ -117,7 +117,7 @@
 - [ ] 更新・削除時の大学メール／プロフィール条件と、投稿のレート制限を検討する。
 - [ ] `delete-account` のゲートウェイ側 JWT 検証と本文サイズ制限を検討する。
 - [ ] Storage に保存される写真のメタデータについて、サーバー側で保証する範囲を決める。
-- [ ] 認証の保存キーを SDK に明示し、投稿済み確認には既存のユーザー ID を活用する。
+- [x] 認証の保存キーを SDK に明示し、投稿済み確認には既存のユーザー ID を活用する。
 - [ ] OpenStreetMap タイルの設定化と代替提供元、地図マーカーの再描画を検討する。
 - [ ] 開発依存の監査、対応 Node バージョンの明示、長い行やインラインスタイルの整理を検討する。
 - [x] Turnstile と Playwright の導入手順を記載する。[Turnstile](../process/account-security.md#turnstile) · [Playwright](../process/development.md#テストとビルド)
