@@ -42,6 +42,7 @@ export const supabase = createProjectClient(
       persistSession: true,
       autoRefreshToken: true,
       detectSessionInUrl: true,
+      storageKey,
       storage: authStorage.storage,
     },
   }
