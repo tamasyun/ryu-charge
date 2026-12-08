@@ -1,0 +1,40 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useAuth } from '../auth/AuthContext'
+import { campusKey } from '../lib/campusQueries'
+import { fetchBuildings } from '../services/buildings'
+
+const EMPTY_BUILDINGS = []
+
+export function useCampusBuildings({ buildingId, roomId }) {
+  const { authState } = useAuth()
+  const queryClient = useQueryClient()
+  const queryKey = campusKey(authState.scope.userId, 'buildings')
+  const query = useQuery({ queryKey, queryFn: fetchBuildings, enabled: authState.ready })
+  const buildings = query.data ?? EMPTY_BUILDINGS
+  const building = buildings.find(record => record.id === buildingId) ?? null
+  const room = building?.rooms.find(record => record.id === roomId) ?? null
+
+  function updateAuthorNickname({ id, nickname }) {
+    function updateAuthor(record) {
+      return record.user_id === id ? { ...record, author_nickname: nickname } : record
+    }
+
+    queryClient.setQueryData(queryKey, items => items?.map(building => ({
+      ...building,
+      rooms: building.rooms.map(room => ({
+        ...updateAuthor(room),
+        outlets: room.outlets.map(updateAuthor),
+      })),
+    })))
+  }
+
+  let selectionError = ''
+  if (query.isSuccess && buildingId && !building) selectionError = '指定された建物が見つかりません。'
+  if (query.isSuccess && building && roomId && !room) selectionError = '指定された教室が見つかりません。'
+
+  return {
+    buildings, building, room, selectionError, updateAuthorNickname,
+    error: query.isError ? query.error?.message || '建物を取得できませんでした。' : '',
+    refresh: () => queryClient.invalidateQueries({ queryKey }, { throwOnError: true }),
+  }
+}

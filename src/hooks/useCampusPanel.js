@@ -1,0 +1,36 @@
+import { useState } from 'react'
+import { useMediaQuery } from './useMediaQuery'
+
+const SNAP_POINTS = {
+  list: {
+    portrait: ['56px', 0.3, 0.85],
+    landscape: ['56px', 0.4, 0.8],
+  },
+  details: {
+    portrait: ['56px', 0.4, 0.85],
+    landscape: ['56px', 0.5, 0.8],
+  },
+}
+
+export function useCampusPanel(hasDetails) {
+  const isMobile = useMediaQuery('(max-width: 760px)')
+  const isLandscape = useMediaQuery('(orientation: landscape)')
+  const [snapIndex, setSnapIndex] = useState(1)
+  const [overviewRequest, setOverviewRequest] = useState(0)
+  const [isDesktopOpen, setIsDesktopOpen] = useState(true)
+  const snapPoints = SNAP_POINTS[hasDetails ? 'details' : 'list'][isLandscape ? 'landscape' : 'portrait']
+  const snap = snapPoints[snapIndex]
+
+  return {
+    restoreHeight: () => setSnapIndex(1),
+    expand: () => setSnapIndex(2),
+    openDesktop: () => setIsDesktopOpen(true),
+    requestOverview: () => setOverviewRequest(request => request + 1),
+    layoutProps: {
+      isMobile, overviewRequest, isDesktopOpen, snapIndex, snapPoints,
+      sheetHeight: typeof snap === 'number' ? `${snap * 100}dvh` : snap,
+      onSnapIndexChange: setSnapIndex,
+      onCloseDesktop: () => setIsDesktopOpen(false),
+    },
+  }
+}

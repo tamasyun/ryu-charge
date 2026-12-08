@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from 'react'
+import { useSyncExternalStore } from 'react'
 
 const selectionChanged = 'campus-selection-change'
 
@@ -29,13 +29,8 @@ export function selectCampusLocation(buildingId, roomId = null, { replace = fals
   window.dispatchEvent(new Event(selectionChanged))
 }
 
-export function useCampusSelection(onHistoryNavigation) {
+export function useCampusSelection() {
   const search = useSyncExternalStore(subscribe, getSearch)
-  useEffect(() => {
-    window.addEventListener('popstate', onHistoryNavigation)
-    return () => window.removeEventListener('popstate', onHistoryNavigation)
-  }, [onHistoryNavigation])
-
   const params = new URLSearchParams(search)
   return {
     buildingId: params.get('building'),
