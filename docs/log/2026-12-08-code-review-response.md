@@ -68,7 +68,20 @@ Vercel で CSP、`X-Content-Type-Options`、`Referrer-Policy` を返すように
 同じ画面を使い、取得・保存を始める時点で通常利用かデモかを決めます。通常利用の投稿は Supabase に保存し、デモは匿名で公開情報を読み、試用時の変更をそのタブに保存します。ダミーアカウントは引き続き通常のログイン画面から利用でき、デモ用のパスキーとメールアドレスの記憶は廃止しました。ログアウトするとそのタブの試用データを消去します。本番配信でもデモ投稿時の Supabase への書き込みが0件だったことを確認しました。[PR #36](https://github.com/tamasyun/ryu-charge/pull/36) · [デモの仕様](../specs/demo-account.md) · [保存先の選択](../contracts/data-access.md#通常利用とデモの保存先)
 
 ### 11. 教室への直リンクを作り、App.jsx の責務を減らした
+```mermaid
+flowchart TB
+    App["App.jsx<br/>各ファイルをつないで画面を組み立てる"]
 
+    App --> Auth["認証・アカウント<br/><br/>AuthProvider.jsx<br/>useAccountDialogs.js<br/>usePostingIntent.js"]
+
+    App --> Campus["建物・教室・パネル<br/><br/>useCampusSelection.js<br/>useCampusBuildings.js<br/>useCampusPanel.js"]
+
+    App --> Posts["投稿・レビュー・写真<br/><br/>useBuildingPosts.js<br/>useCampusReviews.js<br/>useRoomPhotos.js"]
+
+    App --> Demo["デモの自動更新<br/><br/>useDemoCampusRefresh.js"]
+
+    App --> View["画面の表示<br/><br/>AppHeader.jsx<br/>AccountDialogs.jsx<br/>CampusLayout.jsx<br/>CampusDetails.jsx"]
+```
 建物と教室の選択を `?building=…&room=…` に反映し、共有リンクや再読み込み、ブラウザーの戻る・進むで選択を復元します。未ログインで「ログインして投稿」を押した場合は、認証前に選んだ投稿フォームに戻ります。
 
 最新の PR #45 では、建物の取得、パネル、投稿、レビュー、写真、認証ダイアログを機能ごとのフック・画面部品へ移しました。`App.jsx` は画面の組み合わせと操作のつなぎを担当し、レビュー時の617行から217行になりました。[PR #33](https://github.com/tamasyun/ryu-charge/pull/33) · [PR #45](https://github.com/tamasyun/ryu-charge/pull/45) · [各機能の担当](../system/architecture.md#認証と取得データの状態)
