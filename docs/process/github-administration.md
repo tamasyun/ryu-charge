@@ -4,7 +4,7 @@
 
 ## main の保護
 
-管理者の **Settings → Rules → Rulesets** にある `Protect main` は、`refs/heads/main` を対象とします。PR 経由、他のメンバー1名の承認、レビュー会話の解決を必須にし、直接 push、force push、削除を防ぎます。マージは Squash のみ有効で、統合後の作業ブランチは自動で削除されます。[Ruleset の仕様](../reference/github-collaboration.md#マージ方式と-ruleset)
+管理者の **Settings → Rules → Rulesets** にある `Protect main` は、`refs/heads/main` を対象とします。PR 経由とレビュー会話の解決を必須にし、直接 push、force push、削除を防ぎます。12月8日時点で通常の PR の必須承認数は0です。マージは Squash を使い、統合後の作業ブランチは自動で削除されます。[Ruleset の仕様](../reference/github-collaboration.md#マージ方式と-ruleset)
 
 管理者は GitHub CLI でも、対象ブランチに現在適用される条件を確認できます。
 
@@ -17,7 +17,7 @@ gh repo view tamasyun/ryu-charge --json mergeCommitAllowed,rebaseMergeAllowed,sq
 
 `Protect main` では GitHub Actions の `verify` を必須にし、マージ前に作業ブランチを最新の `main` に更新する設定を有効にしています。「PR の命名・記載」は [PR #27](https://github.com/tamasyun/ryu-charge/pull/27) で成功を確認し、必須チェックには登録していません。[Protect main の現在の設定](https://github.com/tamasyun/ryu-charge/rules/28548875)
 
-`main` には CI ワークフローがまだありません。[PR #23](https://github.com/tamasyun/ryu-charge/pull/23) の `verify` は成功済みです。先に #23 をレビュー・マージし、その後で `verify` が未実行の [PR #24](https://github.com/tamasyun/ryu-charge/pull/24) などに最新の `main` を取り込むと、後続の PR でも必須チェックを実行できます。
+`main` には CI ワークフローが取り込み済みです。現在は PR と `main` への push で `verify` が実行されます。PR のブランチが古い場合は最新の `main` を取り込み、更新後のチェックを確認します。[導入PR #23](https://github.com/tamasyun/ryu-charge/pull/23) · [CIワークフロー](../../.github/workflows/ci.yml)
 
 設定を追加・見直すときは、次の順で確認します。
 

@@ -10,7 +10,7 @@ Vite 8 では `build.rolldownOptions.output.codeSplitting.groups` に、分割�
 
 ## 初回バンドルの計測
 
-`npm run build -- --manifest` で `dist/.vite/manifest.json` が出力されます。manifest の `file` は出力ファイルのパス、`imports` は静的依存のキー、`dynamicImports` は動的依存のキーです。初回の JavaScript 合計は `index.html` から `imports` だけをたどり、同じファイルを一度ずつ数えます。gzip サイズを比較するときはファイル単位で圧縮し、合計を取ります。[Vite の manifest 形式](https://vite.dev/guide/backend-integration) · [レビュー対応での実測値](../internal/review-todo.md)
+`npm run build -- --manifest` で `dist/.vite/manifest.json` が出力されます。manifest の `file` は出力ファイルのパス、`imports` は静的依存のキー、`dynamicImports` は動的依存のキーです。初回画面を表示する JavaScript の合計は、`index.html` と起動設定の検証直後に読み込む `src/App.jsx` からそれぞれ `imports` をたどり、同じファイルを一度ずつ数えます。gzip サイズはファイル単位で圧縮して合計します。[Vite の manifest 形式](https://vite.dev/guide/backend-integration) · [レビュー前後の実測値](../log/2026-12-08-code-review-response.md#6-最初に読み込む-javascript-を減らした)
 
 ```sh
 npm run build -- --manifest
@@ -31,6 +31,7 @@ function collect(id) {
 }
 
 collect('index.html')
+if (manifest['src/App.jsx']) collect('src/App.jsx')
 const sizes = [...files].map(file => gzipSync(readFileSync(`dist/${file}`)).length)
 console.log(`初回 JavaScript ${sizes.length} ファイル、gzip ${(sizes.reduce((total, size) => total + size, 0) / 1000).toFixed(1)} kB`)
 JS
