@@ -4,6 +4,8 @@
 
 **項目1〜14・5aのレビュー修正は `main` に取り込み済みです。** 本番確認で見つかった差分と残りの操作を各項目に記録しています。[本番配信のコミットの CI](https://github.com/tamasyun/ryu-charge/actions/runs/46929088938)
 
+修正前の指摘と現在の実装、確認結果をまとめた資料も参照できます。[レビュー対応まとめ](../log/2026-12-08-code-review-response.md)
+
 - CI・テスト整理は [PR #23](https://github.com/tamasyun/ryu-charge/pull/23) で確認します。
 - Supabase の再構築・Auth Hook・一意制約は [PR #24](https://github.com/tamasyun/ryu-charge/pull/24) で確認します。
 - 投稿画面・バンドル分割は [PR #25](https://github.com/tamasyun/ryu-charge/pull/25) で確認します。テスト配置は #23 を前提にします。
@@ -64,7 +66,8 @@
   - [x] 本番の Chromium で地図タイル・教室写真・ログイン画面を確認した。操作中に CSP 違反報告はなかった。
   - [x] 本番のメール認証が成功し、認証時のブラウザーログにアプリの CSP 違反報告がないことを確認した。
   - [x] 本番と同じ CSP をローカルの Chromium セッション内で強制し、地図、教室写真、ログイン画面、Turnstile の読み込みに違反報告がないことを確認した。
-  - [x] 本番でパスキーログインが成功し、利用者から CSP 警告なしとの報告を受けた。検証したポリシーを強制モードで配信する変更を進める。
+  - [x] 本番でパスキーログインが成功し、利用者から CSP 警告なしとの報告を受けた。
+  - [x] 検証したポリシーを強制モードへ切り替え、12月8日に本番の `/` と `/index.html` で `Content-Security-Policy` を確認した。[PR #44](https://github.com/tamasyun/ryu-charge/pull/44)
 
 - [x] **8. 評価の集計と画像配信を改善する**
   - [x] DB で教室ごとのレビュー件数・評価合計を集計し、権限と集計結果をテストする。[PR #29](https://github.com/tamasyun/ryu-charge/pull/29)
