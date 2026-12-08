@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 const fixture = vi.hoisted(() => ({
-  user: { id: 'user-1', email: 'student@ie.u-ryukyu.ac.jp' },
+  user: null,
   photos: {},
   reviewAuthor: '旧名',
   buildings: [{ id: 'building', name: '建物', rooms: [{ id: 'room', name: '教室', user_id: 'user-1', author_nickname: '旧名',
@@ -22,7 +22,7 @@ vi.mock('../../src/hooks/useAccount', () => ({ useAccount: function useAccount()
   return { profile, updateProfile, status: 'ready', reloadProfile() {} }
 } }))
 vi.mock('../../src/components/map/CampusMap', () => ({ default: ({ onSelectBuilding, buildings }) => buildings.length > 0 && <button onClick={() => onSelectBuilding(buildings[0])}>建物を開く</button> }))
-vi.mock('../../src/components/buildings/BuildingDetailsPanel', () => ({ default: ({ children }) => <div>{children}</div> }))
+vi.mock('../../src/components/buildings/BuildingDetailsPanel', () => ({ default: ({ children, footer }) => <div>{children}{footer}</div> }))
 vi.mock('../../src/components/buildings/BuildingRooms', () => ({ default: ({ building, roomPhotos = {}, onSelectRoom, reviews }) => <div>
   <span>{building.rooms[0].author_nickname}</span><span>{building.rooms[0].outlets[0].author_nickname}</span>
   {(roomPhotos.room ?? []).map(photo => <img key={photo.id} src={photo.image_url} alt="教室の写真" />)}
@@ -45,6 +45,7 @@ vi.mock('../../src/components/auth/AccountSettingsDialog', () => ({ default: ({ 
 </div> }))
 
 beforeEach(() => {
+  fixture.user = { id: 'user-1', email: 'student@ie.u-ryukyu.ac.jp' }
   fixture.photos = { room: [{ id: 'photo', image_url: '/own.webp' }] }
   fixture.reviewAuthor = '旧名'
 })
@@ -95,4 +96,29 @@ it('restores the review destination after an authentication redirect', async () 
   } finally {
     window.history.replaceState(null, '', '/')
   }
+})
+
+it('opens the building post after authentication and closes it when the account is deleted', async () => {
+  const { default: App } = await import('../../src/App.jsx')
+  window.history.replaceState(null, '', '/?rc_intent=add&rc_building=building')
+  render(<App />)
+
+  expect(await screen.findByRole('heading', { name: 'データを追加' })).toBeTruthy()
+  expect(new URLSearchParams(window.location.search).get('building')).toBe('building')
+  fireEvent.click(screen.getByRole('button', { name: '旧名のアカウント設定' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'テスト用にアカウントを削除' }))
+
+  expect(await screen.findByRole('button', { name: 'ログイン', exact: true })).toBeTruthy()
+  expect(screen.queryByRole('heading', { name: 'データを追加' })).toBeNull()
+})
+
+it('does not open a redirected building post for an account without a university email', async () => {
+  fixture.user = { id: 'other-user', email: 'student@example.com' }
+  const { default: App } = await import('../../src/App.jsx')
+  window.history.replaceState(null, '', '/?building=building&rc_intent=add&rc_building=building')
+  render(<App />)
+
+  fireEvent.click(await screen.findByRole('button', { name: '追加できません' }))
+  expect((await screen.findByRole('alert')).textContent).toContain('大学メール以外のアカウントでは投稿できません。')
+  expect(screen.queryByRole('heading', { name: 'データを追加' })).toBeNull()
 })
