@@ -76,7 +76,7 @@ Supabase Auth の Before User Created Hook に `public.enforce_ryukyu_email_sign
 
 削除の流れ：
 
-1. アプリが本人メールへOTP送信。Turnstileが設定済みなら新しいトークンが必須。再送信は60秒待つ。
+1. アプリが本人メールへOTP送信。Turnstileが設定済みなら新しいトークンが必須。ログイン用と削除用のコードは Supabase Auth の送信間隔を共有する。ログイン用コード送信直後は、削除画面のカウントダウンが終わってから送信する。削除用コードの再送信も60秒待つ。[メール OTP と Turnstile](../reference/supabase-auth.md#メール-otp-と-turnstile)
 2. Edge Functionが、そのJWTの本人メールに対して8桁OTPを検証。検証専用の一時セッションはサーバー内で失効させ、ブラウザーのログイン保持設定を変更しない。
 3. ランダムな確認証を発行し、DBにはSHA-256ハッシュだけ保存。本人のIDに結び付け、5分で失効する。ブラウザーではメモリ内だけに持つ。
 4. チェックボックスと「削除する」の入力後、最終削除要求を送る。サーバーも確認文と確認証を必ず検証する。
