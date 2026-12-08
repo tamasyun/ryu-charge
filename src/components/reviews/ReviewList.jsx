@@ -59,7 +59,7 @@ export default function ReviewList({ reviews = [], loading, failed, currentUserI
               {'★'.repeat(review.rating)}{'☆'.repeat(5 - review.rating)}
             </span>
             <span className="contributor-name">{authorLabel(review.author_nickname)}</span>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <div className="review-item-actions">
               <time dateTime={review.created_at}>
                 {new Date(review.created_at).toLocaleDateString('ja-JP')}
               </time>
@@ -77,7 +77,7 @@ export default function ReviewList({ reviews = [], loading, failed, currentUserI
 
           {/* 写真があれば表示 */}
           {review.image_url && (
-            <div style={{ marginTop: '8px' }}>
+            <div className="review-photo">
               <PhotoViewer
                 photos={[{ src: review.image_url, alt: 'レビュー写真' }]}
                 className="review-photo-trigger"

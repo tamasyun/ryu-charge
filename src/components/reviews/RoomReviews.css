@@ -79,3 +79,13 @@
   border-radius: 4px;
   object-fit: cover;
 }
+
+.review-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.review-photo {
+  margin-top: 8px;
+}
