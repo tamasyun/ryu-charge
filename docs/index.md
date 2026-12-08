@@ -13,7 +13,7 @@
 | `decisions/` 設計判断 | [React＋Vite の SPA](decisions/0001-react-vite-spa.md) · [アカウント削除の JWT 検証](decisions/0002-delete-account-jwt.md) |
 | `process/` 開発と運用 | [開発・テスト・デプロイ](process/development.md) · [マイグレーション](process/database-migrations.md) · [認証・アカウント設定](process/account-security.md) · [GitHub の管理](process/github-administration.md) · [ドキュメントの更新方法](process/documentation.md) |
 | `internal/` 進捗管理 | [コードレビュー対応 Todo](internal/review-todo.md) |
-| `log/` 記録 | [2026-12-01 コードレビュー](log/2026-12-01-code-review.md) · [2026-12-08 レビュー対応まとめ](log/2026-12-08-code-review-response.md) |
+| `log/` 記録 | [2026-12-01 コードレビュー](log/2026-12-01-code-review.md) · [2026-12-08 レビュー対応まとめ](log/2026-12-08-code-review-response.md) · [2026-12-08 プロジェクトレビュー](log/2026-12-08-project-review.md) |
 
 機能や設定を変更するときは、実装と同じ PR で関連する資料も更新します。[ドキュメントの運用](process/documentation.md)
 
