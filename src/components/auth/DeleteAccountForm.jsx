@@ -50,9 +50,22 @@ export default function DeleteAccountForm({ user, busy, setBusy, onDeleted, onPe
       setCode('')
       setWait(60)
     } catch (error) {
-      setError(error?.code === 'captcha_failed'
-        ? 'セキュリティ確認に失敗しました。繰り返し失敗する場合は管理者にお問い合わせください。'
-        : '認証コードを送信できませんでした。時間をおいて再度お試しください。')
+      if (error?.code === 'over_email_send_rate_limit') {
+        const retrySeconds = /^For security purposes, you can only request this after (\d{1,5}) seconds?\.$/.exec(error.message)?.[1]
+        if (retrySeconds) {
+          // Supabase truncates the remaining time to whole seconds.
+          setWait(Number(retrySeconds) + 1)
+          setError('ログイン用と削除用のコードは送信間隔を共有します。表示された時間が過ぎてから送信してください。')
+        } else {
+          setError('認証メールの送信回数が上限に達しました。時間をおいて再度お試しください。')
+        }
+      } else if (error?.status === 429) {
+        setError('短時間に多くのリクエストがありました。しばらく待ってからお試しください。')
+      } else if (error?.code === 'captcha_failed') {
+        setError('セキュリティ確認に失敗しました。繰り返し失敗する場合は管理者にお問い合わせください。')
+      } else {
+        setError('認証コードを送信できませんでした。時間をおいて再度お試しください。')
+      }
     } finally {
       captchaRef.current?.reset()
       setBusy(false)
@@ -113,7 +126,7 @@ export default function DeleteAccountForm({ user, busy, setBusy, onDeleted, onPe
           onTokenChange={setCaptchaToken} />}
         <button className="auth-button" type="button" onClick={sendCode}
           disabled={busy || wait > 0 || Boolean(siteKey && !captchaToken)}>
-          {wait > 0 ? `再送信まで ${wait}秒` : codeSent ? '削除用コードを再送信' : '削除用コードを送信'}
+          {wait > 0 ? `${codeSent ? '再送信' : '送信'}まで ${wait}秒` : codeSent ? '削除用コードを再送信' : '削除用コードを送信'}
         </button>
         {codeSent && <form className="account-form" onSubmit={verify}>
           <label htmlFor={`${id}-code`}>削除用の認証コード</label>

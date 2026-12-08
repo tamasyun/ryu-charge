@@ -145,6 +145,48 @@ it('requires CAPTCHA, a fresh eight-digit OTP and two explicit final confirmatio
   expect(props.onDeleted).toHaveBeenCalledTimes(1)
 })
 
+it('honors the remaining email cooldown after signing in before sending a deletion code', async () => {
+  const props = await open('アカウント削除')
+  mock.send.mockResolvedValueOnce({
+    error: { code: 'over_email_send_rate_limit', status: 429, message: 'For security purposes, you can only request this after 1 seconds.' },
+  })
+  vi.useFakeTimers()
+  try {
+    act(() => mock.captcha.onSuccess('first-captcha'))
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: '削除用コードを送信' })))
+    expect(screen.getByRole('alert').textContent).toContain('送信間隔を共有します')
+    expect(screen.getByRole('button', { name: '送信まで 2秒' }).disabled).toBe(true)
+    expect(screen.queryByLabelText('削除用の認証コード')).toBeNull()
+    expect(props.onDeleted).not.toHaveBeenCalled()
+
+    act(() => vi.advanceTimersByTime(1000))
+    expect(screen.getByRole('button', { name: '送信まで 1秒' }).disabled).toBe(true)
+    act(() => vi.advanceTimersByTime(1000))
+    const send = screen.getByRole('button', { name: '削除用コードを送信' })
+    expect(send.disabled).toBe(true)
+    expect(mock.send).toHaveBeenCalledTimes(1)
+
+    act(() => mock.captcha.onSuccess('fresh-captcha'))
+    await act(async () => fireEvent.click(send))
+    expect(mock.send).toHaveBeenLastCalledWith({ email: user.email, options: { shouldCreateUser: false, captchaToken: 'fresh-captcha' } })
+    expect(screen.getByLabelText('削除用の認証コード')).toBeTruthy()
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+it('explains the email quota without showing an unknown countdown', async () => {
+  await open('アカウント削除')
+  mock.send.mockResolvedValueOnce({
+    error: { code: 'over_email_send_rate_limit', status: 429, message: 'email rate limit exceeded' },
+  })
+  act(() => mock.captcha.onSuccess('first-captcha'))
+  await act(async () => fireEvent.click(screen.getByRole('button', { name: '削除用コードを送信' })))
+  expect(screen.getByRole('alert').textContent).toContain('送信回数が上限に達しました')
+  expect(screen.queryByRole('button', { name: /送信まで/ })).toBeNull()
+  expect(screen.queryByLabelText('削除用の認証コード')).toBeNull()
+})
+
 it('Storage deletion failure retains the session and permits a retry; settings are frozen', async () => {
   const props = await open()
   await verifyDeletion()
