@@ -22,7 +22,7 @@
           "value": "no-cache"
         },
         {
-          "key": "Content-Security-Policy-Report-Only",
+          "key": "Content-Security-Policy",
           "value": "default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'wasm-unsafe-eval' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://gpamidyeyyprvahxloyd.supabase.co https://tile.openstreetmap.org; connect-src 'self' https://gpamidyeyyprvahxloyd.supabase.co https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; worker-src 'self' blob:;"
         }
       ]
@@ -35,7 +35,7 @@
           "value": "no-cache"
         },
         {
-          "key": "Content-Security-Policy-Report-Only",
+          "key": "Content-Security-Policy",
           "value": "default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'wasm-unsafe-eval' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://gpamidyeyyprvahxloyd.supabase.co https://tile.openstreetmap.org; connect-src 'self' https://gpamidyeyyprvahxloyd.supabase.co https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; worker-src 'self' blob:;"
         }
       ]
