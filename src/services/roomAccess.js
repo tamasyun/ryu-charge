@@ -35,7 +35,7 @@ export async function fetchRoomAccess(roomId) {
   const access = await getDataAccess()
   const { client, demo, check } = access
   const { data, error } = await client.from('room_access_posts')
-    .select('id, room_id, user_id, weekdays, starts_at, ends_at, room_access_audiences(unit_id)')
+    .select('id, room_id, user_id, created_at, weekdays, starts_at, ends_at, room_access_audiences(unit_id)')
     .eq('room_id', roomId).order('created_at', { ascending: false })
   // マイグレーション前も既存の教室画面を表示できるようにする。
   if (error && error.code !== 'PGRST205') throw error
@@ -45,17 +45,18 @@ export async function fetchRoomAccess(roomId) {
     ...post, academic_unit_ids: room_access_audiences.map(({ unit_id }) => unit_id),
   }))
   const localPosts = demo
-    ? demo.rows('room_access_posts').filter(post => post.room_id === roomId).slice(0, 1)
+    ? demo.rows('room_access_posts').filter(post => post.room_id === roomId)
     : []
-  const posts = publicPosts.length ? publicPosts : localPosts
+  const posts = [...localPosts, ...publicPosts]
   if (!posts.length) return { posts, names: new Map() }
 
   const [units, authors] = await Promise.all([
-    fetchAcademicUnits(client),
+    demo ? [] : fetchAcademicUnits(client),
     fetchAuthors(posts.map(post => post.user_id), access),
   ])
   check?.()
   return {
+    weekly: Boolean(demo),
     names: academicUnitNames(units),
     posts: posts.map(post => ({ ...post, ...authors.get(post.user_id) })),
   }
@@ -65,15 +66,11 @@ export async function saveRoomAccess(record, id = null) {
   const access = await getDataAccess()
   const { client, demo, check } = access
   if (demo) {
-    if (id) {
-      check()
-      return demo.changeBuildingRecord('room_access_posts', id, record)
-    }
-    const registered = await fetchRegisteredRoomIds([record.room_id], access)
     check()
-    if (registered.has(record.room_id)) throw new Error(ROOM_ACCESS_ALREADY_REGISTERED)
+    if (id) return demo.changeBuildingRecord('room_access_posts', id, record)
     return demo.add('room_access_posts', [record])
   }
+  if (record.periods) throw new Error('曜日別の利用時間はデモでのみ保存できます。')
   const { error } = await client.rpc('save_room_access', {
     p_room_id: record.room_id,
     p_weekdays: record.weekdays,

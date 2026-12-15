@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { demoSession } from '../../demo/session.js'
 import { readRoomAccessFields } from '../../utils/roomAccess.js'
+import { periodsOf } from '../../utils/weeklyHours.js'
+import { WeeklyHoursFields } from './WeeklyHours'
 import RoomAccessFields from './RoomAccessFields'
 
-function readFields(form, mode, rooms) {
+function readFields(form, mode, rooms, periods) {
   const text = name => String(form.get(name) ?? '').trim()
   const number = name => text(name) === '' ? null : Number(text(name))
   const validNumber = (value, min, max) =>
@@ -18,6 +20,7 @@ function readFields(form, mode, rooms) {
 
   const roomId = text('room_id')
   if (!rooms.some(room => room.id === roomId)) return null
+  if (periods) return periods.length ? { room_id: roomId, periods } : null
   if (mode === 'room-access') return readRoomAccessFields(form, roomId)
 
   const location = text('location_detail')
@@ -37,7 +40,9 @@ export default function BuildingDataForm({
   const recordId = record?.id
   const label = { room: '教室', 'room-access': '教室の情報', outlet: 'コンセント' }[formMode]
   const isRoomAccess = formMode === 'room-access'
-  const addingRoomAccess = isRoomAccess && !record
+  const weekly = isRoomAccess && demoSession.isActive()
+  const [periods, setPeriods] = useState(() => weekly && record ? periodsOf(record) : [])
+  const addingRoomAccess = isRoomAccess && !record && !weekly
   const roomIdsKey = JSON.stringify(building.rooms.map(room => room.id))
   const roomAvailability = availability?.roomIdsKey === roomIdsKey ? availability : null
   const checking = addingRoomAccess && roomAvailability?.attempt !== availabilityAttempt
@@ -69,7 +74,7 @@ export default function BuildingDataForm({
   async function handleSubmit(event) {
     event.preventDefault()
     if (saving || checking || !showFields) return
-    const fields = readFields(new FormData(event.currentTarget), formMode, availableRooms)
+    const fields = readFields(new FormData(event.currentTarget), formMode, availableRooms, weekly ? periods : null)
     setInvalid(!fields)
     if (fields && await onSubmit(fields) === false && addingRoomAccess) recheckRoomAccess()
   }
@@ -83,6 +88,7 @@ export default function BuildingDataForm({
           <select id="form-mode" value={formMode} disabled={saving} onChange={event => {
             setInvalid(false)
             setAvailability(null)
+            setPeriods([])
             onFormModeChange(event.target.value)
           }}>
             <option value="room">教室</option>
@@ -128,7 +134,8 @@ export default function BuildingDataForm({
               </select>
             </>
           )}
-          {isRoomAccess ? <RoomAccessFields record={record} loadAcademicUnits={loadAcademicUnits} /> : (
+          {weekly ? <WeeklyHoursFields periods={periods} onChange={setPeriods} />
+            : isRoomAccess ? <RoomAccessFields record={record} loadAcademicUnits={loadAcademicUnits} /> : (
             <>
               <label htmlFor="outlet-location">コンセントの位置 *</label>
               <textarea
@@ -143,18 +150,18 @@ export default function BuildingDataForm({
       ))}
       {showFields && (
         <p className="form-note">
-          * 必須項目。
+          {weekly ? '利用可能・利用不可のどちらか一方だけでも追加できます。' : '* 必須項目。'}
           {!record && !demoSession.isActive() && '登録した情報は他の利用者にも公開されます。'}
           {!record && formMode === 'room' && '教室は投稿から1週間、編集・削除できます。'}
         </p>
       )}
       {invalid && (
         <p className="review-error" role="alert">
-          {isRoomAccess ? '所属と曜日を選択し、終了時刻を開始時刻より後にしてください。' : `${label}の入力内容を確認してください。`}
+          {isRoomAccess && !weekly ? '所属と曜日を選択し、終了時刻を開始時刻より後にしてください。' : `${label}の入力内容を確認してください。`}
         </p>
       )}
       {showFields && (
-        <button type="submit" className="save-button" disabled={saving || checking}>
+        <button type="submit" className="save-button" disabled={saving || checking || (weekly && !periods.length)}>
           {saving ? '保存中...' : record ? '保存する' : '追加する'}
         </button>
       )}
