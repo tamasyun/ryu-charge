@@ -1,0 +1,51 @@
+.campus-search {
+  padding: 12px 0 4px;
+}
+
+.campus-search input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 42px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+}
+
+.campus-search-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+  border-bottom: 1px solid var(--panel-building-line);
+  color: var(--text);
+  font-size: 13px;
+}
+
+.campus-search-summary button {
+  flex: none;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--map-action-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.building-list + .building-list {
+  border-top: 1px solid var(--panel-building-line);
+}
+
+.room-result-info {
+  display: block;
+  margin-top: 3px;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 400;
+}

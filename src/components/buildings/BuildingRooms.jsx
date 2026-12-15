@@ -25,7 +25,7 @@ const recordLabels = { rooms: '教室', outlets: 'コンセント', room_access_
 
 function RoomDetails({
   building, room, roomPhotos = {}, canPost, userId, uploadingRoomId, photoProgress,
-  onAddPhotos, reviews, onBack, onChangeRecord, onStartEdit, loadAcademicUnits, roomAccess,
+  onAddPhotos, reviews, onBack, backLabel, onChangeRecord, onStartEdit, loadAcademicUnits, roomAccess,
 }) {
   const [editing, setEditing] = useState(null)
   const [deleting, setDeleting] = useState(null)
@@ -115,7 +115,7 @@ function RoomDetails({
         onClick={onBack}
         style={{ marginBottom: '12px' }}
       >
-        ← 教室一覧に戻る
+        {backLabel}
       </button>
 
       <section className="room-detail" style={{ borderTop: 'none', paddingTop: 0 }}>
@@ -232,8 +232,10 @@ function RoomDetails({
 }
 
 export default function BuildingRooms({
-  building, selectedRoom, onSelectRoom, reviewOverview, onBackToBuildings, ...roomDetails
+  building, selectedRoom, onSelectRoom, reviewOverview, onBackToBuildings, backToSearch, ...roomDetails
 }) {
+  const backLabel = backToSearch ? '← 検索結果に戻る'
+    : selectedRoom ? '← 教室一覧に戻る' : '← 建物一覧に戻る'
   if (building.rooms.length === 0) {
     return (
       <div>
@@ -244,7 +246,7 @@ export default function BuildingRooms({
             onClick={onBackToBuildings}
             style={{ marginBottom: '12px' }}
           >
-            ← 建物一覧に戻る
+            {backLabel}
           </button>
         )}
         <p style={{ padding: '16px 0', color: 'var(--text)' }}>教室はまだ登録されていません。</p>
@@ -258,7 +260,8 @@ export default function BuildingRooms({
         key={selectedRoom.id}
         building={building}
         room={selectedRoom}
-        onBack={() => onSelectRoom(null)}
+        onBack={backToSearch ? onBackToBuildings : () => onSelectRoom(null)}
+        backLabel={backLabel}
         {...roomDetails}
       />
     )
@@ -274,7 +277,7 @@ export default function BuildingRooms({
           onClick={onBackToBuildings}
           style={{ marginBottom: '8px', alignSelf: 'flex-start' }}
         >
-          ← 建物一覧に戻る
+          {backLabel}
         </button>
       )}
 

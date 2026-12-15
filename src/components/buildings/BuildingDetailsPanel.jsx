@@ -4,6 +4,7 @@ import CloseIcon from '../CloseIcon'
 
 export default function BuildingDetailsPanel({
   building,
+  searching,
   roomId,
   isMobile,
   snapPoints,
@@ -25,7 +26,7 @@ export default function BuildingDetailsPanel({
   const [popupNode, setPopupNode] = useState(null)
   const previousBuildingId = useRef(null)
   const buildingId = building?.id ?? null
-  const title = building?.name ?? '建物一覧'
+  const title = building?.name ?? (searching ? '検索結果' : '建物一覧')
   const Title = isMobile ? Drawer.Title : 'h2'
   const Content = isMobile ? Drawer.Content : 'div'
   const collapsed = isMobile && !building && snapIndex === 0
@@ -159,9 +160,9 @@ export default function BuildingDetailsPanel({
       <button
         type="button"
         className="mobile-list-button"
-        aria-label="建物一覧を開く"
+        aria-label={title + 'を開く'}
         aria-expanded={false}
-        onClick={() => onSnapIndexChange(1)}
+        onClick={() => onSnapIndexChange(searching ? snapPoints.length - 1 : 1)}
       >
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M5 7h14M5 12h14M5 17h14" />
@@ -171,7 +172,7 @@ export default function BuildingDetailsPanel({
   }
 
   const expanded = snapIndex === snapPoints.length - 1
-  const panelLabel = building ? '建物詳細' : '建物一覧'
+  const panelLabel = building ? '建物詳細' : title
   return (
     <Drawer.Root
       open

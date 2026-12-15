@@ -27,7 +27,7 @@ export function BuildingPostButton({ open, saving, onToggle }) {
 
 export default function CampusDetails({
   building, room, posts, reviews, roomPhotoProps, reviewOpen, onReview, onReviewLogin,
-  onSelectRoom, onClose, onExpand,
+  onSelectRoom, onClose, onExpand, backToSearch,
 }) {
   const { authState, canPost } = useAuth()
 
@@ -66,6 +66,7 @@ export default function CampusDetails({
         canPost={canPost}
         userId={authState.user?.id}
         onStartEdit={onExpand}
+        backToSearch={backToSearch}
         onBackToBuildings={onClose}
         {...posts.roomProps}
         {...roomPhotoProps}
