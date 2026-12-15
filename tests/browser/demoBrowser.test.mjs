@@ -7,7 +7,7 @@ import { chromium, expect, webkit } from '@playwright/test'
 let server, baseURL
 before(async () => {
   server = await createServer({ cacheDir: 'node_modules/.vite-demo-tests', optimizeDeps: {
-    noDiscovery: true, include: ['react', 'react-dom/client', 'react/jsx-runtime', 'react/jsx-dev-runtime', '@base-ui/react/dialog', '@base-ui/react/alert-dialog', '@base-ui/react/drawer', '@base-ui/react/menu', 'leaflet', 'react-leaflet', '@supabase/supabase-js', '@tanstack/react-query', '@marsidev/react-turnstile'],
+    noDiscovery: true, include: ['react', 'react-dom/client', 'react/jsx-runtime', 'react/jsx-dev-runtime', '@base-ui/react/dialog', '@base-ui/react/alert-dialog', '@base-ui/react/drawer', '@base-ui/react/menu', '@base-ui/react/slider', 'leaflet', 'react-leaflet', '@supabase/supabase-js', '@tanstack/react-query', '@marsidev/react-turnstile'],
   }, server: { host: '127.0.0.1', port: 0, watch: null }, logLevel: 'error' })
   await server.listen()
   baseURL = `http://localhost:${server.httpServer.address().port}`
@@ -83,70 +83,50 @@ async function choosePostAction(page, triggerName, action) {
   }
 }
 
-test('room access form selects a collapsed faculty and saves editable schedules', async () => {
-  const browser = await webkit.launch()
-  try {
-    const { page, writes, errors } = await setup(browser, { width: 393, height: 852 })
-    await page.getByRole('button', { name: 'テスト棟', exact: true }).last().click()
-    await page.getByRole('button', { name: '＋ 追加', exact: true }).click()
-    await page.getByLabel('追加するもの').selectOption('room-access')
-    const faculty = page.getByRole('checkbox', { name: '工学部', exact: true })
-    await faculty.check()
-    await expect(page.getByRole('button', { name: '工学部を展開' })).toHaveAttribute('aria-expanded', 'false')
-    await expect(page.locator('input[name="academic_unit_id"]')).toHaveValue('engineering')
-
-    await page.getByRole('button', { name: '工学部を展開' }).click()
-    await page.getByRole('button', { name: '工学科を展開' }).click()
-    const mechanical = page.getByRole('checkbox', { name: '機械工学コース' })
-    const computerScience = page.getByRole('checkbox', { name: '知能情報コース' })
-    await expect(mechanical).toBeChecked()
-    await expect(computerScience).toBeChecked()
-    await computerScience.uncheck()
-    assert.equal(await faculty.evaluate(input => input.indeterminate), true)
-    await expect(page.locator('input[name="academic_unit_id"]')).toHaveValue('mechanical')
-    await faculty.click()
-    await expect(computerScience).toBeChecked()
-
-    await page.getByRole('button', { name: '人文社会学部を展開' }).click()
-    await page.getByRole('button', { name: '国際法政学科を展開' }).click()
-    await page.getByRole('button', { name: '法学プログラムを展開' }).click()
-    const legalPractice = page.getByRole('checkbox', { name: '特修法曹コース', exact: true })
-    await legalPractice.check()
-    const law = page.getByRole('checkbox', { name: '法学プログラム', exact: true })
-    assert.equal(await law.evaluate(input => input.indeterminate), true)
-    assert.deepEqual(await page.locator('input[name="academic_unit_id"]').evaluateAll(
-      inputs => inputs.map(input => input.value)
-    ), ['engineering', 'advanced-legal-practice'])
-    await legalPractice.uncheck()
-
-    await page.getByRole('checkbox', { name: '月', exact: true }).check()
-    await page.getByRole('checkbox', { name: '水', exact: true }).check()
-    await page.getByLabel('開始', { exact: true }).fill('09:00')
-    await page.getByLabel('終了', { exact: true }).fill('17:00')
-    await page.getByRole('button', { name: '追加する', exact: true }).click()
-    const section = page.getByRole('region', { name: '教室の情報' })
-    await expect(section.getByText('月・水曜日 09:00〜17:00')).toBeVisible()
-    await expect(section.getByText('工学部', { exact: true })).toBeVisible()
-    await page.getByRole('button', { name: '＋ 追加', exact: true }).click()
-    await expect(page.getByText('この建物の教室には利用条件が登録済みです。')).toBeVisible()
-    await expect(page.getByRole('button', { name: '追加する', exact: true })).toHaveCount(0)
-    await page.getByRole('button', { name: 'キャンセル', exact: true }).click()
-    await choosePostAction(page, '教室の情報（月・水曜日 09:00〜17:00）の操作', '編集')
-    await expect(faculty).toBeChecked()
-    await expect(page.getByRole('checkbox', { name: '水', exact: true })).toBeChecked()
-    await page.getByRole('checkbox', { name: '終日' }).check()
-    await page.getByRole('button', { name: '保存する', exact: true }).click()
-    await expect(section.getByText('月・水曜日 終日')).toBeVisible()
-    await choosePostAction(page, '教室の情報（月・水曜日 終日）の操作', '削除')
-    await expect(section.getByText('利用条件は未登録です。')).toBeVisible()
-    await page.getByRole('button', { name: '＋ 追加', exact: true }).click()
-    await expect(page.getByLabel('教室 *', { exact: true })).toHaveValue('r1')
-    assert.deepEqual(writes, [])
-    assert.deepEqual(errors, [])
-  } finally {
-    await browser.close()
-  }
-})
+for (const [engine, width] of [[webkit, 393], [chromium, 1280]]) {
+  test(`${engine.name()}: weekly room access supports several reports and intervals`, async () => {
+    const browser = await engine.launch()
+    try {
+      const { page, writes, errors } = await setup(browser, { width, height: 852 })
+      await page.getByRole('button', { name: 'テスト棟', exact: true }).last().click()
+      await page.getByRole('button', { name: '＋ 追加', exact: true }).click()
+      await page.getByLabel('追加するもの').selectOption('room-access')
+      await expect(page.locator('input[name="academic_unit_id"]')).toHaveCount(0)
+      const button = name => page.getByRole('button', { name, exact: true })
+      await button('月曜日の利用可能').click()
+      await button('月曜日の利用可能時間帯を追加').click()
+      await expect(page.getByRole('slider')).toHaveCount(2)
+      await button('月曜日の利用不可').click()
+      await button('追加する').click()
+      const section = page.getByRole('region', { name: '教室の情報' })
+      await expect(section.getByRole('group', { name: '曜日別の利用時間' })).toBeVisible()
+      await section.getByText('投稿の内訳（1件）').click()
+      await expect(section.getByText('月曜 利用可能 9:00–17:00')).toBeVisible()
+      await expect(section.getByText('月曜 利用不可 12:00–13:00')).toBeVisible()
+      await expect(section.getByText('月曜 利用可能 0:00–0:15')).toBeVisible()
+      await page.getByRole('button', { name: '＋ 追加', exact: true }).click()
+      await expect(page.getByLabel('教室 *', { exact: true })).toHaveValue('r1')
+      await button('火曜日の利用可能').click()
+      await button('追加する').click()
+      await expect(section.getByText('投稿の内訳（2件）')).toBeVisible()
+      const summary = section.locator('summary')
+      if (!await summary.locator('..').evaluate(el => el.open)) await summary.click()
+      await choosePostAction(page, '教室の情報（2件目）の操作', '編集')
+      await button('火曜日の選択中の利用可能時間帯を削除').click()
+      await button('水曜日の利用可能').click()
+      await button('保存する').click()
+      await expect(section.getByText('投稿の内訳（2件）')).toBeVisible()
+      if (!await summary.locator('..').evaluate(el => el.open)) await summary.click()
+      await expect(section.getByText('水曜 利用可能 9:00–17:00')).toBeVisible()
+      await choosePostAction(page, '教室の情報（2件目）の操作', '削除')
+      await expect(section.getByText('投稿の内訳（1件）')).toBeVisible()
+      assert.deepEqual(writes, [])
+      assert.deepEqual(errors, [])
+    } finally {
+      await browser.close()
+    }
+  })
+}
 
 test('a demo review stays in its tab across reload and is cleared on logout', async () => {
   const browser = await chromium.launch()

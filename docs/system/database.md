@@ -9,7 +9,7 @@
 | `buildings` → `rooms` → `outlets` | 建物の位置、教室の階・場所、コンセント設備 |
 | `room_reviews` | 教室の評価、任意のコメントと写真、投稿者。教室 ID と投稿者 ID の組を一意にする |
 | `room_photos` | 教室写真の Storage パスと投稿者 |
-| `academic_units`、`room_access_posts`、`room_access_audiences` | 学部・学科などの一覧と、教室ごとの利用曜日、時間、対象 |
+| `academic_units`、`room_access_posts`、`room_access_audiences` | 学部・学科などの一覧、教室の利用条件投稿と旧対象所属。新しい時間帯配列の DB 定義は [更新準備手順](../process/weekly-room-access-migration.md) を参照 |
 | `profiles` | Auth ユーザーに対応する公開ニックネームと所属学部。`faculty_id` は `academic_units.id` を参照 |
 | `account_private` のテーブル | 初回パスキー登録、アカウント削除の状態、許可する写真 URL のオリジン |
 

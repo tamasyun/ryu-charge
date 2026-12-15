@@ -1,5 +1,4 @@
 import { roomEditDeadline } from '../utils/roomEditDeadline.js'
-import { ROOM_ACCESS_ALREADY_REGISTERED } from '../utils/roomAccess.js'
 import { createDemoSession, defaultDemoSession } from './session.js'
 
 export { DEMO_EMAIL, DEMO_NOTICE, DEMO_STORAGE_KEY, isDemoEmail } from './session.js'
@@ -43,13 +42,6 @@ function createAccount({ api, read, write, requireActive, emit }, uuid) {
       }))
       if (table === 'reviews' && rows.some(row => data.reviews.some(item => item.room_id === row.room_id))) {
         throw new Error('この教室には既にレビューを投稿しています。')
-      }
-      if (table === 'room_access_posts') {
-        const roomIds = new Set(data.room_access_posts.map(post => post.room_id))
-        for (const row of rows) {
-          if (roomIds.has(row.room_id)) throw new Error(ROOM_ACCESS_ALREADY_REGISTERED)
-          roomIds.add(row.room_id)
-        }
       }
       write({ ...data, [table]: [...data[table], ...rows] })
       return rows
