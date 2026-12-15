@@ -157,6 +157,7 @@ export type Database = {
           created_at: string
           ends_at: string
           id: string
+          periods: Json | null
           room_id: string
           starts_at: string
           user_id: string | null
@@ -167,6 +168,7 @@ export type Database = {
           created_at?: string
           ends_at: string
           id?: string
+          periods?: Json | null
           room_id: string
           starts_at: string
           user_id?: string | null
@@ -176,6 +178,7 @@ export type Database = {
           created_at?: string
           ends_at?: string
           id?: string
+          periods?: Json | null
           room_id?: string
           starts_at?: string
           user_id?: string | null
@@ -185,7 +188,7 @@ export type Database = {
           {
             foreignKeyName: 'room_access_posts_room_id_fkey'
             columns: ['room_id']
-            isOneToOne: true
+            isOneToOne: false
             referencedRelation: 'rooms'
             referencedColumns: ['id']
           },

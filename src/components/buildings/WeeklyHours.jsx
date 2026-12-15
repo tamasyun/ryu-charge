@@ -139,7 +139,7 @@ function WeekEditor({ available, periods, onChange }) {
           onCopy={() => {
             let next = periods
             for (const target of [1, 2, 3, 4, 5]) {
-              if (target === number) continue
+              if (target === number || next.filter(p => p.day === target && p.available === available).length >= 96) continue
               if (next.some(p => p.day === target && p.available === available && p.start === hours[0] && p.end === hours[1])) continue
               next = editPeriod(next, -1, { day: target, available, start: hours[0], end: hours[1] })
             }

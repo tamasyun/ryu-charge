@@ -40,7 +40,8 @@ export function editPeriod(periods, index, period, now = Date.now()) {
 
 // [開始, 終了) の重複だけを上書きする。空白は利用不可と区別して残す。
 export function mergeWeeklyHours(posts) {
-  const periods = posts.flatMap(periodsOf).sort((a, b) => a.updatedAt - b.updatedAt)
+  const periods = posts.flatMap(post => periodsOf(post).map((period, order) => ({ ...period, postId: String(post.id ?? ''), order })))
+    .sort((a, b) => a.updatedAt - b.updatedAt || a.postId.localeCompare(b.postId) || a.order - b.order)
   return WEEKDAYS.map((_, index) => {
     const day = periods.filter(p => p.day === index + 1)
     const boundaries = [...new Set(day.flatMap(p => [p.start, p.end]))].sort((a, b) => a - b)

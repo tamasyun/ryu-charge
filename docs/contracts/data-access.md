@@ -7,7 +7,7 @@
 | 建物・教室・設備 | 建物、教室、設備を文字列 ID で識別し、建物から教室と設備をたどる | [buildings.js](../../src/services/buildings.js) |
 | レビュー | 教室 ID、1〜5 の評価、任意のコメントと写真を受け取る。編集では評価とコメントを変更する。DB が作成時の重複を `23505` で返した場合、投稿画面に投稿済みと表示する | [reviews.js](../../src/services/reviews.js) · [ReviewForm.jsx](../../src/components/reviews/ReviewForm.jsx) |
 | 教室写真 | 教室 ID と選択した写真を受け取る。表示時は `storage_path` があれば同じオブジェクトの公開 URL を組み立てる | [RoomPhotos.js](../../src/services/RoomPhotos.js) |
-| 教室の利用条件 | `save_room_access` に教室、曜日、時間、対象の学部・学科を渡す。編集時は既存投稿の ID を付ける | [roomAccess.js](../../src/services/roomAccess.js) |
+| 教室の利用条件 | 教室 ID と時間帯配列（曜日、利用可否、開始・終了分）を渡す。編集時は既存投稿 ID を付ける。DB が更新時刻を設定し、所属は投稿者の公開プロフィールを参照する | [roomAccess.js](../../src/services/roomAccess.js) |
 | 公開プロフィール | 投稿者 ID ごとに `profiles.nickname` と `faculty_id` が参照する `academic_units.name` をまとめて取得し、投稿に `author_nickname` と `author_faculty` を付ける | [profiles.ts](../../src/services/profiles.ts) |
 
 新規登録時の `user_metadata.faculty_id` は、メール確認後のプロフィール作成時の初期値です。既存アカウントの選択と変更は `profiles.faculty_id` に保存します。ログイン中の現在値は `useAuth().profile` の `faculty_id` と `faculty.name` で参照します。[アカウント処理](../../src/services/account.js)

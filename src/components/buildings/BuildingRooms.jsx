@@ -25,7 +25,7 @@ const recordLabels = { rooms: '教室', outlets: 'コンセント', room_access_
 
 function RoomDetails({
   building, room, roomPhotos = {}, canPost, userId, uploadingRoomId, photoProgress,
-  onAddPhotos, reviews, onBack, backLabel, onChangeRecord, onStartEdit, loadAcademicUnits, roomAccess,
+  onAddPhotos, reviews, onBack, backLabel, onChangeRecord, onStartEdit, roomAccess,
 }) {
   const [editing, setEditing] = useState(null)
   const [deleting, setDeleting] = useState(null)
@@ -85,7 +85,6 @@ function RoomDetails({
             building={building}
             formMode={editMode}
             record={editMode === 'outlet' ? { ...editRecord, room_id: room.id } : editRecord}
-            loadAcademicUnits={loadAcademicUnits}
             onSubmit={fields => changeRecord(editing.table, editRecord.id, fields)}
             onCancel={() => {
               setEditing(null)

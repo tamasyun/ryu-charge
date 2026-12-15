@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '../auth/AuthContext'
 import { campusKey } from '../lib/campusQueries'
 import { changeBuildingRecord, createRoom, createOutlet } from '../services/buildings'
-import { deleteRoomAccess, fetchAcademicUnits, fetchRegisteredRoomIds, fetchRoomAccess, saveRoomAccess } from '../services/roomAccess'
+import { deleteRoomAccess, fetchRoomAccess, saveRoomAccess } from '../services/roomAccess'
 
 export function useBuildingPosts({ building, room, refreshBuildings, onSelectRoom, requestLogin, onError }) {
   const { authState, canPost, isCurrentSession } = useAuth()
@@ -79,11 +79,11 @@ export function useBuildingPosts({ building, room, refreshBuildings, onSelectRoo
     isOpen, setIsOpen, setMode, saving, refreshRoomAccess,
     formProps: {
       formMode: mode, onFormModeChange: setMode, onSubmit: submit, saving,
-      defaultRoomId: room?.id, loadAcademicUnits: fetchAcademicUnits, loadRegisteredRoomIds: fetchRegisteredRoomIds,
+      defaultRoomId: room?.id,
     },
     roomProps: {
       roomAccess: room && { data: accessQuery.data, failed: accessQuery.isError },
-      onChangeRecord: changeRecord, loadAcademicUnits: fetchAcademicUnits,
+      onChangeRecord: changeRecord,
     },
   }
 }

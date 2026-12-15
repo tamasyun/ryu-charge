@@ -1,5 +1,4 @@
 import { getDataAccess } from '../lib/supabase'
-import { academicUnitNames, ROOM_ACCESS_ALREADY_REGISTERED } from '../utils/roomAccess.js'
 import { fetchAuthors } from './profiles'
 
 export async function fetchAcademicUnits(client) {
@@ -10,77 +9,57 @@ export async function fetchAcademicUnits(client) {
   return data ?? []
 }
 
-export async function fetchRegisteredRoomIds(roomIds, access = null) {
-  const { client, demo, check } = access ?? await getDataAccess()
-  const registered = new Set()
-
-  for (let offset = 0; offset < roomIds.length; offset += 100) {
-    const { data, error } = await client.from('room_access_posts')
-      .select('room_id').in('room_id', roomIds.slice(offset, offset + 100))
-    if (error) throw error
-    for (const { room_id } of data ?? []) registered.add(room_id)
-  }
-  check?.()
-
-  if (demo) {
-    const requestedRooms = new Set(roomIds)
-    for (const { room_id } of demo.rows('room_access_posts')) {
-      if (requestedRooms.has(room_id)) registered.add(room_id)
-    }
-  }
-  return registered
-}
+const legacyFields = 'id, room_id, user_id, created_at, weekdays, starts_at, ends_at'
+const schemaMissing = error => ['PGRST204', '42703'].includes(error?.code)
 
 export async function fetchRoomAccess(roomId) {
   const access = await getDataAccess()
   const { client, demo, check } = access
-  const { data, error } = await client.from('room_access_posts')
-    .select('id, room_id, user_id, created_at, weekdays, starts_at, ends_at, room_access_audiences(unit_id)')
-    .eq('room_id', roomId).order('created_at', { ascending: false })
-  // マイグレーション前も既存の教室画面を表示できるようにする。
-  if (error && error.code !== 'PGRST205') throw error
-  check?.()
-
-  const publicPosts = (data ?? []).map(({ room_access_audiences, ...post }) => ({
-    ...post, academic_unit_ids: room_access_audiences.map(({ unit_id }) => unit_id),
-  }))
-  const localPosts = demo
-    ? demo.rows('room_access_posts').filter(post => post.room_id === roomId)
-    : []
-  const posts = [...localPosts, ...publicPosts]
-  if (!posts.length) return { posts, names: new Map() }
-
-  const [units, authors] = await Promise.all([
-    demo ? [] : fetchAcademicUnits(client),
-    fetchAuthors(posts.map(post => post.user_id), access),
-  ])
-  check?.()
-  return {
-    weekly: Boolean(demo),
-    names: academicUnitNames(units),
-    posts: posts.map(post => ({ ...post, ...authors.get(post.user_id) })),
+  const publicPosts = []
+  let fields = legacyFields + ', periods'
+  const size = 100
+  for (let offset = 0; ; offset += size) {
+    const load = columns => client.from('room_access_posts').select(columns)
+      .eq('room_id', roomId).order('created_at', { ascending: false }).order('id').range(offset, offset + size - 1)
+    let { data, error } = await load(fields)
+    if (schemaMissing(error) && fields !== legacyFields) {
+      fields = legacyFields
+      ;({ data, error } = await load(fields))
+    }
+    if (error?.code === 'PGRST205') break
+    if (error) throw error
+    check?.()
+    publicPosts.push(...(data ?? []))
+    if ((data?.length ?? 0) < size) break
   }
+
+  const localPosts = demo ? demo.rows('room_access_posts').filter(post => post.room_id === roomId) : []
+  const posts = [...localPosts, ...publicPosts]
+  if (!posts.length) return { posts }
+  const authors = await fetchAuthors(posts.map(post => post.user_id), access)
+  check?.()
+  return { posts: posts.map(post => ({ ...post, ...authors.get(post.user_id) })) }
 }
 
 export async function saveRoomAccess(record, id = null) {
-  const access = await getDataAccess()
-  const { client, demo, check } = access
+  const { client, demo, check } = await getDataAccess()
+  if (!record.periods?.length) throw new Error('時間帯を1つ以上設定してください。')
   if (demo) {
     check()
     if (id) return demo.changeBuildingRecord('room_access_posts', id, record)
     return demo.add('room_access_posts', [record])
   }
-  if (record.periods) throw new Error('曜日別の利用時間はデモでのみ保存できます。')
-  const { error } = await client.rpc('save_room_access', {
-    p_room_id: record.room_id,
-    p_weekdays: record.weekdays,
-    p_starts_at: record.starts_at,
-    p_ends_at: record.ends_at,
-    p_unit_ids: record.academic_unit_ids,
-    p_post_id: id,
-  })
-  if (!id && error?.code === '23505') throw new Error(ROOM_ACCESS_ALREADY_REGISTERED)
+  // DBで更新日時を決める。クライアントからは操作順と時間帯だけを送る。
+  const periods = [...record.periods].sort((a, b) => a.updatedAt - b.updatedAt)
+    .map(({ day, available, start, end }) => ({ day, available, start, end }))
+  const query = id
+    ? client.from('room_access_posts').update({ periods }).eq('id', id).eq('room_id', record.room_id)
+    : client.from('room_access_posts').insert({ room_id: record.room_id, periods })
+  const { data, error } = await query.select('id')
+  if (schemaMissing(error)) throw new Error('曜日別の利用時間を保存するにはDBの更新が必要です。')
   if (error) throw error
+  if (data?.length !== 1) throw new Error('教室の情報を保存できませんでした。投稿者を確認してください。')
+  check?.()
 }
 
 export async function deleteRoomAccess(id) {
