@@ -8,6 +8,10 @@ const auth = vi.hoisted(() => ({
 }))
 const captcha = vi.hoisted(() => ({ props: null, reset: vi.fn(), expired: false }))
 
+vi.mock('../../src/services/roomAccess', () => ({ fetchAcademicUnits: async () => [
+  { id: 'science', name: '理学部', parent_id: null },
+  { id: 'dept', name: '学科', parent_id: 'science' },
+] }))
 vi.mock('../../src/lib/supabase', () => ({
   supabase: { auth, rpc: auth.rpc, from: auth.from }, setKeepSignedIn: auth.setKeepSignedIn,
 }))
@@ -34,7 +38,7 @@ beforeEach(async () => {
   auth.signInWithPasskey.mockResolvedValue({ data: { user: { id: 'user-1', email } }, error: null })
   auth.registerPasskey.mockResolvedValue({ data: { id: 'key-1' }, error: null })
   auth.rpc.mockResolvedValue({ data: false, error: null })
-  auth.from.mockReturnValue({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { id: 'user-1', nickname: 'りゅう' }, error: null }) }) }) })
+  auth.from.mockReturnValue({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { id: 'user-1', nickname: 'りゅう', faculty_id: 'science' }, error: null }) }) }) })
   captcha.expired = false
   captcha.props = null
   // Node側のWeb Storageではなく、ブラウザーの保存領域を模擬する。
@@ -58,6 +62,15 @@ function openDialog(initialMode = 'login') {
     fireEvent.change(screen.getByLabelText('ニックネーム'), { target: { value: '　りゅう　' } })
   }
   return { ...view, onClose, props }
+}
+
+async function openForSend(mode) {
+  const view = openDialog(mode)
+  if (mode === 'signup') {
+    await screen.findByRole('option', { name: '理学部' })
+    fireEvent.change(screen.getByLabelText('所属学部'), { target: { value: 'science' } })
+  }
+  return view
 }
 
 function solve(token = 'first-token') {
@@ -102,7 +115,7 @@ describe('Turnstile-protected email OTP', () => {
   })
 
   it.each(['login', 'signup'])('%s requires a solved CAPTCHA and sends its token', async mode => {
-    openDialog(mode)
+    await openForSend(mode)
     const button = screen.getByRole('button', { name: '認証コードを送信' })
     expect(button.disabled).toBe(true)
     // ボタンのdisabledだけに依存せず、Enter等のフォーム送信も防ぐ。
@@ -116,7 +129,7 @@ describe('Turnstile-protected email OTP', () => {
       email,
       options: {
         shouldCreateUser: mode === 'signup',
-        ...(mode === 'signup' ? { data: { nickname: 'りゅう' } } : {}),
+        ...(mode === 'signup' ? { data: { nickname: 'りゅう', faculty_id: 'science' } } : {}),
         captchaToken: 'first-token',
       },
     })
@@ -181,7 +194,7 @@ describe('Turnstile-protected email OTP', () => {
   })
 
   it.each(['login', 'signup'])('%s resends using a new token, with the same nickname and cooldown', async mode => {
-    openDialog(mode)
+    await openForSend(mode)
     solve('first-token')
     vi.useFakeTimers()
     await send()
@@ -207,7 +220,7 @@ describe('Turnstile-protected email OTP', () => {
     expect(requests.map(request => request.options.captchaToken)).toEqual(['first-token', 'second-token', 'third-token'])
     for (const request of requests) {
       expect(request.options.shouldCreateUser).toBe(mode === 'signup')
-      if (mode === 'signup') expect(request.options.data).toEqual({ nickname: 'りゅう' })
+      if (mode === 'signup') expect(request.options.data).toEqual({ nickname: 'りゅう', faculty_id: 'science' })
     }
     expect(screen.getByRole('button', { name: '再送信まで 60秒' }).disabled).toBe(true)
     expect(screen.queryByTestId('turnstile')).toBeNull()
@@ -271,7 +284,7 @@ describe('without a Site Key', () => {
   })
 
   it.each(['login', 'signup'])('preserves %s and resend when server-side CAPTCHA is disabled', async mode => {
-    openDialog(mode)
+    await openForSend(mode)
     expect(screen.queryByTestId('turnstile')).toBeNull()
     vi.useFakeTimers()
     await send()
@@ -281,7 +294,7 @@ describe('without a Site Key', () => {
     for (const [request] of auth.signInWithOtp.mock.calls) {
       expect(request.options).toEqual({
         shouldCreateUser: mode === 'signup',
-        ...(mode === 'signup' ? { data: { nickname: 'りゅう' } } : {}),
+        ...(mode === 'signup' ? { data: { nickname: 'りゅう', faculty_id: 'science' } } : {}),
       })
     }
   })
@@ -333,7 +346,7 @@ describe('passkey login and direct signup enrollment', () => {
   })
 
   it.each([false, true])('first signup invokes registerPasskey directly; cancellation=%s preserves sign-in', async cancelled => {
-    const view = openDialog('signup')
+    const view = await openForSend('signup')
     auth.verifyOtp.mockResolvedValueOnce({ data: { user: { id: 'user-1', email } }, error: null })
     auth.rpc.mockResolvedValueOnce({ data: true, error: null })
     if (cancelled) auth.registerPasskey.mockResolvedValueOnce({ error: { name: 'NotAllowedError', message: 'Safari user gesture required' } })
@@ -352,7 +365,7 @@ describe('passkey login and direct signup enrollment', () => {
   })
 
   it('existing signup without an enrollment claim does not automatically register a passkey', async () => {
-    openDialog('signup')
+    await openForSend('signup')
     auth.verifyOtp.mockResolvedValueOnce({ data: { user: { id: 'user-1', email } }, error: null })
     solve()
     await send()
@@ -360,4 +373,17 @@ describe('passkey login and direct signup enrollment', () => {
     await act(async () => fireEvent.click(screen.getByRole('button', { name: '認証して登録' })))
     expect(auth.registerPasskey).not.toHaveBeenCalled()
   })
+})
+
+it('requires an explicit faculty choice and explains publication before sending a code', async () => {
+  openDialog('signup')
+  await screen.findByRole('option', { name: '理学部' })
+  expect(screen.queryByRole('option', { name: '学科' })).toBeNull()
+  expect(screen.getByText(/ニックネームの横に公開/)).toBeTruthy()
+  solve()
+  const button = screen.getByRole('button', { name: '認証コードを送信' })
+  expect(button.disabled).toBe(true)
+  await act(async () => fireEvent.submit(button.closest('form')))
+  expect(auth.signInWithOtp).not.toHaveBeenCalled()
+  expect(screen.getByRole('alert').textContent).toContain('所属学部')
 })

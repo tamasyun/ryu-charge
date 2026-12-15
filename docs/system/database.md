@@ -10,12 +10,12 @@
 | `room_reviews` | 教室の評価、任意のコメントと写真、投稿者。教室 ID と投稿者 ID の組を一意にする |
 | `room_photos` | 教室写真の Storage パスと投稿者 |
 | `academic_units`、`room_access_posts`、`room_access_audiences` | 学部・学科などの一覧と、教室ごとの利用曜日、時間、対象 |
-| `profiles` | Auth ユーザーに対応する公開ニックネーム |
+| `profiles` | Auth ユーザーに対応する公開ニックネームと所属学部。`faculty_id` は `academic_units.id` を参照 |
 | `account_private` のテーブル | 初回パスキー登録、アカウント削除の状態、許可する写真 URL のオリジン |
 
 ## 認証と RLS
 
-Supabase Auth がメール OTP とパスキーを扱います。新規登録時に Before User Created Hook が大学メールのドメインを確認し、プロフィールには公開するニックネームを保存します。[認証・アカウント設定](../process/account-security.md)
+Supabase Auth がメール OTP とパスキーを扱います。新規登録時に Before User Created Hook が大学メールのドメインと所属学部を確認します。既存のプロフィールは学部未設定（`NULL`）を許容し、本人がプロフィールを作成・更新するときは RLS で `parent_id IS NULL` の学部を必須にします。[学部のマイグレーション](../../supabase/migrations/20261215064438_require_signup_faculty.sql) · [認証・アカウント設定](../process/account-security.md)
 
 公開情報の閲覧と、認証が必要な投稿を RLS と DB の権限で扱います。投稿時には、対象に応じて大学メール、プロフィール、投稿者、有効なセッションを検証します。編集や削除の所有者条件と期限は操作ごとに定義しています。[DB マイグレーション](../../supabase/migrations)
 

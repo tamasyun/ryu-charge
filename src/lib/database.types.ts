@@ -96,19 +96,30 @@ export type Database = {
       }
       profiles: {
         Row: {
+          faculty_id: string | null
           id: string
           nickname: string
         }
         ComputedFields: never
         Insert: {
+          faculty_id?: string | null
           id: string
           nickname: string
         }
         Update: {
+          faculty_id?: string | null
           id?: string
           nickname?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: 'profiles_faculty_id_fkey'
+            columns: ['faculty_id']
+            isOneToOne: false
+            referencedRelation: 'academic_units'
+            referencedColumns: ['id']
+          },
+        ]
       }
       room_access_audiences: {
         Row: {

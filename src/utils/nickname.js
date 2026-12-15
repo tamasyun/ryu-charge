@@ -11,6 +11,8 @@ export function isValidNickname(value) {
     !/\p{Cc}/u.test(nickname)
 }
 
-export function authorLabel(nickname) {
-  return normalizeNickname(nickname) || '投稿者不明'
+export function authorLabel({ author_nickname, author_faculty }) {
+  const nickname = normalizeNickname(author_nickname)
+  if (!nickname) return '投稿者不明'
+  return author_faculty ? `${nickname}（${author_faculty}）` : nickname
 }

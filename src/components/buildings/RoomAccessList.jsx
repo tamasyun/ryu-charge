@@ -24,7 +24,7 @@ export default function RoomAccessList({ data, failed, userId, saving, onEdit, o
             <div>
               <strong>{scheduleLabel(post)}</strong>
               <p>{post.academic_unit_ids.map(id => data.names.get(id) ?? '所属不明').join('、')}</p>
-              <span className="contributor-name">追加：{authorLabel(post.author_nickname)}</span>
+              <span className="contributor-name">追加：{authorLabel(post)}</span>
             </div>
             {userId && post.user_id === userId && (
               <PostActionsMenu

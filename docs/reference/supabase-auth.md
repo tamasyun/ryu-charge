@@ -4,6 +4,10 @@
 
 Supabase Auth は新規ユーザーの作成直前にこのフックを呼びます。Postgres 関数は `jsonb` のイベントを受け取り、メールアドレスは `user.email` から取得します。`{}` を返せば登録を進め、`error` に `http_code` と `message` を返せば拒否できます。呼び出しロール `supabase_auth_admin` に関数の実行とスキーマの利用権限を付与し、一般ロールの実行権限を外します。ホスト環境では Authentication → Auth Hooks で関数を指定して有効にします。[Before User Created Hook の仕様](https://supabase.com/docs/guides/auth/auth-hooks/before-user-created-hook) · [Hook の権限](https://supabase.com/docs/guides/auth/auth-hooks) · [琉CHARGE の登録制限](../process/account-security.md#新規登録のドメイン制限)
 
+## 登録時のユーザーメタデータ
+
+メール OTP による登録で `signInWithOtp` の `options.data` に渡した初期値は、登録フックでは `event.user.user_metadata` から参照できます。ユーザー自身がメタデータを変更できるため、権限判定には使いません。琉CHARGE では学部の ID を登録フックと公開プロフィールの書き込み時にそれぞれ学部一覧と照合します。[メール OTP の API](https://supabase.com/docs/reference/javascript/auth-signinwithotp) · [登録フックの入力](https://supabase.com/docs/guides/auth/auth-hooks/before-user-created-hook) · [ユーザーメタデータ](https://supabase.com/docs/guides/auth/users)
+
 ## メール OTP と Turnstile
 
 メールでコードを入力させる場合は、Auth のメールテンプレートに `{{ .Token }}` を入れ、Auth 側の桁数と画面の入力条件を揃えます。ローカル CLI では `[auth.email]` の `otp_length` で桁数を指定できます。琉CHARGE は8桁を受け付けます。[メール OTP](https://supabase.com/docs/guides/auth/auth-email-passwordless) · [テンプレート変数](https://supabase.com/docs/guides/auth/auth-email-templates) · [CLI 設定](https://supabase.com/docs/guides/local-development/cli/config#authemailotp_length) · [琉CHARGE のメール認証](../process/account-security.md#メール認証コード)

@@ -97,7 +97,9 @@
 .login-form p,
 .login-sent p { font-size: 14px; line-height: 1.6; }
 .login-form label { font-size: 14px; font-weight: 600; }
-.login-form input {
+.login-form input,
+.login-dialog select {
+  min-width: 0;
   box-sizing: border-box;
   width: 100%;
   padding: 11px 12px;

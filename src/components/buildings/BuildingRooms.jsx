@@ -123,7 +123,7 @@ function RoomDetails({
           <h3>
             {room.name}
             {room.floor != null ? `（${room.floor}階）` : ''}
-            <span className="contributor-name">追加：{authorLabel(room.author_nickname)}</span>
+            <span className="contributor-name">追加：{authorLabel(room)}</span>
           </h3>
           {canManageRoom && (
             <PostActionsMenu
@@ -200,7 +200,7 @@ function RoomDetails({
                 <div className="outlet-detail-meta">
                   <div>
                     <span>{outlet.ac_ports == null ? 'AC口数未確認' : `AC ${outlet.ac_ports}口`}</span>
-                    <span className="contributor-name">追加：{authorLabel(outlet.author_nickname)}</span>
+                    <span className="contributor-name">追加：{authorLabel(outlet)}</span>
                   </div>
                   {userId && outlet.user_id === userId && (
                     <PostActionsMenu

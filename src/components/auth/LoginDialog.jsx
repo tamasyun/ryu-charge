@@ -5,6 +5,7 @@ import { setKeepSignedIn, supabase } from '../../lib/supabase'
 import { isUniversityEmail } from '../../utils/universityEmail'
 import { createAccountService } from '../../services/account'
 import { createPasskeyService, passkeyErrorMessage, supportsPasskeys } from '../../services/passkeys'
+import FacultyField from './FacultyField'
 import NicknameField from './NicknameField'
 import SecurityChallenge from './SecurityChallenge'
 import { isValidNickname } from '../../utils/nickname'
@@ -63,6 +64,7 @@ function LoginDialogContent({ initialMode, onClose, returnFocusRef, onPasskeyNot
 
   const [email, setEmail] = useState(readRememberedEmail)
   const [mode, setMode] = useState(initialMode)
+  const [faculty, setFaculty] = useState(null)
   const [nickname, setNickname] = useState('')
   const [rememberEmail, setRememberEmail] = useState(() => Boolean(readRememberedEmail()))
   const [keepSignedIn, setKeepSignedInChoice] = useState(true)
@@ -146,6 +148,10 @@ function LoginDialogContent({ initialMode, onClose, returnFocusRef, onPasskeyNot
       setErrorMessage('ニックネームを1〜20文字で入力してください。')
       return
     }
+    if (mode === 'signup' && !faculty) {
+      setErrorMessage('所属学部を選択してください。')
+      return
+    }
     if (!canSendWithCaptcha()) return
 
     setBusy(true)
@@ -153,7 +159,7 @@ function LoginDialogContent({ initialMode, onClose, returnFocusRef, onPasskeyNot
     const token = captchaToken
     setCaptchaToken('')
     try {
-      const request = { email: normalizedEmail, mode, nickname }
+      const request = { email: normalizedEmail, mode, nickname, facultyId: faculty?.id }
       await account.sendCode({ ...request, captchaToken: token })
       storeRememberedEmail(normalizedEmail, rememberEmail)
       setEmail(normalizedEmail)
@@ -307,9 +313,10 @@ function LoginDialogContent({ initialMode, onClose, returnFocusRef, onPasskeyNot
 
         {step === 'email' ? (
           <form className="login-form" onSubmit={handleSend}>
-            {mode === 'signup' && (
+            {mode === 'signup' && <>
               <NicknameField value={nickname} onChange={setNickname} disabled={busy} />
-            )}
+              <FacultyField value={faculty?.id ?? ''} onChange={setFaculty} disabled={busy} />
+            </>}
             <label htmlFor={emailInputId}>大学のメールアドレス</label>
             <input
               id={emailInputId}
@@ -335,7 +342,7 @@ function LoginDialogContent({ initialMode, onClose, returnFocusRef, onPasskeyNot
               <span>メールアドレスを記憶する</span>
             </label>}
             {!demoEmail && captcha}
-            <button type="submit" className="login-submit" disabled={busy || resendWait > 0 || (!demoEmail && captchaPending)}>
+            <button type="submit" className="login-submit" disabled={busy || resendWait > 0 || (mode === 'signup' && !faculty) || (!demoEmail && captchaPending)}>
               {busy ? '送信中...' : resendWait > 0 ? `送信まで ${resendWait}秒` : demoEmail && mode === 'login' ? 'ログイン' : '認証コードを送信'}
             </button>
             {mode === 'login' && !demoEmail && <>

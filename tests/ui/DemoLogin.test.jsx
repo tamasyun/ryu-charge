@@ -3,6 +3,9 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 const auth = vi.hoisted(() => ({ signInWithOtp: vi.fn(), verifyOtp: vi.fn(), registerPasskey: vi.fn(), signInWithPasskey: vi.fn(), from: vi.fn() }))
+vi.mock('../../src/services/roomAccess', () => ({ fetchAcademicUnits: async () => [
+  { id: 'science', name: '理学部', parent_id: null },
+] }))
 vi.mock('../../src/lib/supabase', () => ({ supabase: { auth, from: auth.from }, setKeepSignedIn: vi.fn() }))
 vi.mock('../../src/components/auth/SecurityChallenge', () => ({ default: () => <p>通常アカウントのCAPTCHA</p> }))
 

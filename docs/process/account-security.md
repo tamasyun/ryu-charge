@@ -43,6 +43,12 @@ Supabase Auth の Before User Created Hook に `public.enforce_ryukyu_email_sign
 
 関数と実行権限はマイグレーションに含まれます。ローカルでは `supabase/config.toml` からフックを有効にします。ホスト環境では Authentication → Auth Hooks で Postgres の Before User Created Hook を確認してください。[フックの仕様と権限](../reference/supabase-auth.md#before-user-created-hook)
 
+### 所属学部の必須化
+
+[学部のマイグレーション](../../supabase/migrations/20261215064438_require_signup_faculty.sql) で上記のフックに学部の確認を追加します。新規登録時の `user.user_metadata.faculty_id` は学部一覧の最上位の ID に限ります。`supabase_auth_admin` には照合用に学部行の ID と親 ID の読み取りを許可します。既存アカウントの学部は推定・一括登録しません。
+
+適用時は DB の履歴とフック設定を確認し、DB 適用後すぐに対応するアプリを配信してください。新しいアプリの公開投稿取得には新しい外部キーが必要で、DB 適用後は旧画面からの学部なしの新規登録が拒否されます。検証環境で新規登録、既存ユーザーの初回選択、未ログイン時の表示、他人のプロフィール更新の拒否を確認します。[登録テスト](../../supabase/tests/signup_hook.test.sql) · [プロフィール権限テスト](../../supabase/tests/profile_faculty.test.sql)
+
 ### メール認証コード
 
 アプリのログイン・新規登録と、アカウント削除時の本人確認は8桁の認証コードを受け付けます。メールを送る環境では、Supabase の Email プロバイダーの OTP 桁数を8にし、Confirm sign up と Magic Link のメール本文に `{{ .Token }}` を表示します。[メール OTP とテンプレートの仕様](../reference/supabase-auth.md#メール-otp-と-turnstile)

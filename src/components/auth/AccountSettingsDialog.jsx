@@ -6,6 +6,7 @@ import { createAccountService } from '../../services/account'
 import { createAccountDeletionService } from '../../services/accountDeletion'
 import { createPasskeyService, passkeyErrorMessage, supportsPasskeys } from '../../services/passkeys'
 import { isValidNickname } from '../../utils/nickname'
+import FacultyField from './FacultyField'
 import NicknameField from './NicknameField'
 import { lazyFeature } from '../../utils/lazyFeature'
 import './LoginDialog.css'
@@ -16,7 +17,7 @@ const DeleteAccountForm = lazyFeature(() => import('./DeleteAccountForm'))
 const account = createAccountService(supabase)
 const passkeys = createPasskeyService(supabase)
 const deletion = createAccountDeletionService(supabase)
-const titles = { menu: 'アカウント設定', nickname: 'ユーザー名変更', passkeys: 'パスキー管理', delete: 'アカウント削除' }
+const titles = { menu: 'アカウント設定', nickname: 'ユーザー名変更', faculty: '所属学部の変更', passkeys: 'パスキー管理', delete: 'アカウント削除' }
 
 function PasskeyRow({ passkey, busy, onRename, onRemove }) {
   const id = useId()
@@ -55,11 +56,12 @@ function PasskeyRow({ passkey, busy, onRename, onRemove }) {
   </li>
 }
 
-function SettingsContent({ user, profile, busy, setBusy, onSaved, onDeleted }) {
+function SettingsContent({ user, profile, deletionOnly, busy, setBusy, onSaved, onDeleted }) {
   const isDemo = isDemoEmail(user.email)
-  const menuItems = isDemo ? ['nickname'] : ['nickname', 'passkeys', 'delete']
-  const [view, setView] = useState('menu')
+  const menuItems = isDemo ? ['nickname', 'faculty'] : ['nickname', 'faculty', 'passkeys', 'delete']
+  const [view, setView] = useState(deletionOnly ? 'delete' : 'menu')
   const titleRef = useRef(null)
+  const [faculty, setFaculty] = useState(null)
   const [nickname, setNickname] = useState(profile.nickname)
   const [items, setItems] = useState(null)
   const [passkeyError, setPasskeyError] = useState('')
@@ -93,6 +95,7 @@ function SettingsContent({ user, profile, busy, setBusy, onSaved, onDeleted }) {
     setError('')
     setNotice('')
     setPasskeyError('')
+    setFaculty(null)
     setView(next)
   }
 
@@ -109,6 +112,21 @@ function SettingsContent({ user, profile, busy, setBusy, onSaved, onDeleted }) {
       setNotice('ユーザー名を保存しました。')
     } catch {
       setError('ユーザー名を保存できませんでした。もう一度お試しください。')
+    } finally { setBusy(false) }
+  }
+
+  async function saveFaculty(event) {
+    event.preventDefault()
+    if (busy || pending || !faculty || faculty.id === profile.faculty_id) return
+    setBusy(true)
+    setError('')
+    setNotice('')
+    try {
+      onSaved(await account.updateFaculty(user, faculty))
+      setFaculty(null)
+      setNotice('所属学部を保存しました。')
+    } catch {
+      setError('所属学部を保存できませんでした。もう一度お試しください。')
     } finally { setBusy(false) }
   }
 
@@ -132,7 +150,7 @@ function SettingsContent({ user, profile, busy, setBusy, onSaved, onDeleted }) {
   return <>
     <div className="login-dialog-header">
       <div className="account-title">
-        {view !== 'menu' && <button type="button" className="account-back" disabled={busy}
+        {!deletionOnly && view !== 'menu' && <button type="button" className="account-back" disabled={busy}
           aria-label="アカウント設定に戻る" onClick={() => navigate('menu')}>‹</button>}
         <Dialog.Title ref={titleRef} tabIndex={-1}>{titles[view]}</Dialog.Title>
       </div>
@@ -148,6 +166,14 @@ function SettingsContent({ user, profile, busy, setBusy, onSaved, onDeleted }) {
       <form className="account-form" onSubmit={saveNickname}>
         <NicknameField value={nickname} onChange={setNickname} disabled={busy || pending} />
         <button className="login-submit" disabled={busy || pending || !isValidNickname(nickname)}>ユーザー名を保存</button>
+      </form>
+      {error && <p className="login-error" role="alert">{error}</p>}
+    </section>}
+    {view === 'faculty' && <section className="account-section" aria-label="所属学部の変更">
+      <form className="account-form" onSubmit={saveFaculty}>
+        <FacultyField value={faculty?.id ?? profile.faculty_id ?? ''} demo={isDemo}
+          onChange={value => { setFaculty(value); setNotice(''); setError('') }} disabled={busy || pending} />
+        <button className="login-submit" disabled={busy || pending || !faculty || faculty.id === profile.faculty_id}>所属学部を保存</button>
       </form>
       {error && <p className="login-error" role="alert">{error}</p>}
     </section>}
@@ -177,14 +203,14 @@ function SettingsContent({ user, profile, busy, setBusy, onSaved, onDeleted }) {
   </>
 }
 
-export default function AccountSettingsDialog({ open, user, profile, onClose, onSaved, onDeleted, returnFocusRef }) {
+export default function AccountSettingsDialog({ open, user, profile, deletionOnly = false, onClose, onSaved, onDeleted, returnFocusRef }) {
   const [busy, setBusy] = useState(false)
   return <Dialog.Root open={open} onOpenChange={next => { if (!next && !busy) onClose() }}>
     <Dialog.Portal>
       <Dialog.Backdrop className="login-overlay" />
       <Dialog.Viewport className="login-viewport">
         <Dialog.Popup className="login-dialog account-dialog" finalFocus={returnFocusRef} aria-describedby={undefined}>
-          <SettingsContent user={user} profile={profile} busy={busy} setBusy={setBusy} onSaved={onSaved} onDeleted={onDeleted} />
+          <SettingsContent deletionOnly={deletionOnly} user={user} profile={profile} busy={busy} setBusy={setBusy} onSaved={onSaved} onDeleted={onDeleted} />
         </Dialog.Popup>
       </Dialog.Viewport>
     </Dialog.Portal>

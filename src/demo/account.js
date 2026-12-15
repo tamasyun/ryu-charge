@@ -23,7 +23,11 @@ function createAccount({ api, read, write, requireActive, emit }, uuid) {
     },
     profile() {
       const data = requireActive()
-      return { id: data.userId, nickname: data.nickname }
+      return { id: data.userId, nickname: data.nickname, faculty_id: data.faculty?.id, faculty: data.faculty }
+    },
+    updateFaculty({ id, name }) {
+      write({ ...requireActive(), faculty: { id, name } })
+      return account.profile()
     },
     updateNickname(nickname) {
       const data = requireActive()
@@ -76,7 +80,7 @@ function createAccount({ api, read, write, requireActive, emit }, uuid) {
       const updated = { ...current, rating, comment }
       const reviews = data.reviews.map(row => row === current ? updated : row)
       write({ ...data, reviews })
-      return { ...updated, author_nickname: data.nickname }
+      return { ...updated, ...account.author() }
     },
     removeReview(id) {
       const data = requireActive()
@@ -86,7 +90,7 @@ function createAccount({ api, read, write, requireActive, emit }, uuid) {
     },
     mergeBuildings(buildings) {
       const data = requireActive()
-      const author = row => ({ ...row, author_nickname: data.nickname })
+      const author = row => ({ ...row, ...account.author() })
       return buildings.map(building => ({
         ...building,
         rooms: [...(building.rooms ?? []), ...data.rooms.filter(room => room.building_id === building.id).map(author)]
@@ -97,13 +101,13 @@ function createAccount({ api, read, write, requireActive, emit }, uuid) {
           .sort((a, b) => (a.floor ?? 0) - (b.floor ?? 0) || a.name.localeCompare(b.name, 'ja')),
       }))
     },
-    authorNames() {
-      const { userId, nickname } = requireActive()
-      return new Map([[userId, nickname]])
+    author() {
+      const { nickname, faculty } = requireActive()
+      return { author_nickname: nickname, author_faculty: faculty?.name }
     },
     reviews(roomId) {
       const data = requireActive()
-      return data.reviews.filter(row => row.room_id === roomId).map(row => ({ ...row, author_nickname: data.nickname }))
+      return data.reviews.filter(row => row.room_id === roomId).map(row => ({ ...row, ...account.author() }))
     },
   }
   return account

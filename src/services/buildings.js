@@ -1,5 +1,5 @@
 import { getDataAccess } from '../lib/supabase'
-import { fetchAuthorNames } from './profiles'
+import { fetchAuthors } from './profiles'
 
 export async function createRoom(record) {
   const { client, demo, check } = await getDataAccess()
@@ -59,7 +59,7 @@ export async function fetchBuildings() {
 
   if (error) throw error
 
-  const authorNames = await fetchAuthorNames((data ?? []).flatMap(building =>
+  const authors = await fetchAuthors((data ?? []).flatMap(building =>
     (building.rooms ?? []).flatMap(room => [room.user_id, ...(room.outlets ?? []).map(outlet => outlet.user_id)])
   ), access)
 
@@ -68,9 +68,9 @@ export async function fetchBuildings() {
     rooms: (building.rooms ?? [])
       .map(room => ({
         ...room,
-        author_nickname: authorNames.get(room.user_id),
+        ...authors.get(room.user_id),
         outlets: (room.outlets ?? []).map(outlet => ({
-          ...outlet, author_nickname: authorNames.get(outlet.user_id),
+          ...outlet, ...authors.get(outlet.user_id),
         })),
       }))
       .sort((a, b) =>

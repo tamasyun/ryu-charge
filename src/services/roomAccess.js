@@ -1,6 +1,6 @@
 import { getDataAccess } from '../lib/supabase'
 import { academicUnitNames, ROOM_ACCESS_ALREADY_REGISTERED } from '../utils/roomAccess.js'
-import { fetchAuthorNames } from './profiles'
+import { fetchAuthors } from './profiles'
 
 export async function fetchAcademicUnits(client) {
   client ??= (await getDataAccess()).client
@@ -50,14 +50,14 @@ export async function fetchRoomAccess(roomId) {
   const posts = publicPosts.length ? publicPosts : localPosts
   if (!posts.length) return { posts, names: new Map() }
 
-  const [units, authorNames] = await Promise.all([
+  const [units, authors] = await Promise.all([
     fetchAcademicUnits(client),
-    fetchAuthorNames(posts.map(post => post.user_id), access),
+    fetchAuthors(posts.map(post => post.user_id), access),
   ])
   check?.()
   return {
     names: academicUnitNames(units),
-    posts: posts.map(post => ({ ...post, author_nickname: authorNames.get(post.user_id) })),
+    posts: posts.map(post => ({ ...post, ...authors.get(post.user_id) })),
   }
 }
 

@@ -1,9 +1,8 @@
 import { useAuth } from '../../auth/AuthContext'
 
-export default function AppHeader({ onOverview, openLogin, onAccountSettings, onProfileSetup, signingOut, onSignOut }) {
+export default function AppHeader({ onOverview, openLogin, onAccountSettings, signingOut, onSignOut }) {
   const { authState, profile, status: profileStatus, reloadProfile, hasUniversityEmail } = useAuth()
   const { user, ready: authReady } = authState
-  const needsNickname = hasUniversityEmail && profileStatus === 'missing'
   return (
     <header className="app-header">
       <h1>
@@ -20,10 +19,6 @@ export default function AppHeader({ onOverview, openLogin, onAccountSettings, on
             {profileStatus === 'ready' ? (
               <button type="button" className="auth-nickname auth-nickname-button" title={profile.nickname}
                 aria-label={`${profile.nickname}のアカウント設定`} onClick={onAccountSettings}>{profile.nickname}</button>
-            ) : needsNickname ? (
-              <button type="button" className="auth-button" aria-label="ニックネームを設定" onClick={onProfileSetup}>
-                名前を設定
-              </button>
             ) : profileStatus === 'error' ? (
               <button type="button" className="auth-button" onClick={reloadProfile}>再試行</button>
             ) : <span className="auth-status">{profileStatus === 'loading' ? '確認中...' : 'ログイン中'}</span>}

@@ -14,7 +14,7 @@ export function BuildingPostButton({ open, saving, onToggle }) {
   let label = open ? 'キャンセル' : '＋ 追加'
   if (!hasUniversityEmail) label = '追加できません'
   else if (status === 'loading') label = '確認中...'
-  else if (status === 'missing') label = 'ニックネームを設定'
+  else if (status === 'missing') label = 'プロフィールを設定'
 
   return (
     <div className="detail-footer">

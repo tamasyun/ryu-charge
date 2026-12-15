@@ -8,7 +8,7 @@ function fixture() {
   const user = { id: 'user-1', email: 'student@ie.u-ryukyu.ac.jp' }
   let authError = null
   let claimed = true
-  let profile = { id: user.id, nickname: 'りゅう' }
+  let profile = { id: user.id, nickname: 'りゅう', faculty_id: 'science' }
   const client = {
     auth: {
       async signInWithPasskey(value) { calls.push(['signIn', value]); return { data: { user }, error: authError } },

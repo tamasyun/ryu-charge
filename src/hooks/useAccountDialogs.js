@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { useAuth } from '../auth/AuthContext'
 
-export function useAccountDialogs({ onLoginRequested, onNicknameChanged, onAccountDeleted, onError }) {
+export function useAccountDialogs({ onLoginRequested, onProfileChanged, onAccountDeleted, onError }) {
   const {
     authState, profile, status, reloadProfile, updateProfile, hasUniversityEmail,
     clearAccount, isCurrentSession, signOut,
@@ -9,7 +9,6 @@ export function useAccountDialogs({ onLoginRequested, onNicknameChanged, onAccou
   const { user } = authState
   const [loginOpen, setLoginOpen] = useState(false)
   const [loginMode, setLoginMode] = useState('login')
-  const [dismissedProfileUserId, setDismissedProfileUserId] = useState(null)
   const [signingOut, setSigningOut] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [notice, setNotice] = useState('')
@@ -28,7 +27,6 @@ export function useAccountDialogs({ onLoginRequested, onNicknameChanged, onAccou
     loginReturnFocus.current = document.activeElement
     onLoginRequested(intent)
     if (user) {
-      setDismissedProfileUserId(null)
       if (status === 'error') reloadProfile()
       return
     }
@@ -43,10 +41,10 @@ export function useAccountDialogs({ onLoginRequested, onNicknameChanged, onAccou
     target?.focus()
   }
 
-  function handleNicknameSaved(updated) {
+  function handleProfileSaved(updated) {
     if (!isCurrentSession()) return
     updateProfile(updated)
-    onNicknameChanged(updated)
+    onProfileChanged(updated)
   }
 
   function handleAccountDeleted(confirmed = true) {
@@ -66,6 +64,7 @@ export function useAccountDialogs({ onLoginRequested, onNicknameChanged, onAccou
       if (error) throw error
       setLoginOpen(false)
       onLoginRequested(null)
+      return true
     } catch (error) {
       onError(error instanceof Error ? error.message : 'ログアウトに失敗しました。')
     } finally {
@@ -81,7 +80,6 @@ export function useAccountDialogs({ onLoginRequested, onNicknameChanged, onAccou
         settingsReturnFocus.current = event.currentTarget
         setSettingsOpen(true)
       },
-      onProfileSetup: () => setDismissedProfileUserId(null),
       signingOut,
       onSignOut: handleSignOut,
     },
@@ -96,11 +94,13 @@ export function useAccountDialogs({ onLoginRequested, onNicknameChanged, onAccou
       },
       settings: user && profile && {
         open: settingsOpen, user, profile, returnFocusRef: settingsReturnFocus,
-        onClose: () => setSettingsOpen(false), onSaved: handleNicknameSaved, onDeleted: handleAccountDeleted,
+        deletionOnly: status === 'missing',
+        onClose: () => setSettingsOpen(false), onSaved: handleProfileSaved, onDeleted: handleAccountDeleted,
       },
       profileSetup: user && {
-        open: hasUniversityEmail && status === 'missing' && dismissedProfileUserId !== user.id,
-        user, onClose: () => setDismissedProfileUserId(user.id), onSaved: reloadProfile,
+        open: hasUniversityEmail && status === 'missing' && !settingsOpen,
+        onRequestDeletion: () => setSettingsOpen(true),
+        user, profile, onSignOut: handleSignOut, signingOut, onSaved: handleProfileSaved,
       },
       notice,
       profileFailed: Boolean(user && status === 'error'),
