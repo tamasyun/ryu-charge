@@ -60,8 +60,8 @@ beforeEach(async () => {
 
 afterEach(() => { cleanup(); vi.unstubAllEnvs(); vi.unstubAllGlobals() })
 
-async function open(section) {
-  const props = { open: true, user, profile, onClose: vi.fn(), onSaved: vi.fn(), onDeleted: vi.fn(), returnFocusRef: { current: null } }
+async function open(section, deletionOnly = false) {
+  const props = { open: true, user, profile, deletionOnly, onClose: vi.fn(), onSaved: vi.fn(), onDeleted: vi.fn(), returnFocusRef: { current: null } }
   await act(async () => render(<AccountSettingsDialog {...props} />))
   if (section) await act(async () => fireEvent.click(screen.getByRole('button', { name: section, exact: true })))
   return props
@@ -243,4 +243,11 @@ it('opens an item menu first and shows only the selected settings screen', async
   expect(screen.getByRole('heading', { name: 'iPhone' })).toBeTruthy()
   expect(screen.queryByLabelText('ニックネーム')).toBeNull()
   expect(screen.queryByTestId('captcha')).toBeNull()
+})
+
+it('allows legacy users to reach deletion before publishing their faculty', async () => {
+  await open(null, true)
+  expect(await screen.findByRole('button', { name: '削除用コードを送信' })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'アカウント設定に戻る' })).toBeNull()
+  expect(mock.send).not.toHaveBeenCalled()
 })

@@ -3,46 +3,57 @@ import { Dialog } from '@base-ui/react/dialog'
 import { supabase } from '../../lib/supabase'
 import { createAccountService } from '../../services/account'
 import NicknameField from './NicknameField'
+import FacultyField from './FacultyField'
 import './LoginDialog.css'
 
 const account = createAccountService(supabase)
 
-export default function ProfileDialog({ open, user, onClose, onSaved }) {
-  const [nickname, setNickname] = useState('')
+export default function ProfileDialog({ open, user, profile, onRequestDeletion, onSignOut, signingOut, onSaved }) {
+  const initialName = user.user_metadata?.nickname
+  const [nickname, setNickname] = useState(typeof initialName === 'string' ? initialName : '')
+  const [faculty, setFaculty] = useState(null)
   const [busy, setBusy] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
+  const disabled = busy || signingOut
 
   async function handleSave(event) {
     event.preventDefault()
-    if (busy) return
+    if (disabled || !faculty) return
     setBusy(true)
     setErrorMessage('')
     try {
-      await account.initializeProfile(user, nickname)
-      onSaved()
-    } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : '保存できませんでした。もう一度お試しください。')
+      const updated = profile
+        ? await account.updateFaculty(user, faculty)
+        : await account.initializeProfile(user, nickname, faculty.id)
+      onSaved(updated)
+    } catch {
+      setErrorMessage('プロフィールを保存できませんでした。もう一度お試しください。')
     } finally {
       setBusy(false)
     }
   }
 
   return (
-    <Dialog.Root open={open} onOpenChange={nextOpen => { if (!nextOpen && !busy) onClose() }}>
+    <Dialog.Root open={open}>
       <Dialog.Portal>
         <Dialog.Backdrop className="login-overlay" />
         <Dialog.Viewport className="login-viewport">
-          <Dialog.Popup className="login-dialog">
+          <Dialog.Popup className="login-dialog" aria-describedby={undefined}>
             <div className="login-dialog-header">
-              <Dialog.Title>ニックネームを設定</Dialog.Title>
-              <Dialog.Close className="login-close" aria-label="閉じる" disabled={busy}>×</Dialog.Close>
+              <Dialog.Title>{profile ? '所属学部を設定' : 'プロフィールを設定'}</Dialog.Title>
             </div>
             <form className="login-form" onSubmit={handleSave}>
-              <p>投稿する前に、ニックネームを設定してください。</p>
-              <NicknameField value={nickname} onChange={setNickname} disabled={busy} autoFocus />
-              <button className="login-submit" type="submit" disabled={busy}>
-                {busy ? '保存中...' : 'ニックネームを保存'}
+              {!profile && <NicknameField value={nickname} onChange={setNickname} disabled={disabled} autoFocus />}
+              <FacultyField value={faculty?.id ?? ''} onChange={setFaculty} disabled={disabled} />
+              <button className="login-submit" type="submit" disabled={disabled || !faculty}>
+                {busy ? '保存中...' : '保存して続ける'}
               </button>
+              <button className="login-secondary" type="button" disabled={disabled}
+                onClick={async () => {
+                  if (!await onSignOut()) setErrorMessage('ログアウトできませんでした。もう一度お試しください。')
+                }}>ログアウト</button>
+              {profile && <button className="login-secondary" type="button" disabled={disabled}
+                onClick={onRequestDeletion}>アカウント削除</button>}
               {errorMessage && <p className="login-error" role="alert">{errorMessage}</p>}
             </form>
           </Dialog.Popup>

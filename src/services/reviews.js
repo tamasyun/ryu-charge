@@ -1,5 +1,5 @@
 import { getDataAccess } from '../lib/supabase'
-import { fetchAuthorNames } from './profiles'
+import { fetchAuthors } from './profiles'
 import { createPhotoUploader } from './photoUpload.js'
 import { createReviewDeleter } from './reviewDeletion.js'
 
@@ -14,10 +14,10 @@ export async function fetchReviews(roomId) {
     .order('created_at', { ascending: false })
 
   if (error) throw error
-  const authorNames = await fetchAuthorNames((data ?? []).map(review => review.user_id), access)
+  const authors = await fetchAuthors((data ?? []).map(review => review.user_id), access)
   check?.()
   const local = demo ? demo.reviews(roomId) : []
-  return [...local.reverse(), ...(data ?? []).map(review => ({ ...review, author_nickname: authorNames.get(review.user_id) }))]
+  return [...local.reverse(), ...(data ?? []).map(review => ({ ...review, ...authors.get(review.user_id) }))]
 }
 
 // 写真付きレビューはアップロードからDB登録・失敗時の回収まで一括して扱う。
@@ -32,7 +32,7 @@ export async function createReview({ roomId, rating, comment, imageFile = null }
     }
     check()
     const [review] = demo.add('reviews', [{ room_id: roomId, rating, comment, image_url: imageUrl }])
-    return { ...review, author_nickname: demo.profile().nickname }
+    return { ...review, ...demo.author() }
   }
   if (imageFile) {
     await createPhotoUploader(client)({

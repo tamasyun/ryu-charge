@@ -58,7 +58,7 @@ export default function ReviewList({ reviews = [], loading, failed, currentUserI
             <span className="review-stars" aria-label={`${review.rating}つ星`}>
               {'★'.repeat(review.rating)}{'☆'.repeat(5 - review.rating)}
             </span>
-            <span className="contributor-name">{authorLabel(review.author_nickname)}</span>
+            <span className="contributor-name">{authorLabel(review)}</span>
             <div className="review-item-actions">
               <time dateTime={review.created_at}>
                 {new Date(review.created_at).toLocaleDateString('ja-JP')}

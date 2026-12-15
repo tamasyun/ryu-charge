@@ -37,7 +37,7 @@ function fixture() {
   }
 }
 
-const user = { id: 'user-1', email: 'student@ie.u-ryukyu.ac.jp', user_metadata: { nickname: '  りゅう  ' } }
+const user = { id: 'user-1', email: 'student@ie.u-ryukyu.ac.jp', user_metadata: { faculty_id: 'science', nickname: '  りゅう  ' } }
 
 test('login forbids automatic signup and never submits a nickname', async () => {
   const { account, requests } = fixture()
@@ -47,16 +47,16 @@ test('login forbids automatic signup and never submits a nickname', async () => 
 
 test('signup sends a normalized nickname, and resending preserves the registration request', async () => {
   const { account, requests } = fixture()
-  const request = { email: user.email, mode: 'signup', nickname: '　りゅう　' }
+  const request = { email: user.email, mode: 'signup', facultyId: 'science', nickname: '　りゅう　' }
   await account.sendCode(request)
   await account.sendCode(request)
-  assert.deepEqual(requests, Array(2).fill({ email: user.email, options: { shouldCreateUser: true, data: { nickname: 'りゅう' } } }))
+  assert.deepEqual(requests, Array(2).fill({ email: user.email, options: { shouldCreateUser: true, data: { nickname: 'りゅう', faculty_id: 'science' } } }))
 })
 
 test('invalid names, modes and university lookalike domains never reach the auth API', async () => {
   const { account, requests } = fixture()
   for (const nickname of ['', '　 ', 'あ'.repeat(21), '改\n行']) {
-    await assert.rejects(account.sendCode({ email: user.email, mode: 'signup', nickname }))
+    await assert.rejects(account.sendCode({ email: user.email, mode: 'signup', facultyId: 'science', nickname }))
   }
   await assert.rejects(account.sendCode({ email: 'x@u-ryukyu.ac.jp.example.com', mode: 'login' }))
   await assert.rejects(account.sendCode({ email: user.email, mode: 'other' }))
@@ -69,14 +69,14 @@ test('invalid names, modes and university lookalike domains never reach the auth
 test('login and signup pass each fresh CAPTCHA token without changing OTP options', async () => {
   for (const mode of ['login', 'signup']) {
     const { account, requests } = fixture()
-    const request = { email: user.email, mode, nickname: '　りゅう　' }
+    const request = { email: user.email, mode, facultyId: 'science', nickname: '　りゅう　' }
     await account.sendCode({ ...request, captchaToken: 'first-token' })
     await account.sendCode({ ...request, captchaToken: 'resend-token' })
     assert.deepEqual(requests, ['first-token', 'resend-token'].map(captchaToken => ({
       email: user.email,
       options: {
         shouldCreateUser: mode === 'signup',
-        ...(mode === 'signup' ? { data: { nickname: 'りゅう' } } : {}),
+        ...(mode === 'signup' ? { data: { nickname: 'りゅう', faculty_id: 'science' } } : {}),
         captchaToken,
       },
     })))
@@ -112,16 +112,18 @@ test('both modes use the same eight-digit OTP verification and propagate auth fa
 
 test('verified signup initializes a public profile and survives a reload', async () => {
   const { account, profiles } = fixture()
-  assert.deepEqual(await account.loadProfile(user), { id: user.id, nickname: 'りゅう' })
+  assert.deepEqual(await account.loadProfile(user), { id: user.id, nickname: 'りゅう', faculty_id: 'science' })
   assert.equal(profiles.size, 1)
-  assert.deepEqual(await account.loadProfile(user), { id: user.id, nickname: 'りゅう' })
+  assert.deepEqual(await account.loadProfile(user), { id: user.id, nickname: 'りゅう', faculty_id: 'science' })
 })
 
 test('re-registration and concurrent initial setup preserve an existing nickname', async () => {
   const { account, profiles } = fixture()
-  profiles.set(user.id, { id: user.id, nickname: '元の名前' })
+  profiles.set(user.id, { id: user.id, nickname: '元の名前', faculty_id: 'engineering' })
   assert.equal((await account.loadProfile(user)).nickname, '元の名前')
-  assert.equal((await account.initializeProfile(user, '別名')).nickname, '元の名前')
+  assert.deepEqual(await account.initializeProfile(user, '別名', 'science'), {
+    id: user.id, nickname: '元の名前', faculty_id: 'engineering',
+  })
   assert.equal(profiles.size, 1)
 })
 
@@ -131,8 +133,20 @@ test('legacy accounts require initial setup and failed saves can be retried', as
   assert.equal(await f.account.loadProfile(legacy), null)
   const error = new Error('database unavailable')
   f.failProfile(error)
-  await assert.rejects(f.account.initializeProfile(legacy, 'りゅう'), error)
+  await assert.rejects(f.account.initializeProfile(legacy, 'りゅう', 'science'), error)
   f.failProfile(null)
-  assert.equal((await f.account.initializeProfile(legacy, 'りゅう')).nickname, 'りゅう')
+  assert.equal((await f.account.initializeProfile(legacy, 'りゅう', 'science')).nickname, 'りゅう')
   assert.equal(f.profiles.size, 1)
+})
+
+test('signup and profile setup require a faculty, while login ignores signup details', async () => {
+  const { account, requests, profiles } = fixture()
+  for (const facultyId of [null, undefined, '', ' ', 1]) {
+    await assert.rejects(account.sendCode({ email: user.email, mode: 'signup', nickname: 'りゅう', facultyId }), /学部/)
+    await assert.rejects(account.initializeProfile(user, 'りゅう', facultyId), /学部/)
+  }
+  assert.equal(await account.loadProfile({ ...user, user_metadata: { nickname: 'りゅう' } }), null)
+  assert.equal(profiles.size, 0)
+  await account.sendCode({ email: user.email, mode: 'login', facultyId: 'science' })
+  assert.deepEqual(requests, [{ email: user.email, options: { shouldCreateUser: false } }])
 })

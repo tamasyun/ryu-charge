@@ -2,11 +2,11 @@ BEGIN;
 
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SET LOCAL search_path = public, extensions;
-SELECT plan(9);
+SELECT plan(12);
 
-SELECT is(public.enforce_ryukyu_email_signup('{"user":{"email":"student@u-ryukyu.ac.jp"}}'),
+SELECT is(public.enforce_ryukyu_email_signup('{"user":{"user_metadata":{"faculty_id":"engineering"},"email":"student@u-ryukyu.ac.jp"}}'),
   '{}'::jsonb, 'Allows the university domain');
-SELECT is(public.enforce_ryukyu_email_signup('{"user":{"email":"student+tag@IE.U-RYUKYU.AC.JP"}}'),
+SELECT is(public.enforce_ryukyu_email_signup('{"user":{"user_metadata":{"faculty_id":"engineering"},"email":"student+tag@IE.U-RYUKYU.AC.JP"}}'),
   '{}'::jsonb, 'Allows a university subdomain regardless of case');
 
 SELECT is(
@@ -21,6 +21,17 @@ FROM (VALUES
   ('student@u-ryukyu.ac.jp@example.net', 'Denies an invalid address'),
   (NULL, 'Denies signup without an email address')
 ) AS cases(email, description);
+
+SELECT is(
+  public.enforce_ryukyu_email_signup(jsonb_build_object('user', jsonb_build_object(
+    'email', 'student@u-ryukyu.ac.jp', 'user_metadata', jsonb_build_object('faculty_id', faculty)
+  ))) #>> '{error,http_code}', '400', description
+)
+FROM (VALUES
+  (NULL, 'Denies missing faculty'),
+  ('engineering-department', 'Denies a department'),
+  ('unknown', 'Denies an unknown faculty')
+) AS cases(faculty, description);
 
 SELECT ok(has_function_privilege('supabase_auth_admin', 'public.enforce_ryukyu_email_signup(jsonb)', 'EXECUTE'),
   'Supabase Auth can execute the hook');

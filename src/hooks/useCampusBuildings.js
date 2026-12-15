@@ -14,9 +14,9 @@ export function useCampusBuildings({ buildingId, roomId }) {
   const building = buildings.find(record => record.id === buildingId) ?? null
   const room = building?.rooms.find(record => record.id === roomId) ?? null
 
-  function updateAuthorNickname({ id, nickname }) {
+  function updateAuthorProfile({ id, nickname, faculty }) {
     function updateAuthor(record) {
-      return record.user_id === id ? { ...record, author_nickname: nickname } : record
+      return record.user_id === id ? { ...record, author_nickname: nickname, author_faculty: faculty?.name } : record
     }
 
     queryClient.setQueryData(queryKey, items => items?.map(building => ({
@@ -33,7 +33,7 @@ export function useCampusBuildings({ buildingId, roomId }) {
   if (query.isSuccess && building && roomId && !room) selectionError = '指定された教室が見つかりません。'
 
   return {
-    buildings, building, room, selectionError, updateAuthorNickname,
+    buildings, building, room, selectionError, updateAuthorProfile,
     error: query.isError ? query.error?.message || '建物を取得できませんでした。' : '',
     refresh: () => queryClient.invalidateQueries({ queryKey }, { throwOnError: true }),
   }

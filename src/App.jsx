@@ -34,8 +34,8 @@ function AppContent() {
   const setPostingIntent = usePostingIntent(canPost, buildings, resumePosting)
   const account = useAccountDialogs({
     onLoginRequested: setPostingIntent,
-    onNicknameChanged: updated => {
-      campus.updateAuthorNickname(updated)
+    onProfileChanged: updated => {
+      campus.updateAuthorProfile(updated)
       reviews.refreshReviews()
       void posts.refreshRoomAccess()
     },
