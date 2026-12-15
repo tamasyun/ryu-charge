@@ -1,14 +1,14 @@
 import { useRef, useState } from 'react'
 import { Slider } from '@base-ui/react/slider'
 import { WEEKDAYS } from '../../utils/roomAccess.js'
-import { changePeriods, DAY, hoursLabel, mergeWeeklyHours, STEP, time } from '../../utils/weeklyHours.js'
+import { editPeriod, DAY, hoursLabel, mergeWeeklyHours, STEP, time } from '../../utils/weeklyHours.js'
 import './WeeklyHours.css'
 
 const DEFAULT_HOURS = [9 * 60, 17 * 60]
 const slots = Array.from({ length: DAY / STEP + 1 }, (_, i) => i * STEP)
 const percent = minutes => `${minutes / DAY * 100}%`
 
-function TimeBar({ day, hours, onChange }) {
+function TimeBar({ day, hours, onChange, otherPeriods = [] }) {
   const drag = useRef(null)
   const track = useRef(null)
   const [start, end] = hours
@@ -34,6 +34,8 @@ function TimeBar({ day, hours, onChange }) {
       minStepsBetweenValues={1} thumbCollisionBehavior="none" onValueChange={onChange}>
       <Slider.Control className="hours-control">
         <Slider.Track className="hours-track">
+          {otherPeriods.map(({ start, end }, i) => <span key={i} className="hours-fill hours-inactive-fill"
+            style={{ left: percent(start), width: percent(end - start) }} aria-hidden="true" />)}
           <Slider.Indicator className="hours-fill" />
           {['開始', '終了'].map((name, i) => (
             <Slider.Thumb key={name} index={i} className="hours-thumb"
@@ -75,48 +77,82 @@ function HourAxis() {
 }
 
 function WeekEditor({ available, periods, onChange }) {
+  const [selected, setSelected] = useState({})
   const [expanded, setExpanded] = useState(null)
-  const previous = useRef([])
   const title = available ? '利用可能' : '利用不可'
-  function change(days, hours) {
-    onChange(changePeriods(periods, days, available, hours))
-  }
+
   return <fieldset className="weekly-hours" data-state={available ? 'open' : 'closed'}>
     <legend><i className="hours-key" />{title}な時間帯</legend>
     <HourAxis />
     {WEEKDAYS.map((day, index) => {
       const number = index + 1
-      const period = periods.find(p => p.day === number && p.available === available)
-      const hours = period && [period.start, period.end]
-      const update = next => change([number], next)
-      function toggle() {
-        if (hours) previous.current[index] = hours
-        update(hours ? null : previous.current[index] ?? (available ? DEFAULT_HOURS : [720, 780]))
+      const matches = periods.map((period, i) => ({ period, i }))
+        .filter(({ period }) => period.day === number && period.available === available)
+      const chosen = Math.min(selected[number] ?? 0, Math.max(0, matches.length - 1))
+      const current = matches[chosen]
+      const hours = current && [current.period.start, current.period.end]
+      function update(next) {
+        onChange(editPeriod(periods, current.i, { day: number, available, start: next[0], end: next[1] }))
+      }
+      function add() {
+        if (matches.length >= 96) return
+        const occupied = matches.map(({ period }) => period)
+        const preferred = available ? DEFAULT_HOURS : [720, 780]
+        const free = (start, end) => occupied.every(p => end <= p.start || start >= p.end)
+        const start = slots.find(value => value < DAY && free(value, value + STEP))
+        if (start == null && matches.length) return
+        const next = free(...preferred) ? preferred : [start, start + STEP]
+        onChange(editPeriod(periods, -1, { day: number, available, start: next[0], end: next[1] }))
+        setSelected(s => ({ ...s, [number]: matches.length }))
+        setExpanded(null)
+      }
+      function remove() {
+        onChange(editPeriod(periods, current.i, null))
+        setSelected(s => ({ ...s, [number]: Math.max(0, chosen - 1) }))
         setExpanded(null)
       }
       return <div key={day} className="hours-day">
         <div className="hours-row">
           <button type="button" className="hours-toggle" aria-pressed={!!hours}
-            aria-label={`${day}曜日の${title}`} onClick={toggle}>{day}</button>
+            aria-label={`${day}曜日の${title}`} onClick={() => hours ? setExpanded(expanded === index ? null : index) : add()}>{day}</button>
           {hours ? <>
-            <TimeBar day={day} hours={hours} onChange={update} />
+            <div className="hours-edit-track">
+              <TimeBar day={day} hours={hours} onChange={update} otherPeriods={matches.filter((_, i) => i !== chosen).map(({ period }) => period)} />
+            </div>
             <button type="button" className="hours-value" aria-expanded={expanded === index}
               aria-label={`${day}曜日 ${hoursLabel(...hours)}を調整`}
               onClick={() => setExpanded(expanded === index ? null : index)}>{hoursLabel(...hours)}</button>
-          </> : <button type="button" className="hours-empty" aria-label={`${day}曜日に${title}の時間を追加`} onClick={toggle}>
+          </> : <button type="button" className="hours-empty" aria-label={`${day}曜日に${title}の時間を追加`} onClick={add}>
             <span className="hours-track" />＋ 設定
           </button>}
         </div>
+        {hours && <div className="hours-period-actions">
+          {matches.length > 1 && matches.map(({ period, i }, position) => (
+            <button key={i} type="button" aria-pressed={position === chosen}
+              onClick={() => setSelected(s => ({ ...s, [number]: position }))}>{hoursLabel(period.start, period.end)}</button>
+          ))}
+          <button type="button" aria-label={`${day}曜日の${title}時間帯を追加`} onClick={add}
+            disabled={matches.length >= 96 || !slots.some(s => s < DAY && matches.every(({ period: p }) => s + STEP <= p.start || s >= p.end))}>＋ 時間帯</button>
+          <button type="button" aria-label={`${day}曜日の選択中の${title}時間帯を削除`} onClick={remove}>削除</button>
+        </div>}
         {hours && expanded === index && <TimeOptions day={day} hours={hours} onChange={update}
-          onCopy={() => { change([1, 2, 3, 4, 5], hours); setExpanded(null) }} />}
+          onCopy={() => {
+            let next = periods
+            for (const target of [1, 2, 3, 4, 5]) {
+              if (target === number) continue
+              if (next.some(p => p.day === target && p.available === available && p.start === hours[0] && p.end === hours[1])) continue
+              next = editPeriod(next, -1, { day: target, available, start: hours[0], end: hours[1] })
+            }
+            onChange(next)
+            setExpanded(null)
+          }} />}
       </div>
     })}
   </fieldset>
 }
-
 export function WeeklyHoursFields({ periods, onChange }) {
   return <>
-    <p className="form-note">曜日を押して時間帯を追加し、棒の両端や時刻で調整できます。重なった部分は最後に変更した情報が優先されます。</p>
+    <p className="form-note">曜日を押して時間帯を追加し、棒の両端や時刻で調整できます。「＋ 時間帯」で同じ曜日に追加できます。重なった部分は最後に変更した情報が優先されます。</p>
     <WeekEditor available periods={periods} onChange={onChange} />
     <WeekEditor available={false} periods={periods} onChange={onChange} />
   </>

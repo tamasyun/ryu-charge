@@ -27,6 +27,17 @@ export function changePeriods(periods, days, available, hours, now = Date.now())
   return [...keep, ...days.map(day => ({ day, available, start: hours[0], end: hours[1], updatedAt }))]
 }
 
+// 各曜日・状態に複数の時間帯を保持する。配列上の位置で編集対象を区別する。
+export function editPeriod(periods, index, period, now = Date.now()) {
+  const current = periods[index]
+  if (period && current && current.day === period.day && current.available === period.available &&
+      current.start === period.start && current.end === period.end) return periods
+  if (!period) return periods.filter((_, i) => i !== index)
+  const updatedAt = periods.reduce((latest, p) => Math.max(latest, p.updatedAt + 1), now)
+  const next = { ...period, updatedAt }
+  return index < 0 ? [...periods, next] : periods.map((p, i) => i === index ? next : p)
+}
+
 // [開始, 終了) の重複だけを上書きする。空白は利用不可と区別して残す。
 export function mergeWeeklyHours(posts) {
   const periods = posts.flatMap(periodsOf).sort((a, b) => a.updatedAt - b.updatedAt)

@@ -22,7 +22,7 @@ export default function RoomAccessList({ data, failed, userId, saving, onEdit, o
         <article className="room-access-post" key={post.id}>
           <div>
             {data.weekly ? periodsOf(post).map(({ day, available, start, end }) => (
-              <p key={`${day}-${available}`}>{WEEKDAYS[day - 1]}曜 {available ? '利用可能' : '利用不可'} {hoursLabel(start, end)}</p>
+              <p key={`${day}-${available}-${start}-${end}`}>{WEEKDAYS[day - 1]}曜 {available ? '利用可能' : '利用不可'} {hoursLabel(start, end)}</p>
             )) : <>
               <strong>{label}</strong>
               <p>{post.academic_unit_ids.map(id => data.names.get(id) ?? '所属不明').join('、')}</p>

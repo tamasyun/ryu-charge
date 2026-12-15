@@ -141,3 +141,10 @@ fieldset.weekly-hours { border: 0; padding: 0; margin: 0; min-width: 0; }
 .hours-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .hours-posts summary { cursor: pointer; color: var(--map-blue); font-size: 13px; padding: 8px 0; }
 .hours-posts .room-access-post p { margin: 2px 0; }
+
+.hours-edit-track { min-width: 0; }
+.hours-inactive-fill { opacity: .35; pointer-events: none; }
+.hours-period-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 10px; padding: 0 0 5px; }
+.hours-period-actions button { min-height: 32px; padding: 3px 5px; }
+.hours-period-actions button[aria-pressed=true] { font-weight: 700; text-decoration: underline; }
+.hours-period-actions button:disabled { opacity: .45; cursor: default; }
