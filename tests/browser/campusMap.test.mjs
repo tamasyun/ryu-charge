@@ -334,3 +334,77 @@ test('building and room URLs survive reload and follow browser history', async (
     await browser.close()
   }
 })
+
+for (const [label, browserType, viewport] of [
+  ['Chrome desktop', chromium, { width: 1280, height: 800 }],
+  ['WebKit mobile', webkit, { width: 375, height: 812 }],
+]) {
+  test(`${label}: campus search opens buildings and rooms and restores the results`, async () => {
+    const browser = await browserType.launch()
+    try {
+      const page = await browser.newPage({ viewport })
+      page.setDefaultTimeout(10000)
+      await mockMapRequests(page, [
+        { ...buildings[0], rooms: [
+          { id: 'r1', name: 'Ａ１０１教室', floor: 1, outlets: [{ id: 'o1', ac_ports: null }] },
+          { id: 'r2', name: 'A102', floor: 1, outlets: [] },
+        ] },
+        { ...buildings[1], rooms: [{ id: 'r3', name: 'A101', floor: 2, outlets: [] }] },
+        buildings[2],
+      ])
+      await page.goto(baseURL)
+      const field = page.getByRole('searchbox', { name: '建物名・教室名で検索' })
+      const buildingList = page.getByRole('list', { name: '建物の検索結果' })
+      const roomList = page.getByRole('list', { name: '教室の検索結果' })
+      const back = page.getByRole('button', { name: '← 検索結果に戻る' })
+      await field.fill('該当なし')
+      await page.getByText('該当する建物・教室はありません').waitFor()
+      assert.equal(await page.getByRole('button', { name: '絞り込み' }).count(), 0)
+      await field.fill('理学')
+      await buildingList.getByRole('button', { name: '理学部棟' }).click()
+      await page.getByText('教室はまだ登録されていません。').waitFor()
+      await back.click()
+      assert.equal(await field.inputValue(), '理学')
+      await field.fill('a 10')
+      assert.equal(await buildingList.count(), 0)
+      assert.equal(await roomList.getByRole('button').count(), 3)
+
+      await field.fill('１')
+      await page.getByText('建物 1件・教室 3件').waitFor()
+      const building = buildingList.getByRole('button', { name: '工学部1号館' })
+      const room = roomList.getByRole('button', { name: /Ａ１０１教室.*工学部1号館/ })
+      if (viewport.width < 761) {
+        await page.waitForFunction(() => document.querySelector('.sheet-visible-area').getBoundingClientRect().height > innerHeight * 0.84)
+      }
+      if (process.env.MAP_SCREENSHOTS_DIR) {
+        await page.screenshot({ path: `${process.env.MAP_SCREENSHOTS_DIR}/${label.replaceAll(' ', '-')}-search.png` })
+      }
+      await building.click()
+      assert.equal(new URL(page.url()).search, '?building=eng-1')
+      await page.getByRole('button', { name: /A102/ }).click()
+      await page.getByRole('button', { name: '← 教室一覧に戻る' }).click()
+      await back.click()
+      await room.click()
+      await page.getByRole('heading', { name: /Ａ１０１教室/ }).waitFor()
+      assert.equal(new URL(page.url()).search, '?building=eng-1&room=r1')
+      await back.click()
+      await building.waitFor()
+      assert.equal(await field.inputValue(), '１')
+      await room.click()
+      await page.goBack()
+      await room.waitFor()
+      if (viewport.width < 761) {
+        await page.locator('.sheet-expanded').waitFor()
+        await page.getByRole('button', { name: '一覧を閉じる' }).click()
+        await page.getByRole('button', { name: '検索結果を開く' }).click()
+        await page.locator('.sheet-expanded').waitFor()
+        await room.waitFor()
+      }
+      await page.getByRole('button', { name: 'クリア' }).click()
+      assert.equal(await field.inputValue(), '')
+      assert.equal(await page.getByRole('list', { name: '建物一覧' }).getByRole('button').count(), 3)
+    } finally {
+      await browser.close()
+    }
+  })
+}

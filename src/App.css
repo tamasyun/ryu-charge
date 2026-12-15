@@ -203,7 +203,7 @@
   overscroll-behavior: contain;
 }
 
-.detail-content:has(> :not(.building-list, .room-detail)) {
+.detail-content:has(> :not(.building-list, .room-detail, .campus-search)) {
   padding-block: 16px;
 }
 

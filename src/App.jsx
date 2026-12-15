@@ -7,6 +7,7 @@ import AccountDialogs from './components/auth/AccountDialogs'
 import AppHeader from './components/auth/AppHeader'
 import CampusDetails, { BuildingPostButton } from './components/buildings/CampusDetails'
 import CampusLayout from './components/buildings/CampusLayout'
+import CampusDirectory from './components/buildings/CampusDirectory'
 import { useAccountDialogs } from './hooks/useAccountDialogs'
 import { useBuildingPosts } from './hooks/useBuildingPosts'
 import { useCampusBuildings } from './hooks/useCampusBuildings'
@@ -20,6 +21,9 @@ import { useRoomPhotos } from './hooks/useRoomPhotos'
 function AppContent() {
   const { authState, canPost, hasUniversityEmail } = useAuth()
   const [actionError, setActionError] = useState('')
+  const [query, setQuery] = useState('')
+  const [directRoomId, setDirectRoomId] = useState(null)
+  const searching = Boolean(query.trim())
   const campus = useCampusBuildings(useCampusSelection())
   const { buildings, building, room } = campus
   const panel = useCampusPanel(Boolean(building))
@@ -64,7 +68,8 @@ function AppContent() {
     posts.setIsOpen(false)
     setPostingIntent(null)
     setActionError('')
-    panel.restoreHeight()
+    if (searching && !building) panel.expand()
+    else panel.restoreHeight()
     panel.openDesktop()
   })
 
@@ -93,8 +98,9 @@ function AppContent() {
     }
   }
 
-  function selectBuilding(target) {
-    selectCampusLocation(target.id)
+  function selectBuilding(target, roomId = null) {
+    setDirectRoomId(roomId)
+    selectCampusLocation(target.id, roomId)
     reviews.reset()
     posts.setMode(target.rooms.length ? 'outlet' : 'room')
     posts.setIsOpen(false)
@@ -112,7 +118,8 @@ function AppContent() {
     selectCampusLocation(null)
     reviews.reset()
     posts.setIsOpen(false)
-    panel.restoreHeight()
+    if (searching) panel.expand()
+    else panel.restoreHeight()
   }
 
   function openBuildingList() {
@@ -161,6 +168,8 @@ function AppContent() {
     <div className="app">
       <AppHeader {...account.headerProps} onOverview={() => {
         openBuildingList()
+        setQuery('')
+        panel.restoreHeight()
         panel.requestOverview()
       }} />
 
@@ -172,7 +181,7 @@ function AppContent() {
       <CampusLayout
         map={{ buildings, selectedBuilding: building, isMobile, overviewRequest, onSelectBuilding: selectBuilding }}
         panel={{
-          ...panel.layoutProps, building, roomId: room?.id,
+          ...panel.layoutProps, building, searching, roomId: room?.id,
           onClose: closeDetails, onOpenDesktop: openBuildingList,
           footer: building && !reviewOpen && (
             <BuildingPostButton open={posts.isOpen} saving={posts.saving} onToggle={toggleBuildingPost} />
@@ -183,19 +192,16 @@ function AppContent() {
           <CampusDetails
             building={building} room={room} posts={posts} reviews={reviews} roomPhotoProps={photos.roomProps}
             reviewOpen={reviewOpen} onReview={openReview} onReviewLogin={requestReviewLogin}
+            backToSearch={searching && (!room || room.id === directRoomId)}
             onSelectRoom={selectRoom} onClose={closeDetails} onExpand={panel.expand}
           />
+        ) : campus.loading ? (
+          <p role="status">建物と教室を読み込み中…</p>
         ) : (
-          <ul className="building-list">
-            {buildings.map(record => (
-              <li key={record.id}>
-                <button type="button" onClick={() => selectBuilding(record)}>
-                  {record.name}
-                  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 4 4 4-4 4" /></svg>
-                </button>
-              </li>
-            ))}
-          </ul>
+          <CampusDirectory
+            buildings={buildings} query={query} onChange={setQuery}
+            onSelect={selectBuilding} onExpand={panel.expand}
+          />
         )}
       </CampusLayout>
     </div>

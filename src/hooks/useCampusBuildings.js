@@ -34,6 +34,7 @@ export function useCampusBuildings({ buildingId, roomId }) {
 
   return {
     buildings, building, room, selectionError, updateAuthorProfile,
+    loading: query.isPending,
     error: query.isError ? query.error?.message || '建物を取得できませんでした。' : '',
     refresh: () => queryClient.invalidateQueries({ queryKey }, { throwOnError: true }),
   }
