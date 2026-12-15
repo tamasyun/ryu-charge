@@ -30,3 +30,21 @@ test('newer reports override only their overlapping intervals', () => {
     { start: 630, end: 720, available: true },
   ])
 })
+
+test('legacy schedules and unknown gaps remain readable and equal-time changes follow the saved order', () => {
+  const legacy = { id: 'old', weekdays: [1, 3], starts_at: '09:00:00', ends_at: '17:00:00', created_at: '2026-11-01T00:00:00Z' }
+  const latest = { id: 'new', periods: [
+    { day: 1, available: false, start: 600, end: 660, updatedAt: 1800000000000 },
+    { day: 1, available: true, start: 630, end: 645, updatedAt: 1800000000000 },
+  ] }
+  const week = mergeWeeklyHours([latest, legacy])
+  assert.deepEqual(week[0], [
+    { start: 540, end: 600, available: true },
+    { start: 600, end: 630, available: false },
+    { start: 630, end: 645, available: true },
+    { start: 645, end: 660, available: false },
+    { start: 660, end: 1020, available: true },
+  ])
+  assert.deepEqual(week[1], [])
+  assert.deepEqual(week[2], [{ start: 540, end: 1020, available: true }])
+})

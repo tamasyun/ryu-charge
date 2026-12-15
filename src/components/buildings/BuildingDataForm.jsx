@@ -109,19 +109,19 @@ export default function BuildingDataForm({
           )}
         </>
       )}
-        <p className="form-note">
-          {weekly ? '利用可能・利用不可のどちらか一方だけでも追加できます。' : '* 必須項目。'}
-          {!record && !demoSession.isActive() && '登録した情報は他の利用者にも公開されます。'}
-          {!record && formMode === 'room' && '教室は投稿から1週間、編集・削除できます。'}
-        </p>
+      <p className="form-note">
+        {weekly ? '利用可能・利用不可のどちらか一方だけでも追加できます。' : '* 必須項目。'}
+        {!record && !demoSession.isActive() && '登録した情報は他の利用者にも公開されます。'}
+        {!record && formMode === 'room' && '教室は投稿から1週間、編集・削除できます。'}
+      </p>
       {invalid && (
         <p className="review-error" role="alert">
           {`${label}の入力内容を確認してください。`}
         </p>
       )}
-        <button type="submit" className="save-button" disabled={saving || (weekly && !periods.length)}>
-          {saving ? '保存中...' : record ? '保存する' : '追加する'}
-        </button>
+      <button type="submit" className="save-button" disabled={saving || (weekly && !periods.length)}>
+        {saving ? '保存中...' : record ? '保存する' : '追加する'}
+      </button>
       {onCancel && <button type="button" className="review-back" disabled={saving} onClick={onCancel}>キャンセル</button>}
     </form>
   )

@@ -60,7 +60,7 @@ function TimeOptions({ day, hours, onChange, onCopy }) {
             const next = Number(event.target.value)
             onChange(i ? [start, next] : [next, end])
           }}>
-          {slots.filter(value => i ? value > start : value < end).map(value =>
+          {[...new Set([...slots, hours[i]])].sort((a, b) => a - b).filter(value => i ? value > start : value < end).map(value =>
             <option key={value} value={value}>{time(value)}</option>)}
         </select>
       </label>
@@ -150,6 +150,7 @@ function WeekEditor({ available, periods, onChange }) {
     })}
   </fieldset>
 }
+
 export function WeeklyHoursFields({ periods, onChange }) {
   return <>
     <p className="form-note">曜日を押して時間帯を追加し、棒の両端や時刻で調整できます。「＋ 時間帯」で同じ曜日に追加できます。重なった部分は最後に変更した情報が優先されます。</p>

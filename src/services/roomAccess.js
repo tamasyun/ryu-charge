@@ -24,7 +24,9 @@ export async function fetchRoomAccess(roomId) {
     let { data, error } = await load(fields)
     if (schemaMissing(error) && fields !== legacyFields) {
       fields = legacyFields
-      ;({ data, error } = await load(fields))
+      const fallback = await load(fields)
+      data = fallback.data
+      error = fallback.error
     }
     if (error?.code === 'PGRST205') break
     if (error) throw error
