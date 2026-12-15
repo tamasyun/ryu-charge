@@ -37,7 +37,7 @@ test('weekly reports preserve legacy data and enforce ownership and server times
       "SELECT save_room_access('r1', ARRAY[1]::smallint[], '09:00', '17:00', ARRAY['engineering']) AS id"
     )
     await db.exec('RESET ROLE; RESET request.jwt.claims')
-    await runFile('supabase/proposals/weekly_room_access.sql')
+    await runFile('supabase/migrations/20261215080946_weekly_room_access.sql')
 
     const open = { day: 1, available: true, start: 540, end: 720, updatedAt: 99999999999999 }
     const closed = { day: 1, available: false, start: 600, end: 660, updatedAt: 0 }
