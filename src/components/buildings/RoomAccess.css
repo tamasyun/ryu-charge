@@ -5,8 +5,7 @@
   border: 0;
 }
 
-.room-access-fieldset legend,
-.room-access-section h4 {
+.room-access-fieldset legend {
   color: var(--text-h);
   font-size: 14px;
   font-weight: 600;
@@ -78,10 +77,6 @@
   overflow-wrap: anywhere;
 }
 
-.room-access-section h4 {
-  margin: 0 0 8px;
-}
-
 .room-access-section p {
   color: var(--text);
   font-size: 13px;
@@ -105,23 +100,7 @@
 }
 
 .room-access-overview { position: relative; }
-.room-access-overview:has([aria-expanded=false]) { padding-right: 26px; }
-.room-access-toggle[aria-expanded=false] .hours-chevron {
-  position: absolute;
-  right: 0;
-  top: 50%;
-  transform: translateY(-50%);
-}
-.room-access-overview h4 { font-size: 17px; }
-.room-access-empty {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-bottom: 8px;
-}
-.room-access-empty h4 { margin: 0; }
+.room-access-overview .room-post-button { position: relative; z-index: 3; }
 .room-access-toggle {
   display: flex;
   align-items: center;
@@ -133,28 +112,11 @@
   font: inherit;
   cursor: pointer;
 }
-.room-access-toggle { justify-content: space-between; width: 100%; }
 .room-access-toggle::after {
   content: '';
   position: absolute;
   inset: 0;
   z-index: 2;
 }
-.room-access-toggle svg, .room-access-add svg {
-  width: 18px;
-  height: 18px;
-  stroke: currentColor;
-  fill: none;
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.room-access-toggle[aria-expanded=true] svg { transform: rotate(180deg); }
-.room-access-toggle:hover svg { color: var(--map-action-text); }
-.room-access-add {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin-left: auto;
-}
-.room-access-add svg { width: 14px; height: 14px; }
+.room-access-toggle:focus-visible::after { outline: 2px solid var(--map-blue); }
+.room-access-overview:has(.room-access-toggle:hover) .hours-chevron { color: var(--map-blue); }

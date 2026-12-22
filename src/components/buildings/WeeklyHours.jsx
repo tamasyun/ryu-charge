@@ -160,7 +160,13 @@ export function WeeklyHoursFields({ periods, onChange }) {
   </>
 }
 
-function DayTimeline({ day, segments, now, width }) {
+function HoursChevron() {
+  return <svg className="hours-chevron" width="18" height="18" viewBox="0 0 16 16" aria-hidden="true">
+    <path d="m3 6 5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+}
+
+function DayTimeline({ day, segments, now, width, expanded }) {
   const today = now != null
   const current = today && segments.find(segment => segment.start <= now && now < segment.end)
   const state = current ? (current.available ? 'open' : 'closed') : 'unknown'
@@ -188,6 +194,7 @@ function DayTimeline({ day, segments, now, width }) {
         })}
         {today && <span className="hours-now" style={{ left: percent(now) }} />}
       </div>
+      {!expanded && <HoursChevron />}
       <span className="hours-sr">
         {segments.length ? segments.map(({ start, end, available }) =>
           hoursLabel(start, end) + (available ? ' 利用可能' : ' 利用不可')).join('、') : '情報なし'}
@@ -213,12 +220,13 @@ export function WeeklyHours({ posts, expanded }) {
       <span><i className="hours-key" />利用可能</span>
       <span data-state="closed"><i className="hours-key" />利用不可</span>
       <span data-state="unknown"><i className="hours-key" />情報なし</span>
+      {expanded && <HoursChevron />}
     </div>
     <div className="hours-days">
       {week.map((segments, i) => {
         const isToday = i === day
         if (!expanded && !isToday) return null
-        return <DayTimeline key={i} day={i} segments={segments} now={isToday ? minute : null} width={width} />
+        return <DayTimeline key={i} day={i} segments={segments} now={isToday ? minute : null} width={width} expanded={expanded} />
       })}
     </div>
   </div>

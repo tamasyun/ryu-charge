@@ -1,3 +1,4 @@
+import { AccountIcon } from '../InfoIcons'
 import { useAuth } from '../../auth/AuthContext'
 
 export default function AppHeader({ onOverview, openLogin, onAccountSettings, signingOut, onSignOut }) {
@@ -18,13 +19,15 @@ export default function AppHeader({ onOverview, openLogin, onAccountSettings, si
           <>
             {profileStatus === 'ready' ? (
               <button type="button" className="auth-nickname auth-nickname-button" title={profile.nickname}
-                aria-label={`${profile.nickname}のアカウント設定`} onClick={onAccountSettings}>{profile.nickname}</button>
+                aria-label={`${profile.nickname}のアカウント設定`} onClick={onAccountSettings}>
+                <AccountIcon name="nickname" />{profile.nickname}
+              </button>
             ) : profileStatus === 'error' ? (
               <button type="button" className="auth-button" onClick={reloadProfile}>再試行</button>
             ) : <span className="auth-status">{profileStatus === 'loading' ? '確認中...' : 'ログイン中'}</span>}
             {!hasUniversityEmail && <span className="auth-restricted">大学メール以外は投稿不可</span>}
             <button type="button" className="auth-button" disabled={signingOut} onClick={onSignOut}>
-              {signingOut ? '処理中...' : 'ログアウト'}
+              <AccountIcon name="logout" />{signingOut ? '処理中...' : 'ログアウト'}
             </button>
           </>
         ) : (

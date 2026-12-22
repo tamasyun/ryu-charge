@@ -25,3 +25,17 @@ export function StarIcon({ filled }) {
     <path d="m12 2 3 6.5 7 .9-5.2 4.9 1.4 7-6.2-3.5-6.2 3.5 1.4-7L2 9.4l7-.9Z" />
   </Icon>
 }
+
+const accountPaths = {
+  nickname: 'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21a8 7 0 0 1 16 0',
+  faculty: 'M2 9l10-5 10 5-10 5ZM6 11v6q6 5 12 0v-6M22 9v7',
+  passkeys: 'M13 14a6 6 0 1 0-3-3L3 18v3h4v-3h3v-2ZM16 8h.1',
+  requests: 'M11 21H4V3h12v4M8 8h4M8 12h2M13 17l7-7 2 2-7 7-3 1Z',
+  admin: 'M12 3 4 6v5q0 6 8 10 8-4 8-10V6ZM9 12l2 2 4-5',
+  delete: 'M3 6h18M10 3h4M6 6l1 15h10l1-15M10 10v7M14 10v7',
+  logout: 'M10 4H4v16h6M9 12h12m-5-5 5 5-5 5',
+}
+
+export function AccountIcon({ name }) {
+  return <Icon><path d={accountPaths[name]} /></Icon>
+}

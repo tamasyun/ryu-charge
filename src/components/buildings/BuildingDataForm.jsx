@@ -120,7 +120,7 @@ export default function BuildingDataForm({
         </p>
       )}
       <button type="submit" className="save-button" disabled={saving || (weekly && !periods.length)}>
-        {saving ? '保存中...' : record ? '保存する' : '追加する'}
+        {saving ? '保存中...' : record ? '保存する' : weekly ? '投稿する' : '追加する'}
       </button>
       {onCancel && <button type="button" className="review-back" disabled={saving} onClick={onCancel}>キャンセル</button>}
     </form>

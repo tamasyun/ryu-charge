@@ -6,6 +6,8 @@
 .account-back { min-width: 40px; min-height: 44px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--text-h); font: inherit; font-size: 30px; cursor: pointer; }
 .account-menu { display: grid; margin-top: 20px; }
 .account-menu button { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 60px; padding: 16px 4px; border: 0; border-bottom: 1px solid var(--border); background: transparent; color: var(--text-h); text-align: left; font: inherit; font-size: 16px; cursor: pointer; }
+.account-menu button .info-icon { flex: none; font-size: 19px; }
+.account-menu button .info-icon ~ span { margin-left: auto; }
 .account-menu button:last-child { border-bottom: 0; }
 .account-menu button:hover, .account-back:hover { background: var(--code-bg); }
 .account-menu button.account-menu-danger { color: var(--error); }
@@ -18,7 +20,7 @@
   box-sizing: border-box;
   width: 100%;
   border: 1px solid var(--border);
-  border-radius: 7px;
+  border-radius: var(--control-radius);
   background: var(--bg);
   color: var(--text-h);
   padding: 11px 12px;
@@ -31,6 +33,6 @@
 .account-passkey { display: grid; gap: 12px; margin-bottom: 16px; padding: 12px; border: 1px solid var(--border); border-radius: 8px; }
 .account-passkey h3 { margin: 0; overflow-wrap: anywhere; }
 .account-passkey small { color: var(--text); font-size: 12px; }
-.account-delete-button { padding: 12px; border: 0; border-radius: 7px; background: #b91c1c; color: white; font: inherit; cursor: pointer; }
+.account-delete-button { padding: 12px; border: 0; border-radius: var(--control-radius); background: #b91c1c; color: white; font: inherit; cursor: pointer; }
 .account-delete-button:disabled { opacity: 0.5; cursor: not-allowed; }
 .account-confirm { border-top: 1px solid var(--border); margin-top: 12px; }

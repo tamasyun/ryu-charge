@@ -201,3 +201,8 @@ fieldset.weekly-hours { border: 0; padding: 0; margin: 0; min-width: 0; }
   border-radius: 50%;
   box-shadow: 0 0 0 1px white;
 }
+
+.hours-timeline:has(.hours-chevron) { grid-template-columns: 3.3em minmax(0, 1fr) 18px; }
+.hours-chevron { color: var(--text-h); }
+.hours-legend { align-items: center; }
+.hours-legend .hours-chevron { margin-left: auto; transform: rotate(180deg); }

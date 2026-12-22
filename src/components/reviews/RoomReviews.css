@@ -3,19 +3,6 @@
   border-top: 1px solid var(--border);
 }
 
-.review-list-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-bottom: 12px;
-}
-.review-list-heading h4 {
-  margin: 0;
-  color: var(--text-h);
-  font-size: 17px;
-}
 .review-back {
   padding: 0;
   border: 0;
@@ -38,7 +25,7 @@
   width: 100%;
   padding: 10px;
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--control-radius);
   background: var(--bg);
   color: var(--text-h);
   font: inherit;

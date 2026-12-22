@@ -1,3 +1,4 @@
+import { StarIcon } from '../InfoIcons'
 import { fetchReviewLikes } from '../../services/reviewLikes'
 import { useQuery } from '@tanstack/react-query'
 import ReviewList from './ReviewList'
@@ -28,8 +29,8 @@ export default function RoomReviews({ roomId, savedInDemo, onWrite, onEdit, onLo
 
   return (
     <section className="room-reviews">
-      <div className="review-list-heading">
-        <h4>レビュー</h4>
+      <div className="room-section-heading">
+        <h4><StarIcon />レビュー</h4>
         <button
           type="button"
           className="room-post-button"

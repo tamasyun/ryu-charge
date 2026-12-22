@@ -522,7 +522,7 @@ for (const [label, browserType, viewport] of [
       assert.equal(icon.x + icon.width / 2, pinBox.x + pinBox.width / 2)
       assert.equal(icon.y + icon.height / 2, pinBox.y + pinBox.height / 2)
       await counts.getByText('現在利用可能 1教室').waitFor()
-      assert.equal(await counts.locator('.building-counts-open').evaluate(node => getComputedStyle(node).color), 'rgb(0, 122, 80)')
+      assert.equal(await counts.locator('.building-counts-open').evaluate(node => getComputedStyle(node).color), 'rgb(0, 101, 207)')
       const rooms = page.getByRole('list', { name: '教室一覧' })
       const openRoom = rooms.getByRole('button', { name: /101教室/ })
       await openRoom.getByText('評価 4.5（2件）').waitFor()
