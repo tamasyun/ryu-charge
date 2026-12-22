@@ -6,18 +6,21 @@ import { createAccountService } from '../../services/account'
 import { createAccountDeletionService } from '../../services/accountDeletion'
 import { createPasskeyService, passkeyErrorMessage, supportsPasskeys } from '../../services/passkeys'
 import { isValidNickname } from '../../utils/nickname'
+import { isAdmin } from '../../services/changeRequests'
+import { isUniversityEmail } from '../../utils/universityEmail'
 import FacultyField from './FacultyField'
 import NicknameField from './NicknameField'
 import { lazyFeature } from '../../utils/lazyFeature'
 import './LoginDialog.css'
 import './AccountSettingsDialog.css'
 
+const Requests = lazyFeature(() => import('../requests/Requests'))
 const DeleteAccountForm = lazyFeature(() => import('./DeleteAccountForm'))
 
 const account = createAccountService(supabase)
 const passkeys = createPasskeyService(supabase)
 const deletion = createAccountDeletionService(supabase)
-const titles = { menu: 'アカウント設定', nickname: 'ユーザー名変更', faculty: '所属学部の変更', passkeys: 'パスキー管理', delete: 'アカウント削除' }
+const titles = { menu: 'アカウント設定', requests: '変更リクエスト', admin: '管理者メニュー', nickname: 'ユーザー名変更', faculty: '所属学部の変更', passkeys: 'パスキー管理', delete: 'アカウント削除' }
 
 function PasskeyRow({ passkey, busy, onRename, onRemove }) {
   const id = useId()
@@ -56,10 +59,21 @@ function PasskeyRow({ passkey, busy, onRename, onRemove }) {
   </li>
 }
 
-function SettingsContent({ user, profile, deletionOnly, busy, setBusy, onSaved, onDeleted }) {
+function SettingsContent({ requestTarget, buildings, refresh, user, profile, deletionOnly, busy, setBusy, onSaved, onDeleted }) {
   const isDemo = isDemoEmail(user.email)
-  const menuItems = isDemo ? ['nickname', 'faculty'] : ['nickname', 'faculty', 'passkeys', 'delete']
-  const [view, setView] = useState(deletionOnly ? 'delete' : 'menu')
+  const [admin, setAdmin] = useState(null)
+  const eligible = !isDemo && !deletionOnly && isUniversityEmail(user.email)
+  useEffect(() => {
+    if (!eligible) return
+    let active = true
+    isAdmin(user.id).then(value => { if (active) setAdmin(value) })
+      .catch(() => { if (active) setAdmin(false) })
+    return () => { active = false }
+  }, [eligible, user.id])
+  const menuItems = isDemo ? ['nickname', 'faculty'] : ['nickname', 'faculty', 'passkeys',
+    ...(eligible ? ['requests'] : []), ...(admin ? ['admin'] : []), 'delete']
+  const [view, setView] = useState(deletionOnly ? 'delete' : requestTarget ? (requestTarget.admin ? 'admin' : 'requests') : 'menu')
+  const [initial, setInitial] = useState(requestTarget)
   const titleRef = useRef(null)
   const [faculty, setFaculty] = useState(null)
   const [nickname, setNickname] = useState(profile.nickname)
@@ -96,6 +110,7 @@ function SettingsContent({ user, profile, deletionOnly, busy, setBusy, onSaved, 
     setNotice('')
     setPasskeyError('')
     setFaculty(null)
+    setInitial(null)
     setView(next)
   }
 
@@ -162,6 +177,14 @@ function SettingsContent({ user, profile, deletionOnly, busy, setBusy, onSaved, 
         disabled={busy || (pending && item !== 'delete')} className={item === 'delete' ? 'account-menu-danger' : ''}
         onClick={() => navigate(item)}>{titles[item]}<span aria-hidden="true">›</span></button>)}
     </nav>}
+    {eligible && !pending && (view === 'requests' || view === 'admin') && (
+      view === 'admin' && !admin
+        ? <p role="status">{admin === null ? '確認中…' : '管理者権限を確認できません。'}</p>
+        : <Suspense fallback={<p role="status">読み込み中…</p>}>
+          <Requests admin={view === 'admin'} initial={initial} userId={user.id} buildings={buildings}
+            refresh={refresh} busy={busy} setBusy={setBusy} />
+        </Suspense>
+    )}
     {view === 'nickname' && <section className="account-section" aria-label="ユーザー名変更">
       <form className="account-form" onSubmit={saveNickname}>
         <NicknameField value={nickname} onChange={setNickname} disabled={busy || pending} />
@@ -203,14 +226,14 @@ function SettingsContent({ user, profile, deletionOnly, busy, setBusy, onSaved, 
   </>
 }
 
-export default function AccountSettingsDialog({ open, user, profile, deletionOnly = false, onClose, onSaved, onDeleted, returnFocusRef }) {
+export default function AccountSettingsDialog({ open, requestTarget, buildings, refresh, user, profile, deletionOnly = false, onClose, onSaved, onDeleted, returnFocusRef }) {
   const [busy, setBusy] = useState(false)
   return <Dialog.Root open={open} onOpenChange={next => { if (!next && !busy) onClose() }}>
     <Dialog.Portal>
       <Dialog.Backdrop className="login-overlay" />
       <Dialog.Viewport className="login-viewport">
         <Dialog.Popup className="login-dialog account-dialog" finalFocus={returnFocusRef} aria-describedby={undefined}>
-          <SettingsContent deletionOnly={deletionOnly} user={user} profile={profile} busy={busy} setBusy={setBusy} onSaved={onSaved} onDeleted={onDeleted} />
+          <SettingsContent requestTarget={requestTarget} buildings={buildings} refresh={refresh} deletionOnly={deletionOnly} user={user} profile={profile} busy={busy} setBusy={setBusy} onSaved={onSaved} onDeleted={onDeleted} />
         </Dialog.Popup>
       </Dialog.Viewport>
     </Dialog.Portal>

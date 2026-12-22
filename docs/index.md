@@ -7,7 +7,7 @@
 | ディレクトリ | 資料 |
 | --- | --- |
 | `system/` システム構成 | [全体構成](system/architecture.md) · [DB・RLS・Storage](system/database.md) |
-| `specs/` 機能仕様 | [地図・教室・コンセント](specs/campus-and-rooms.md) · [レビューと写真](specs/reviews-and-photos.md) · [アカウント](specs/accounts.md) · [デモアカウント](specs/demo-account.md) |
+| `specs/` 機能仕様 | [地図・教室・コンセント](specs/campus-and-rooms.md) · [レビューと写真](specs/reviews-and-photos.md) · [アカウント](specs/accounts.md) · [変更リクエスト](specs/change-requests.md) · [デモアカウント](specs/demo-account.md) |
 | `contracts/` インターフェース | [データアクセスと認証の契約](contracts/data-access.md) |
 | `design-docs/` 詳細設計 | [写真投稿の処理フロー](design-docs/photo-upload.md) · [機能別の依存関係案](design-docs/feature-dependencies.md) |
 | `decisions/` 設計判断 | [React＋Vite の SPA](decisions/0001-react-vite-spa.md) · [アカウント削除の JWT 検証](decisions/0002-delete-account-jwt.md) |

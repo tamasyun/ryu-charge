@@ -21,3 +21,7 @@ uri = "pg-functions://postgres/public/enforce_ryukyu_email_signup"
 # 新しいJWT署名鍵にも対応するため、関数内でAuth.getUserによる検証を必ず行う。
 [functions.delete-account]
 verify_jwt = false
+
+# Cron 専用。ハンドラーが独立した共有鍵を検証する。
+[functions.request-mail]
+verify_jwt = false

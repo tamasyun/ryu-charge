@@ -163,6 +163,8 @@
   border-bottom: 1px solid var(--panel-title-line);
 }
 
+.detail-header > .post-actions-trigger { margin-left: auto; }
+
 .detail-header h2 {
   margin: 0;
   font-size: 23px;

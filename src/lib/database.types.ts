@@ -39,6 +39,22 @@ export type Database = {
           },
         ]
       }
+      admins: {
+        Row: {
+          created_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       buildings: {
         Row: {
           id: string
@@ -58,6 +74,61 @@ export type Database = {
           latitude?: number
           longitude?: number
           name?: string
+        }
+        Relationships: []
+      }
+      change_requests: {
+        Row: {
+          action: string
+          applicant: string
+          created_at: string
+          handled_by: string | null
+          has_photo: boolean
+          id: string
+          kind: string
+          previous: string | null
+          proposed: string
+          reason: string
+          reply: string
+          status: string
+          target_id: string | null
+          target_label: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          applicant: string
+          created_at?: string
+          handled_by?: string | null
+          has_photo: boolean
+          id?: string
+          kind: string
+          previous?: string | null
+          proposed: string
+          reason: string
+          reply?: string
+          status?: string
+          target_id?: string | null
+          target_label: string
+          updated_at?: string
+        }
+        Update: {
+          action?: string
+          applicant?: string
+          created_at?: string
+          handled_by?: string | null
+          has_photo?: boolean
+          id?: string
+          kind?: string
+          previous?: string | null
+          proposed?: string
+          reason?: string
+          reply?: string
+          status?: string
+          target_id?: string | null
+          target_label?: string
+          updated_at?: string
         }
         Relationships: []
       }
@@ -117,6 +188,30 @@ export type Database = {
             columns: ['faculty_id']
             isOneToOne: false
             referencedRelation: 'academic_units'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      request_photos: {
+        Row: {
+          image: string
+          request_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          image: string
+          request_id: string
+        }
+        Update: {
+          image?: string
+          request_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'request_photos_request_id_fkey'
+            columns: ['request_id']
+            isOneToOne: true
+            referencedRelation: 'change_requests'
             referencedColumns: ['id']
           },
         ]
@@ -333,9 +428,19 @@ export type Database = {
     }
     Functions: {
       account_deletion_status: { Args: { p_user_id: string }; Returns: boolean }
+      ack_request_mail: { Args: { p_id: string }; Returns: undefined }
       claim_initial_passkey_enrollment: {
         Args: Record<PropertyKey, never>
         Returns: boolean
+      }
+      claim_request_mail: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          email: string
+          event: string
+          mail_id: string
+          request_id: string
+        }[]
       }
       delete_own_room_review: {
         Args: { p_delete_key: string; p_review_id: string }
@@ -355,6 +460,15 @@ export type Database = {
         Args: { p_user_id: string }
         Returns: undefined
       }
+      request_account_ready: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      resolve_change_request: {
+        Args: { p_action: string; p_id: string; p_reply?: string }
+        Returns: undefined
+      }
+      room_has_dependencies: { Args: { p_room: string }; Returns: boolean }
       save_room_access: {
         Args: {
           p_ends_at: string
@@ -363,6 +477,17 @@ export type Database = {
           p_starts_at: string
           p_unit_ids: string[]
           p_weekdays: number[]
+        }
+        Returns: string
+      }
+      submit_change_request: {
+        Args: {
+          p_action: string
+          p_kind: string
+          p_photo?: string
+          p_proposed: string
+          p_reason: string
+          p_target: string
         }
         Returns: string
       }

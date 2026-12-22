@@ -28,3 +28,7 @@ Storage は `review-images` と `room-photos` を使用します。両方とも�
 ## レビュー評価の集計
 
 教室一覧は `public.room_review_overview` から教室ごとのレビュー件数と得点合計を取得します。画面では合計を件数で割り、小数1桁で表示します。デモでは公開レビューの集計に端末内のレビューを加えます。ビューは `security_invoker = true` を指定しているため、呼び出したロールの権限と RLS が集計対象に適用されます。マイグレーション未適用の環境では、アプリが従来どおり個別のレビューを集計します。[集計のマイグレーション](../../supabase/migrations/20261202144401_add_room_review_overview.sql) · [PostgreSQL のビュー仕様](https://www.postgresql.org/docs/17/sql-createview.html)
+
+## 変更リクエスト
+
+`admins` は本人の管理者登録だけを読み取れます。`change_requests` と `request_photos` は申請者本人・管理者のみ読み取り可能で、一般クライアントからの直接書き込みを禁止します。申請と状態変更は `submit_change_request`、`resolve_change_request` がログイン状態、大学メール、学部、権限、対象と状態を検査します。写真は非公開の別テーブルにデータURLで保存し、一覧には含めません。通知キュー `account_private.request_mail` の取得と送信済み処理はサービス専用 RPC で行います。[変更リクエストの仕様と運用](../specs/change-requests.md)

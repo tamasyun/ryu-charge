@@ -1,9 +1,11 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Drawer } from '@base-ui/react/drawer'
+import PostActionsMenu from '../PostActionsMenu'
 import CloseIcon from '../CloseIcon'
 
 export default function BuildingDetailsPanel({
   building,
+  openRequest,
   searching,
   roomId,
   isMobile,
@@ -82,6 +84,9 @@ export default function BuildingDetailsPanel({
         <Title id={titleId} ref={titleRef} tabIndex={-1}>{title}</Title>
         {building && <p>{building.rooms.length}教室</p>}
       </div>
+      {building && openRequest && <PostActionsMenu label="建物"
+        onRequest={() => openRequest({ kind: 'building', buildingId, action: 'name' })}
+        onRequestDelete={() => openRequest({ kind: 'building', buildingId, action: 'delete' })} />}
       {/* PC版でも常に✕ボタンを表示 */}
       <button
         type="button"
