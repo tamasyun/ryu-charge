@@ -1,3 +1,4 @@
+import { AccountIcon } from '../InfoIcons'
 import { isDemoEmail } from '../../demo/session.js'
 import { Suspense, useEffect, useId, useRef, useState } from 'react'
 import { Dialog } from '@base-ui/react/dialog'
@@ -175,7 +176,9 @@ function SettingsContent({ requestTarget, buildings, refresh, user, profile, del
     {view === 'menu' && <nav className="account-menu" aria-label="アカウント設定の項目">
       {menuItems.map(item => <button key={item} type="button"
         disabled={busy || (pending && item !== 'delete')} className={item === 'delete' ? 'account-menu-danger' : ''}
-        onClick={() => navigate(item)}>{titles[item]}<span aria-hidden="true">›</span></button>)}
+        onClick={() => navigate(item)}>
+        <AccountIcon name={item} />{titles[item]}<span aria-hidden="true">›</span>
+      </button>)}
     </nav>}
     {eligible && !pending && (view === 'requests' || view === 'admin') && (
       view === 'admin' && !admin

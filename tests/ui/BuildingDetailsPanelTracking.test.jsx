@@ -104,7 +104,7 @@ it('observes sheet height after a delayed portal mount and stops when the list i
   await waitFor(() => {
     expect(mapLayout.style.getPropertyValue('--map-sheet-height')).toBe('')
     expect(document.querySelector('.mobile-detail-panel')).toBeNull()
-    expect(document.querySelector('.mobile-list-button')).toBeTruthy()
+    expect(document.querySelector('.map-list-button')).toBeTruthy()
     expect(geometry.disconnected).toBe(true)
   })
 })

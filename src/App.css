@@ -1,13 +1,16 @@
 :root {
   --map-edge: 22px;
+  --header-height: 48px;
   --map-left: max(var(--map-edge), env(safe-area-inset-left));
   --map-right: max(var(--map-edge), env(safe-area-inset-right));
   --map-top: max(var(--map-edge), env(safe-area-inset-top));
   --map-bottom: max(var(--map-edge), calc(env(safe-area-inset-bottom) + 8px));
+  --available-text: var(--map-blue);
+  --control-radius: 10px;
   --map-blue: #0065cf;
   --map-action-text: #0065cf;
   --map-shadow: 0 1px 2px rgb(19 26 44 / 13%), 0 4px 15px rgb(19 26 44 / 8%);
-  --panel-radius: 23px;
+  --panel-radius: 24px;
   --panel-title-line: #c5c9d2;
   --panel-building-line: #d8dbe2;
   --panel-room-line: #e6e6ea;
@@ -52,7 +55,8 @@
   box-sizing: border-box;
   display: flex;
   align-items: center;
-  min-height: 46px;
+  min-height: var(--header-height);
+  border-radius: 999px;
   border: 1px solid var(--panel-building-line);
   background: var(--bg);
   box-shadow: var(--map-shadow);
@@ -61,10 +65,10 @@
 
 .brand-button {
   gap: 8px;
-  padding: 9px 15px 9px 12px;
-  border-radius: 17px;
+  padding: 0 18px 0 14px;
   color: inherit;
   font: inherit;
+  line-height: 1.2;
   letter-spacing: inherit;
   cursor: pointer;
 }
@@ -77,9 +81,10 @@
 
 .auth-header {
   min-width: 0;
-  padding-inline: 5px;
-  border-radius: 999px;
+  padding-inline: 7px;
 }
+
+.auth-header .info-icon { font-size: 16px; vertical-align: -3px; margin-right: 4px; }
 
 .auth-nickname {
   min-width: 0;
@@ -130,6 +135,33 @@
 
 .map-area { z-index: 0; }
 
+.map-list-button {
+  position: absolute;
+  z-index: 900;
+  top: calc(var(--map-top) + var(--header-height) + 12px); /* ロゴの高さと下の余白 */
+  left: var(--map-left);
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border: 1px solid var(--panel-building-line);
+  border-radius: 50%;
+  background: var(--bg);
+  color: var(--text-h);
+  box-shadow: var(--map-shadow);
+  cursor: pointer;
+}
+
+.map-list-button svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
 .detail-panel {
   display: flex;
   flex-direction: column;
@@ -162,6 +194,8 @@
   padding: 18px 20px 15px;
   border-bottom: 1px solid var(--panel-title-line);
 }
+
+.detail-header .building-counts { font-size: 12px; gap: 2px 8px; }
 
 .detail-header > .post-actions-trigger { margin-left: auto; }
 
@@ -205,7 +239,7 @@
   overscroll-behavior: contain;
 }
 
-.detail-content:has(> :not(.building-list, .room-detail, .campus-search)) {
+.detail-content:has(> :not(.building-list, .room-detail, .campus-search, .room-selector-list)) {
   padding-block: 16px;
 }
 
@@ -238,7 +272,13 @@
 
 .building-list button:hover { color: var(--map-action-text); }
 
-.building-list svg {
+.info-icon {
+  display: inline-block;
+  vertical-align: -0.16em;
+  flex: none;
+}
+
+.building-list button > svg {
   flex: none;
   width: 15px;
   height: 15px;
@@ -247,6 +287,34 @@
   stroke-width: 1.4;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+.directory-row-content { min-width: 0; flex: 1; }
+.room-selector-list > .review-back { min-height: 44px; margin: 0; }
+.room-selector-list > p { padding: 12px 0; color: var(--text); font-size: 14px; }
+.room-selector-list .building-list li + li { border-color: var(--panel-room-line); }
+
+.room-row-heading,
+.room-row-info {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+}
+
+.room-row-heading { justify-content: space-between; }
+.room-row-open { color: var(--available-text); font-size: 12px; white-space: nowrap; }
+.room-row-info {
+  margin-top: 4px;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+.room-row-info > span { white-space: nowrap; }
+.room-row-info .info-icon, .building-counts .info-icon, .room-result-info .info-icon {
+  font-size: 15px;
+  margin-right: 3px;
 }
 
 /* 建物名、建物同士、教室、コンセントの順に線を薄くする。 */
@@ -316,7 +384,7 @@
   min-height: 40px;
   padding: 8px 15px;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--control-radius);
   background: var(--map-blue);
   color: white;
   font: inherit;
@@ -360,7 +428,7 @@
   width: 100%;
   padding: 10px;
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--control-radius);
   background: var(--bg);
   color: var(--text-h);
   font: inherit;
@@ -375,7 +443,7 @@
 
 .auth-nickname-button {
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--control-radius);
   padding: 10px 6px;
   background: transparent;
   font: inherit;
@@ -406,7 +474,41 @@
   font-size: 13px;
 }
 
-.write-review-button:hover,
+.room-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.room-section-heading h4 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--text-h);
+  font-size: 17px;
+}
+.room-access-section, .room-reviews { container-type: inline-size; }
+@container (max-width: 300px) {
+  .room-section-heading { gap: 4px; }
+  .room-section-heading h4 { font-size: 15px; }
+  .room-section-heading .room-post-button { font-size: 12px; padding-inline: 6px; }
+}
+
+.room-post-button {
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--control-radius);
+  background: transparent;
+  color: var(--text-h);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.room-post-button:hover,
 .review-back:hover {
   opacity: 0.7;
 }
@@ -475,7 +577,7 @@
   width: 100%;
   padding: 10px;
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--control-radius);
   background: var(--bg);
   color: var(--text-h);
   font: inherit;
@@ -517,39 +619,19 @@
 @media (max-width: 760px) {
   :root {
     --map-edge: 12px;
+    --header-height: 46px;
     --map-bottom: max(16px, calc(env(safe-area-inset-bottom) + 8px));
   }
 
   .app-header h1 { font-size: 18px; }
-  .brand-button { padding: 8px 11px 8px 9px; }
+  .brand-button { padding-inline: 10px 14px; }
+  .auth-header { padding-inline: 5px; }
   .brand-button svg { width: 20px; height: 23px; }
   .auth-nickname { max-width: 110px; }
 
-  .mobile-list-button {
-    position: absolute;
-    z-index: 900;
-    left: var(--map-left);
+  .map-list-button {
+    top: auto;
     bottom: var(--map-bottom);
-    display: grid;
-    place-items: center;
-    width: 56px;
-    height: 56px;
-    padding: 0;
-    border: 1px solid var(--panel-building-line);
-    border-radius: 50%;
-    background: var(--bg);
-    color: var(--text-h);
-    box-shadow: var(--map-shadow);
-    cursor: pointer;
-  }
-
-  .mobile-list-button svg {
-    width: 24px;
-    height: 24px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2;
-    stroke-linecap: round;
   }
 
   .mobile-drawer-viewport {
@@ -669,8 +751,10 @@
 
 @media (max-width: 360px) {
   .app-header h1 { font-size: 16px; }
-  .brand-button { gap: 5px; }
+  .brand-button { gap: 5px; padding-inline: 9px 12px; }
   .auth-button { padding-inline: 7px; }
+  .auth-header .info-icon { display: none; }
+  .auth-nickname { margin-left: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {

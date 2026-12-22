@@ -131,6 +131,33 @@
   color: #fff;
 }
 
+.building-marker-available:not(.building-marker-selected) {
+  border: 2px solid #fff;
+  background: #ffd21f;
+  color: #172033;
+  box-shadow: 0 1px 5px rgb(23 32 51 / 42%);
+}
+
+/* Leaflet の SVG 用 z-index をピン内でリセットし、稲妻を手前に置く。 */
+.campus-map .building-marker-available svg {
+  z-index: 0;
+  width: 18px;
+  height: 18px;
+}
+
+.building-marker-available::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  right: -4px;
+  bottom: -4px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M9.5 1 3 9h4l-1 6 7-9H9z' fill='%23ffd21f'/%3E%3C/svg%3E") center / contain;
+}
+
 .building-marker:focus-visible,
 .location-marker:focus-visible {
   outline: 3px solid var(--map-action-text);
@@ -156,6 +183,9 @@
   box-shadow: 0 0 0 6px rgb(0 101 207 / 18%), 0 1px 4px rgb(0 0 0 / 25%);
 }
 
+/* Leaflet 標準の前後関係を保ち、吹き出し越しにピンを押せるようにする。 */
+.campus-map .leaflet-tooltip-pane { pointer-events: none; }
+
 .campus-map .building-label {
   border: 1px solid var(--panel-building-line);
   border-radius: 9px;
@@ -164,8 +194,8 @@
   box-shadow: var(--map-shadow);
 }
 
-.campus-map .building-label::before { display: none; }
-.campus-map .building-label div { color: var(--text); }
+.campus-map .building-label:empty { display: none; }
+.campus-map .building-label.leaflet-tooltip-top::before { border-top-color: var(--bg); }
 
 @media (max-width: 760px) {
   .campus-map {

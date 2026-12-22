@@ -1,5 +1,8 @@
 import { Suspense, useEffect, useRef, useState } from 'react'
 import { useRoomDependencies } from '../../hooks/useRoomDependencies'
+import { ClockIcon, PlugIcon, StarIcon } from '../InfoIcons'
+import AvailabilityFilter from './AvailabilityFilter'
+import DirectoryRow from './DirectoryRow'
 import RoomAccessList from './RoomAccessList'
 import PostActionsMenu from '../PostActionsMenu'
 import { DeleteConfirmation } from '../PostDialogs'
@@ -14,19 +17,19 @@ const BuildingDataForm = lazyFeature(() => import('./BuildingDataForm'))
 
 function reviewOverviewLabel(overview, buildingId, roomId) {
   if (overview.buildingId !== buildingId || overview.status === 'loading') {
-    return '概要を読み込み中...'
+    return 'レビューを確認中…'
   }
-  if (overview.status === 'error') return '概要を取得できませんでした'
+  if (overview.status === 'error') return 'レビュー取得失敗'
   const summary = overview.byRoom[roomId]
-  if (!summary) return 'まだレビューはありません'
-  return `★ ${(summary.ratingTotal / summary.count).toFixed(1)} ・ レビュー${summary.count}件`
+  if (!summary) return 'レビューなし'
+  return `評価 ${(summary.ratingTotal / summary.count).toFixed(1)}（${summary.count}件）`
 }
 
-const recordLabels = { rooms: '教室', outlets: 'コンセント', room_access_posts: '教室の情報' }
+const recordLabels = { rooms: '教室', outlets: 'コンセント', room_access_posts: '利用時間' }
 
 function RoomDetails({
   openRequest, building, room, roomPhotos = {}, canPost, userId, uploadingRoomId, photoProgress,
-  onAddPhotos, reviews, onBack, backLabel, onChangeRecord, onStartEdit, roomAccess,
+  onAddPhotos, reviews, onBack, backLabel, onChangeRecord, onStartEdit, onAddRoomAccess, roomAccess,
 }) {
   const [editing, setEditing] = useState(null)
   const [deleting, setDeleting] = useState(null)
@@ -229,6 +232,7 @@ function RoomDetails({
         )}
         {roomAccess && (
           <RoomAccessList
+            onAdd={onAddRoomAccess}
             userId={userId}
             data={roomAccess.data}
             failed={roomAccess.failed}
@@ -244,28 +248,10 @@ function RoomDetails({
 }
 
 export default function BuildingRooms({
-  building, selectedRoom, onSelectRoom, reviewOverview, onBackToBuildings, backToSearch, ...roomDetails
+  building, selectedRoom, onSelectRoom, reviewOverview, onBackToBuildings, backToSearch, availabilityFilter, ...roomDetails
 }) {
   const backLabel = backToSearch ? '← 検索結果に戻る'
     : selectedRoom ? '← 教室一覧に戻る' : '← 建物一覧に戻る'
-  if (building.rooms.length === 0) {
-    return (
-      <div>
-        {onBackToBuildings && (
-          <button
-            type="button"
-            className="review-back"
-            onClick={onBackToBuildings}
-            style={{ marginBottom: '12px' }}
-          >
-            {backLabel}
-          </button>
-        )}
-        <p style={{ padding: '16px 0', color: 'var(--text)' }}>教室はまだ登録されていません。</p>
-      </div>
-    )
-  }
-
   if (selectedRoom) {
     return (
       <RoomDetails
@@ -279,57 +265,35 @@ export default function BuildingRooms({
     )
   }
 
+  const rooms = availabilityFilter.checked
+    ? building.rooms.filter(room => building.availableRoomIds.has(room.id))
+    : building.rooms
   return (
-    <div className="room-selector-list" style={{ display: 'flex', flexDirection: 'column', gap: '8px', padding: '6px 0' }}>
-      {/* ★ 建物一覧に戻るボタン */}
+    <div className="room-selector-list">
       {onBackToBuildings && (
-        <button
-          type="button"
-          className="review-back"
-          onClick={onBackToBuildings}
-          style={{ marginBottom: '8px', alignSelf: 'flex-start' }}
-        >
-          {backLabel}
-        </button>
+        <button type="button" className="review-back" onClick={onBackToBuildings}>{backLabel}</button>
       )}
-
-      {building.rooms.map(room => {
-        const outletCount = room.outlets.length
-        return (
-          <button
-            key={room.id}
-            type="button"
-            onClick={() => onSelectRoom(room.id)}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              padding: '12px 14px',
-              background: 'var(--bg, #fff)',
-              border: '1px solid var(--border, #e5e7eb)',
-              borderRadius: '8px',
-              textAlign: 'left',
-              cursor: 'pointer',
-              color: 'var(--text-h, #111)',
-              font: 'inherit',
-              transition: 'background 0.15s ease'
-            }}
-          >
-            <div>
-              <div style={{ fontWeight: '600', fontSize: '15px' }}>
-                {room.name}
-                {room.floor != null ? `（${room.floor}階）` : ''}
-              </div>
-              <div style={{ fontSize: '12px', color: 'var(--text, #666)', marginTop: '4px' }}>
-                🔌 コンセント {outletCount}件 ・ {reviewOverviewLabel(reviewOverview, building.id, room.id)}
-              </div>
-            </div>
-            <span style={{ color: 'var(--text, #999)', fontSize: '18px', marginLeft: '8px' }} aria-hidden="true">
-              ›
-            </span>
-          </button>
-        )
-      })}
+      {(building.rooms.length > 0 || availabilityFilter.checked) && <AvailabilityFilter {...availabilityFilter} />}
+      {availabilityFilter.checked && !rooms.length ? (
+        <p role="status">{availabilityFilter.message || '該当する教室はありません'}</p>
+      ) : building.rooms.length === 0 ? (
+        <p>教室はまだ登録されていません。</p>
+      ) : (
+        <ul className="building-list" aria-label="教室一覧">
+          {rooms.map(room => (
+            <DirectoryRow key={room.id} onClick={() => onSelectRoom(room.id)}>
+              <span className="room-row-heading">
+                <span>{room.name}{room.floor != null && `（${room.floor}階）`}</span>
+                {building.availableRoomIds.has(room.id) && <span className="room-row-open"><ClockIcon /> 現在利用可能</span>}
+              </span>
+              <span className="room-row-info">
+                <span><PlugIcon />コンセント {room.outlets.length}件</span>
+                <span><StarIcon />{reviewOverviewLabel(reviewOverview, building.id, room.id)}</span>
+              </span>
+            </DirectoryRow>
+          ))}
+        </ul>
+      )}
     </div>
   )
 }

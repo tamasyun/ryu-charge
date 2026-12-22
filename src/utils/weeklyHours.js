@@ -5,6 +5,26 @@ export const STEP = 15
 export const time = minutes => `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`
 export const hoursLabel = (start, end) => start === 0 && end === DAY ? '終日' : `${time(start)}–${time(end)}`
 
+// 端末のタイムゾーンにかかわらず日本時間（UTC+9）。曜日は月曜を0とする。
+export function campusTime(timestamp) {
+  const japan = new Date(timestamp + 9 * 60 * 60 * 1000)
+  return { day: (japan.getUTCDay() + 6) % 7, minute: japan.getUTCHours() * 60 + japan.getUTCMinutes() }
+}
+
+// 境界の目盛りは正確な位置に残し、近接する時刻だけ上下に振り分ける。
+export function boundaryLabels(segments, width) {
+  const boundaries = new Set([0, DAY, ...segments.flatMap(({ start, end }) => [start, end])])
+  const lastCenter = []
+  const spacing = 38
+  return [...boundaries].sort((a, b) => a - b).map(value => {
+    const center = Math.max(spacing / 2, Math.min(width - spacing / 2, width * value / DAY))
+    let lane = 0
+    while (center - lastCenter[lane] < spacing) lane++
+    lastCenter[lane] = center
+    return { value, lane }
+  })
+}
+
 function minutes(clock) {
   const [hour, minute] = clock.split(':').map(Number)
   return hour * 60 + minute

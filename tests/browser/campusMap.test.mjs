@@ -160,7 +160,7 @@ for (const [label, browserType, viewport] of [
           const sheet = document.querySelector('.sheet-visible-area')
           return sheet && Math.abs(sheet.getBoundingClientRect().height - innerHeight * expected) < 2
         }, viewport.width > viewport.height ? 0.4 : 0.3)
-        assert.equal(await page.locator('.mobile-list-button').count(), 0)
+        assert.equal(await page.locator('.map-list-button').count(), 0)
       }
       assert.equal(await page.locator('.leaflet-control-zoom-in.leaflet-disabled').count(), 0)
       const initialLocation = await page.locator('.location-marker').getAttribute('style')
@@ -186,9 +186,12 @@ for (const [label, browserType, viewport] of [
       assert.equal(await page.locator('.building-marker-selected').count(), 1)
 
       await page.getByRole('button', { name: '詳細を閉じる' }).click()
+      await page.locator('.map-list-button').waitFor()
+      assert.equal(new URL(page.url()).search, '')
+      assert.equal(await page.locator('.building-marker-selected').count(), 0)
+      await page.locator('.building-label').waitFor({ state: 'hidden' })
       if (viewport.width < 761) {
         const closeList = page.getByRole('button', { name: '一覧を閉じる', exact: true })
-        await closeList.click()
         const openingHeights = await page.evaluate(async () => {
           const heights = []
           const record = () => {
@@ -197,7 +200,7 @@ for (const [label, browserType, viewport] of [
           }
           const observer = new MutationObserver(record)
           observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] })
-          document.querySelector('.mobile-list-button').click()
+          document.querySelector('.map-list-button').click()
           for (let frame = 0; frame < 8; frame++) {
             await new Promise(resolve => requestAnimationFrame(resolve))
             record()
@@ -229,8 +232,34 @@ for (const [label, browserType, viewport] of [
         await closeList.click()
         assert.equal(await page.locator('.mobile-detail-panel').count(), 0)
       } else {
-        await page.getByRole('button', { name: '一覧を開く', exact: true }).waitFor()
+        const reopen = page.getByRole('button', { name: '一覧を開く', exact: true })
+        await reopen.click()
+        await page.getByRole('heading', { name: '建物一覧', exact: true }).waitFor()
+        await page.getByRole('button', { name: '一覧を閉じる' }).click()
       }
+
+      const listButton = page.locator('.map-list-button')
+      await listButton.waitFor()
+      const box = await listButton.boundingBox()
+      assert.equal(box.width, 56)
+      assert.equal(box.height, 56)
+      const logo = await page.locator('.brand-button').boundingBox()
+      const account = await page.locator('.auth-header').boundingBox()
+      assert.equal(logo.height, account.height)
+      assert.equal(logo.y, account.y)
+      assert.ok(logo.x + logo.width < account.x)
+      for (const selector of ['.brand-button', '.auth-header']) {
+        assert.equal(await page.locator(selector).evaluate(node => getComputedStyle(node).borderRadius), '999px')
+      }
+      if (viewport.width < 761) {
+        assert.ok(box.x < 32 && viewport.height - box.y - box.height < 32)
+      } else {
+        assert.equal(box.x, logo.x)
+        assert.equal(box.y - (logo.y + logo.height), 12)
+      }
+      assert.equal(await listButton.evaluate(node => getComputedStyle(node).borderRadius), '50%')
+      assert.equal(await listButton.innerText(), '')
+      assert.equal(await listButton.locator('svg').count(), 1)
 
       const locate = page.getByRole('button', { name: '現在地を拡大して表示' })
       await locate.click()
@@ -259,7 +288,6 @@ for (const [label, browserType, viewport] of [
 
       for (const size of [30, 32, 34]) {
         await page.locator('.leaflet-control-zoom-out').click()
-        // Desktop keeps the selected building highlighted when its sidebar closes.
         await page.waitForFunction(expected =>
           document.querySelector('.building-marker[title="理学部棟"]').getBoundingClientRect().width === expected, size)
         assert.equal(await page.locator('.location-dot').evaluate(node => node.getBoundingClientRect().width), locationSize)
@@ -403,6 +431,211 @@ for (const [label, browserType, viewport] of [
       await page.getByRole('button', { name: 'クリア' }).click()
       assert.equal(await field.inputValue(), '')
       assert.equal(await page.getByRole('list', { name: '建物一覧' }).getByRole('button').count(), 3)
+    } finally {
+      await browser.close()
+    }
+  })
+}
+
+for (const [label, browserType, viewport] of [
+  ['desktop', chromium, { width: 1280, height: 800 }],
+  ['mobile', webkit, { width: 375, height: 812 }],
+]) {
+  test(`${label}: building counts and map highlights follow outlet room hours in Japan`, async () => {
+    const browser = await browserType.launch()
+    try {
+      const page = await browser.newPage({ viewport, hasTouch: label === 'mobile', timezoneId: 'America/New_York' })
+      page.setDefaultTimeout(12000)
+      await page.clock.setFixedTime(new Date('2026-12-21T09:00:00+09:00'))
+      await mockMapRequests(page, [
+        { ...buildings[0], rooms: [
+          { id: 'a', name: '101教室', floor: 1, outlets: [{ id: '1' }, { id: '2' }] },
+          { id: 'b', name: '102教室', floor: 1, outlets: [{ id: '3' }] },
+        ] },
+        { ...buildings[1], rooms: [
+          { id: 'c', name: '201', outlets: [] },
+          { id: 'd', name: '202', outlets: [{ id: '4' }] },
+        ] },
+        buildings[2],
+        { id: 'north', name: '北棟', latitude: 26.2514, longitude: 127.7662, rooms: [] },
+      ])
+      await page.route('**/rest/v1/room_review_overview*', route => route.fulfill({
+        json: [{ room_id: 'a', review_count: 2, rating_total: 9 }],
+      }))
+      const calls = []
+      await page.route('**/rest/v1/room_access_posts*', route => {
+        calls.push(new URL(route.request().url()).searchParams)
+        return route.fulfill({ json: ['a', 'c'].map(id => ({
+          id, room_id: id, periods: [{ day: 1, start: 540, end: 600, available: true, updatedAt: 1 }],
+        })) })
+      })
+      await page.goto(baseURL)
+      const availablePin = page.locator('.building-marker-available')
+      await availablePin.first().waitFor()
+      assert.equal(await availablePin.count(), 1)
+      assert.equal(await availablePin.getAttribute('title'), buildings[0].name)
+      assert.ok(await availablePin.evaluate(node =>
+        Number(getComputedStyle(node, '::after').zIndex) > Number(getComputedStyle(node.querySelector('svg')).zIndex)
+      ), '稲妻は建物アイコンより手前に表示する')
+      assert.equal(await availablePin.evaluate(node => getComputedStyle(node).backgroundColor), 'rgb(255, 210, 31)')
+      const list = page.getByRole('list', { name: '建物一覧' })
+      const first = list.getByRole('button', { name: buildings[0].name })
+      await first.waitFor()
+      assert.match(await first.innerText(), /コンセントあり 2教室\s*現在利用可能 1教室/)
+      const second = list.getByRole('button', { name: buildings[1].name })
+      const third = list.getByRole('button', { name: buildings[2].name })
+      assert.equal(await second.locator('.building-counts').innerText(), 'コンセントあり 1教室')
+      assert.equal(await third.locator('.building-counts').innerText(), 'コンセント情報なし')
+      const search = page.getByRole('searchbox', { name: '建物名・教室名で検索' })
+      const searchRooms = page.getByRole('list', { name: '教室の検索結果' })
+      const openSearchRoom = searchRooms.getByRole('button', { name: /101教室/ })
+      const filter = page.getByRole('checkbox', { name: '現在利用可能な教室のみ' })
+      await filter.check()
+      await openSearchRoom.waitFor()
+      assert.equal(await searchRooms.getByRole('button').count(), 1)
+      assert.equal(await page.locator('.building-marker').count(), 1)
+      await search.fill('工学部２')
+      await page.getByText('該当する教室はありません').waitFor()
+      assert.equal(await page.locator('.building-marker').count(), 0)
+      await search.fill('工学部１')
+      await openSearchRoom.click()
+      await page.getByRole('button', { name: '← 検索結果に戻る' }).click()
+      assert.equal(await filter.isChecked(), true)
+      assert.equal(await search.inputValue(), '工学部１')
+      await search.fill('教室')
+      await openSearchRoom.getByText('現在利用可能', { exact: true }).waitFor()
+      assert.equal(await searchRooms.locator('.room-row-open').count(), 1)
+      if (process.env.MAP_SCREENSHOTS_DIR) {
+        await page.screenshot({ path: `${process.env.MAP_SCREENSHOTS_DIR}/${label}-availability-search.png` })
+      }
+      await page.getByRole('button', { name: 'クリア' }).click()
+      if (process.env.MAP_SCREENSHOTS_DIR) {
+        await page.screenshot({ path: `${process.env.MAP_SCREENSHOTS_DIR}/${label}-availability.png` })
+      }
+      assert.equal(await filter.isChecked(), false)
+      assert.equal(await page.locator('.building-marker').count(), 4)
+      await first.click()
+      await page.locator('.building-marker-selected.building-marker-available').waitFor()
+      assert.equal(await availablePin.evaluate(node => getComputedStyle(node).backgroundColor), 'rgb(0, 101, 207)')
+      assert.equal(await availablePin.locator('svg').evaluate(node => getComputedStyle(node).stroke), 'rgb(255, 255, 255)')
+      assert.equal(await availablePin.evaluate(node => getComputedStyle(node, '::after').backgroundColor), 'rgb(255, 255, 255)')
+      const counts = page.locator('.detail-header .building-counts')
+      const markerLabel = page.getByRole('tooltip', { name: '工学部1号館', exact: true })
+      await markerLabel.waitFor()
+      assert.equal(await markerLabel.innerText(), '工学部1号館')
+      assert.equal(await page.locator('.detail-header p').count(), 0)
+      const icon = await availablePin.locator('svg').boundingBox()
+      const pinBox = await availablePin.boundingBox()
+      assert.equal(icon.x + icon.width / 2, pinBox.x + pinBox.width / 2)
+      assert.equal(icon.y + icon.height / 2, pinBox.y + pinBox.height / 2)
+      await counts.getByText('現在利用可能 1教室').waitFor()
+      assert.equal(await counts.locator('.building-counts-open').evaluate(node => getComputedStyle(node).color), 'rgb(0, 101, 207)')
+      const rooms = page.getByRole('list', { name: '教室一覧' })
+      const openRoom = rooms.getByRole('button', { name: /101教室/ })
+      await openRoom.getByText('評価 4.5（2件）').waitFor()
+      await openRoom.getByText('コンセント 2件').waitFor()
+      await openRoom.getByText('現在利用可能', { exact: true }).waitFor()
+      assert.equal(await rooms.locator('.room-row-open').count(), 1)
+      await filter.check()
+      assert.equal(await rooms.getByRole('button').count(), 1)
+      await filter.uncheck()
+      assert.equal(await rooms.getByRole('button').count(), 2)
+      assert.ok(await rooms.evaluate(node => node.scrollWidth <= node.clientWidth))
+      if (process.env.MAP_SCREENSHOTS_DIR) {
+        await page.screenshot({ path: `${process.env.MAP_SCREENSHOTS_DIR}/${label}-availability-selected.png` })
+      }
+      await filter.check()
+      await page.clock.setFixedTime(new Date('2026-12-21T10:00:00+09:00'))
+      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+      await availablePin.waitFor({ state: 'detached' })
+      await page.getByText('該当する教室はありません').waitFor()
+      assert.equal(await page.locator('.building-marker').count(), 0)
+      await filter.uncheck()
+      await counts.waitFor()
+      assert.equal(await counts.innerText(), 'コンセントあり 2教室')
+      assert.equal(await availablePin.count(), 0)
+      assert.equal(await rooms.locator('.room-row-open').count(), 0)
+      await markerLabel.waitFor()
+      const layer = selector => page.locator(selector).evaluate(node => Number(getComputedStyle(node).zIndex))
+      assert.ok(await layer('.leaflet-tooltip-pane') > await layer('.leaflet-marker-pane'))
+      const labelBox = await markerLabel.boundingBox()
+      const markerBox = await page.locator('.building-marker-selected').boundingBox()
+      assert.ok(Math.abs(labelBox.x + labelBox.width / 2 - markerBox.x - markerBox.width / 2) < 2)
+      assert.ok(Math.abs(labelBox.y + labelBox.height - markerBox.y) < 14)
+      assert.equal(await markerLabel.evaluate(el => getComputedStyle(el).pointerEvents), 'none')
+      assert.equal(calls.filter(call => !call.has('room_id')).length, 1)
+      assert.equal(calls[0].has('room_id'), false)
+      assert.ok(!calls[0].get('select').includes('user_id'))
+      const nearby = page.locator('.building-marker[title="北棟"]')
+      if (label === 'mobile') await nearby.tap()
+      else await nearby.click()
+      await page.locator('.building-label strong').filter({ hasText: '北棟' }).waitFor()
+    } finally {
+      await browser.close()
+    }
+  })
+}
+
+for (const [label, browserType, width] of [['desktop', chromium, 1280], ['mobile', webkit, 390]]) {
+  test(`${label}: deselecting a building restores the previous panel and keeps the map view`, async () => {
+    const browser = await browserType.launch()
+    try {
+      const mobile = width < 761
+      const page = await browser.newPage({ viewport: { width, height: 820 }, hasTouch: mobile })
+      page.setDefaultTimeout(6000)
+      const center = buildings[0]
+      await mockMapRequests(page, [
+        center,
+        { ...center, id: 'n', name: '北棟', latitude: center.latitude + 0.0006 },
+        { ...center, id: 's', name: '南棟', latitude: center.latitude - 0.0006 },
+      ])
+      await page.goto(baseURL)
+      const pin = page.locator('.building-marker[title="工学部1号館"]')
+      const north = page.locator('.building-marker[title="北棟"]')
+      const selected = page.locator('.building-marker-selected')
+      const list = page.getByRole('list', { name: '建物一覧' })
+      const closed = page.locator('.map-list-button')
+      const activate = target => mobile ? target.tap() : target.click()
+      await list.getByRole('button', { name: center.name }).click()
+      await page.getByRole('heading', { name: center.name }).waitFor()
+      await page.getByRole('tooltip', { name: center.name }).waitFor()
+      await activate(pin)
+      await list.waitFor()
+      assert.equal(await selected.count(), 0)
+      await page.getByRole('button', { name: '一覧を閉じる' }).click()
+      await closed.waitFor()
+      await activate(pin)
+      await activate(north)
+      await page.getByRole('heading', { name: '北棟' }).waitFor()
+      await page.getByRole('tooltip', { name: '北棟' }).waitFor()
+      assert.equal(await selected.getAttribute('title'), '北棟')
+      if (!mobile) {
+        await page.locator('.leaflet-control-zoom-in').click()
+        await page.waitForFunction(() => document.querySelector('.building-marker-selected')?.offsetWidth === 36)
+        await page.mouse.move(500, 300)
+        await page.mouse.down()
+        await page.mouse.move(550, 325, { steps: 8 })
+        await page.waitForTimeout(100)
+        await page.mouse.up()
+        assert.equal(await selected.getAttribute('title'), '北棟')
+      }
+      const before = await pin.boundingBox()
+      if (mobile) await page.touchscreen.tap(60, 170)
+      else await page.mouse.click(500, 170)
+      await closed.waitFor()
+      assert.equal(await selected.count(), 0)
+      assert.equal(new URL(page.url()).search, '')
+      assert.deepEqual(await pin.boundingBox(), before)
+      await closed.click()
+      const search = page.getByRole('searchbox')
+      await search.fill('工学')
+      await page.getByRole('list', { name: '建物の検索結果' }).getByRole('button').click()
+      await selected.waitFor()
+      if (mobile) await activate(pin)
+      else await page.keyboard.press('Escape')
+      await search.waitFor()
+      assert.equal(await search.inputValue(), '工学')
+      if (mobile) await page.locator('.sheet-expanded').waitFor()
     } finally {
       await browser.close()
     }

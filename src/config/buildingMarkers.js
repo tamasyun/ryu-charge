@@ -12,10 +12,10 @@ export const locationMarkerIcon = divIcon({
   html: '<span class="location-dot" aria-hidden="true"></span>',
 })
 
-export function getBuildingMarkerIcon(selected, zoom = 17, offset = [0, 0]) {
+export function getBuildingMarkerIcon(selected, zoom = 17, offset = [0, 0], available = false) {
   const size = 28 + (19 - zoom) * 2 + (selected ? 6 : 0)
   return divIcon({
-    className: `building-marker${selected ? ' building-marker-selected' : ''}`,
+    className: `building-marker${selected ? ' building-marker-selected' : ''}${available ? ' building-marker-available' : ''}`,
     iconSize: [size, size],
     // 建物は地点の少し上、現在地は地点の中心に表示する。
     iconAnchor: [size / 2 - offset[0], size + 8 - offset[1]],

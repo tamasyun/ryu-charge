@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Drawer } from '@base-ui/react/drawer'
 import PostActionsMenu from '../PostActionsMenu'
+import BuildingCounts from './BuildingCounts'
 import CloseIcon from '../CloseIcon'
 
 export default function BuildingDetailsPanel({
@@ -31,7 +32,7 @@ export default function BuildingDetailsPanel({
   const title = building?.name ?? (searching ? '検索結果' : '建物一覧')
   const Title = isMobile ? Drawer.Title : 'h2'
   const Content = isMobile ? Drawer.Content : 'div'
-  const collapsed = isMobile && !building && snapIndex === 0
+  const collapsed = isMobile ? !building && snapIndex === 0 : !isDesktopOpen
 
   useEffect(() => {
     if (contentRef.current) contentRef.current.scrollTop = 0
@@ -63,31 +64,21 @@ export default function BuildingDetailsPanel({
     }
   }, [isMobile, popupNode])
 
-  // ✕ボタンを押したときの挙動
   function handleCloseButtonClick() {
-    if (isMobile) {
-      if (building) onClose()
-      else onSnapIndexChange(0)
-    } else {
-      // ★ PC版：建物を選択中であっても、✕を押したらサイドバー自体を非表示にする
-      if (onCloseDesktop) {
-        onCloseDesktop()
-      } else if (building) {
-        onClose()
-      }
-    }
+    if (building) onClose()
+    if (isMobile) onSnapIndexChange(0)
+    else onCloseDesktop?.()
   }
 
   const header = (
     <div className="detail-header">
       <div>
         <Title id={titleId} ref={titleRef} tabIndex={-1}>{title}</Title>
-        {building && <p>{building.rooms.length}教室</p>}
+        {building && <BuildingCounts building={building} />}
       </div>
       {building && openRequest && <PostActionsMenu label="建物"
         onRequest={() => openRequest({ kind: 'building', buildingId, action: 'name' })}
         onRequestDelete={() => openRequest({ kind: 'building', buildingId, action: 'delete' })} />}
-      {/* PC版でも常に✕ボタンを表示 */}
       <button
         type="button"
         className="close-button"
@@ -109,70 +100,31 @@ export default function BuildingDetailsPanel({
     </Content>
   )
 
-  // ----------------------------------------------------
-  // PC（デスクトップ）表示
-  // ----------------------------------------------------
-  if (!isMobile) {
-    // ✕を押して閉じている時は、左上に3本線（ハンバーガー）ボタンを表示
-    if (!isDesktopOpen) {
-      return (
-        <button
-          type="button"
-          className="desktop-menu-button"
-          aria-label="一覧を開く"
-          onClick={onOpenDesktop}
-          style={{
-            position: 'absolute',
-            top: '76px',
-            left: '16px',
-            zIndex: 1000,
-            background: 'var(--bg, #ffffff)',
-            border: '1px solid var(--border, #e5e7eb)',
-            borderRadius: '8px',
-            padding: '8px 12px',
-            boxShadow: '0 2px 8px rgba(0,0,0,0.12)',
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            fontSize: '14px',
-            fontWeight: '600',
-            color: 'var(--text-h, #111827)'
-          }}
-        >
-          <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" strokeWidth="2" fill="none" aria-hidden="true">
-            <path d="M5 7h14M5 12h14M5 17h14" strokeLinecap="round" />
-          </svg>
-          <span>一覧を表示</span>
-        </button>
-      )
-    }
+  if (collapsed) {
+    const label = isMobile ? title + 'を開く' : '一覧を開く'
+    return (
+      <button
+        type="button"
+        className="map-list-button"
+        aria-label={label}
+        title={label}
+        aria-expanded={false}
+        onClick={isMobile ? () => onSnapIndexChange(searching ? snapPoints.length - 1 : 1) : onOpenDesktop}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M5 7h14M5 12h14M5 17h14" />
+        </svg>
+      </button>
+    )
+  }
 
+  if (!isMobile) {
     return (
       <aside className="detail-panel desktop-detail-panel" aria-labelledby={titleId}>
         {header}
         {content}
         {footer}
       </aside>
-    )
-  }
-
-  // ----------------------------------------------------
-  // スマートフォン表示
-  // ----------------------------------------------------
-  if (collapsed) {
-    return (
-      <button
-        type="button"
-        className="mobile-list-button"
-        aria-label={title + 'を開く'}
-        aria-expanded={false}
-        onClick={() => onSnapIndexChange(searching ? snapPoints.length - 1 : 1)}
-      >
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M5 7h14M5 12h14M5 17h14" />
-        </svg>
-      </button>
     )
   }
 

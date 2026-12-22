@@ -1,4 +1,5 @@
 import ReviewLike from './ReviewLike'
+import { StarIcon } from '../InfoIcons'
 import { useRef, useState } from 'react'
 import { DeleteConfirmation } from '../PostDialogs'
 import PhotoViewer from '../photos/PhotoViewer'
@@ -60,7 +61,7 @@ export default function ReviewList({ reviews = [], roomId, likes, loading, faile
         }}
       />}
       <div className="review-summary">
-        <span>{average === null ? 'まだレビューはありません。' : `★ ${average.toFixed(1)} / 5（${reviews.length}件）`}</span>
+        <span>{average === null ? 'まだレビューはありません。' : <><StarIcon filled /> {average.toFixed(1)} / 5（{reviews.length}件）</>}</span>
         {reviews.length > 0 && (
           <select
             aria-label="レビューの並び順"
@@ -76,8 +77,8 @@ export default function ReviewList({ reviews = [], roomId, likes, loading, faile
       {sortedReviews.map(review => (
         <article key={review.id} className="review-item">
           <div className="review-item-header">
-            <span className="review-stars" aria-label={`${review.rating}つ星`}>
-              {'★'.repeat(review.rating)}{'☆'.repeat(5 - review.rating)}
+            <span className="review-stars" role="img" aria-label={`${review.rating}つ星`}>
+              {[1, 2, 3, 4, 5].map(value => <StarIcon key={value} filled={value <= review.rating} />)}
             </span>
             <span className="contributor-name">{authorLabel(review)}</span>
             <div className="review-item-actions">

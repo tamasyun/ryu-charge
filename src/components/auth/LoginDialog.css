@@ -42,7 +42,7 @@
 }
 
 .auth-button:disabled,
-.write-review-button:disabled,
+.room-post-button:disabled,
 .add-button:disabled { opacity: 0.5; cursor: not-allowed; }
 
 .login-overlay {
@@ -104,7 +104,7 @@
   width: 100%;
   padding: 11px 12px;
   border: 1px solid var(--border);
-  border-radius: 7px;
+  border-radius: var(--control-radius);
   background: var(--bg);
   color: var(--text-h);
   font: inherit;
@@ -113,7 +113,7 @@
 .login-submit {
   padding: 12px;
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--control-radius);
   background: #2563eb;
   color: #fff;
   font: inherit;

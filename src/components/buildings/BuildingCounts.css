@@ -1,0 +1,15 @@
+.building-counts {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.building-counts > span { white-space: nowrap; }
+.building-counts-open { color: var(--available-text); font-weight: 600; }

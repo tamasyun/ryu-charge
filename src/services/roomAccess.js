@@ -9,21 +9,24 @@ export async function fetchAcademicUnits(client) {
   return data ?? []
 }
 
-const legacyFields = 'id, room_id, user_id, created_at, weekdays, starts_at, ends_at'
+const legacyFields = 'id, room_id, created_at, weekdays, starts_at, ends_at'
 const schemaMissing = error => ['PGRST204', '42703'].includes(error?.code)
 
-export async function fetchRoomAccess(roomId) {
-  const access = await getDataAccess()
+async function loadAccessPosts(access, roomId) {
+  const baseFields = roomId == null ? legacyFields : legacyFields + ', user_id'
   const { client, demo, check } = access
   const publicPosts = []
-  let fields = legacyFields + ', periods'
+  let fields = baseFields + ', periods'
   const size = 100
   for (let offset = 0; ; offset += size) {
-    const load = columns => client.from('room_access_posts').select(columns)
-      .eq('room_id', roomId).order('created_at', { ascending: false }).order('id').range(offset, offset + size - 1)
+    const load = columns => {
+      let query = client.from('room_access_posts').select(columns)
+      if (roomId != null) query = query.eq('room_id', roomId)
+      return query.order('created_at', { ascending: false }).order('id').range(offset, offset + size - 1)
+    }
     let { data, error } = await load(fields)
-    if (schemaMissing(error) && fields !== legacyFields) {
-      fields = legacyFields
+    if (schemaMissing(error) && fields !== baseFields) {
+      fields = baseFields
       const fallback = await load(fields)
       data = fallback.data
       error = fallback.error
@@ -35,11 +38,21 @@ export async function fetchRoomAccess(roomId) {
     if ((data?.length ?? 0) < size) break
   }
 
-  const localPosts = demo ? demo.rows('room_access_posts').filter(post => post.room_id === roomId) : []
-  const posts = [...localPosts, ...publicPosts]
+  const localPosts = demo ? demo.rows('room_access_posts').filter(post => roomId == null || post.room_id === roomId) : []
+  return [...localPosts, ...publicPosts]
+}
+
+// 地図では投稿者を取得せず、全教室の利用時間をまとめて読む。
+export async function fetchCampusHours() {
+  return loadAccessPosts(await getDataAccess(), null)
+}
+
+export async function fetchRoomAccess(roomId) {
+  const access = await getDataAccess()
+  const posts = await loadAccessPosts(access, roomId)
   if (!posts.length) return { posts }
   const authors = await fetchAuthors(posts.map(post => post.user_id), access)
-  check?.()
+  access.check?.()
   return { posts: posts.map(post => ({ ...post, ...authors.get(post.user_id) })) }
 }
 
@@ -60,7 +73,7 @@ export async function saveRoomAccess(record, id = null) {
   const { data, error } = await query.select('id')
   if (schemaMissing(error)) throw new Error('曜日別の利用時間を保存するにはDBの更新が必要です。')
   if (error) throw error
-  if (data?.length !== 1) throw new Error('教室の情報を保存できませんでした。投稿者を確認してください。')
+  if (data?.length !== 1) throw new Error('利用時間を保存できませんでした。投稿者を確認してください。')
   check?.()
 }
 
@@ -74,6 +87,6 @@ export async function deleteRoomAccess(id) {
   const { data, error } = await client.from('room_access_posts').delete().eq('id', id).select('id')
   if (error) throw error
   if (data?.length !== 1 || data[0].id !== id) {
-    throw new Error('教室の情報を削除できませんでした。投稿者を確認してください。')
+    throw new Error('利用時間を削除できませんでした。投稿者を確認してください。')
   }
 }

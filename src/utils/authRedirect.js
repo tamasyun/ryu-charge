@@ -6,7 +6,7 @@ export function readRedirectIntent() {
   const roomId = params.get('rc_room')
   if (!buildingId) return null
   if (type === 'add') return { type, buildingId }
-  if (type === 'review' && roomId) return { type, buildingId, roomId }
+  if ((type === 'review' || type === 'room-access') && roomId) return { type, buildingId, roomId }
   return null
 }
 

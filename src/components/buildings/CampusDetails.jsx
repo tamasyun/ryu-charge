@@ -26,8 +26,8 @@ export function BuildingPostButton({ open, saving, onToggle }) {
 }
 
 export default function CampusDetails({
-  openRequest, building, room, posts, reviews, roomPhotoProps, reviewOpen, onReview, onReviewLogin,
-  onSelectRoom, onClose, onExpand, backToSearch,
+  openRequest, building, room, posts, reviews, roomPhotoProps, reviewOpen, onReview, onRoomLogin,
+  onSelectRoom, onClose, onExpand, backToSearch, availabilityFilter,
 }) {
   const { authState, canPost } = useAuth()
 
@@ -59,6 +59,7 @@ export default function CampusDetails({
   return (
     <Suspense fallback={<p role="status">教室を読み込み中…</p>}>
       <BuildingRooms
+        availabilityFilter={availabilityFilter}
         openRequest={openRequest}
         building={building}
         selectedRoom={room}
@@ -67,6 +68,11 @@ export default function CampusDetails({
         canPost={canPost}
         userId={authState.user?.id}
         onStartEdit={onExpand}
+        onAddRoomAccess={canPost ? () => {
+          posts.setMode('room-access')
+          posts.setIsOpen(true)
+          onExpand()
+        } : () => onRoomLogin('room-access')}
         backToSearch={backToSearch}
         onBackToBuildings={onClose}
         {...posts.roomProps}
@@ -78,7 +84,7 @@ export default function CampusDetails({
               savedInDemo={reviews.savedDemoRoom === room.id}
               onWrite={() => onReview()}
               onEdit={onReview}
-              onLogin={onReviewLogin}
+              onLogin={() => onRoomLogin('review')}
               onDeleted={reviews.handleDeleted}
             />
           </Suspense>

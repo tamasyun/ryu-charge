@@ -5,8 +5,7 @@
   border: 0;
 }
 
-.room-access-fieldset legend,
-.room-access-section h4 {
+.room-access-fieldset legend {
   color: var(--text-h);
   font-size: 14px;
   font-weight: 600;
@@ -78,10 +77,6 @@
   overflow-wrap: anywhere;
 }
 
-.room-access-section h4 {
-  margin: 0 0 8px;
-}
-
 .room-access-section p {
   color: var(--text);
   font-size: 13px;
@@ -103,3 +98,25 @@
   color: var(--text-h);
   font-size: 14px;
 }
+
+.room-access-overview { position: relative; }
+.room-access-overview .room-post-button { position: relative; z-index: 3; }
+.room-access-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.room-access-toggle::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+.room-access-toggle:focus-visible::after { outline: 2px solid var(--map-blue); }
+.room-access-overview:has(.room-access-toggle:hover) .hours-chevron { color: var(--map-blue); }
