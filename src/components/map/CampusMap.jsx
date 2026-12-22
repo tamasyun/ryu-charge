@@ -3,7 +3,7 @@ import { DomEvent, latLngBounds } from 'leaflet'
 import { MapContainer, Marker, Pane, TileLayer, Tooltip, ZoomControl, useMap, useMapEvent, useMapEvents } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
 import './CampusMap.css'
-import BuildingCounts from '../buildings/BuildingCounts'
+import BuildingTooltip from './BuildingTooltip'
 import { getBuildingMarkerIcon, locationMarkerIcon } from '../../config/buildingMarkers'
 import { layoutBuildingMarkers } from '../../utils/layoutBuildingMarkers'
 
@@ -106,19 +106,7 @@ function MapBuildings({ buildings, selectedBuilding, isMobile, onSelectBuilding 
             zIndexOffset={selected ? 1000 : available ? 500 : 0}
             eventHandlers={markerEvents(() => onSelectBuilding(building))}
           >
-            {selected && (
-              <Tooltip
-                permanent
-                direction={isMobile ? 'top' : 'right'}
-                offset={isMobile ? [0, -24] : [23, 0]}
-                opacity={1}
-                className="building-label"
-              >
-                <strong>{building.name}</strong>
-                <BuildingCounts building={building} />
-                <div>コンセント設備：合計 {building.rooms.reduce((total, room) => total + room.outlets.length, 0)} 件</div>
-              </Tooltip>
-            )}
+            {selected && <BuildingTooltip building={building} isMobile={isMobile} />}
           </Marker>
         )
       })}

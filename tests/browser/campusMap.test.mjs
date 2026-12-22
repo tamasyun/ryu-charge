@@ -416,7 +416,7 @@ for (const [label, browserType, viewport] of [
   test(`${label}: building counts and map highlights follow outlet room hours in Japan`, async () => {
     const browser = await browserType.launch()
     try {
-      const page = await browser.newPage({ viewport, timezoneId: 'America/New_York' })
+      const page = await browser.newPage({ viewport, hasTouch: label === 'mobile', timezoneId: 'America/New_York' })
       page.setDefaultTimeout(12000)
       await page.clock.setFixedTime(new Date('2026-12-21T09:00:00+09:00'))
       await mockMapRequests(page, [
@@ -429,6 +429,7 @@ for (const [label, browserType, viewport] of [
           { id: 'd', name: '202', outlets: [{ id: '4' }] },
         ] },
         buildings[2],
+        { id: 'north', name: '北棟', latitude: 26.2515, longitude: 127.7662, rooms: [] },
       ])
       await page.route('**/rest/v1/room_review_overview*', route => route.fulfill({
         json: [{ room_id: 'a', review_count: 2, rating_total: 9 }],
@@ -486,9 +487,20 @@ for (const [label, browserType, viewport] of [
       assert.equal(await tooltip.innerText(), 'コンセントあり 2教室')
       assert.equal(await green.count(), 0)
       assert.equal(await rooms.locator('.room-row-open').count(), 0)
+      const labelBox = await page.locator('.building-label').boundingBox()
+      for (const marker of await page.locator('.building-marker').all()) {
+        const pin = await marker.boundingBox()
+        assert.ok(pin.x + pin.width <= labelBox.x || pin.x >= labelBox.x + labelBox.width ||
+          pin.y + pin.height <= labelBox.y || pin.y >= labelBox.y + labelBox.height,
+          `吹き出しが${await marker.getAttribute('title')}のピンと重なっています`)
+      }
       assert.equal(calls.length, 1)
       assert.equal(calls[0].has('room_id'), false)
       assert.ok(!calls[0].get('select').includes('user_id'))
+      const nearby = page.locator('.building-marker[title="北棟"]')
+      if (label === 'mobile') await nearby.tap()
+      else await nearby.click()
+      await page.locator('.building-label strong').filter({ hasText: '北棟' }).waitFor()
     } finally {
       await browser.close()
     }

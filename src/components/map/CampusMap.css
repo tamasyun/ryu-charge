@@ -179,6 +179,9 @@
   box-shadow: 0 0 0 6px rgb(0 101 207 / 18%), 0 1px 4px rgb(0 0 0 / 25%);
 }
 
+/* 吹き出しを置く余白がない場合もマーカーを前面に残す。 */
+.campus-map .leaflet-tooltip-pane { z-index: 590; pointer-events: none; }
+
 .campus-map .building-label {
   border: 1px solid var(--panel-building-line);
   border-radius: 9px;
