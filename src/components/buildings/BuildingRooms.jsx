@@ -25,7 +25,7 @@ function reviewOverviewLabel(overview, buildingId, roomId) {
   return `評価 ${(summary.ratingTotal / summary.count).toFixed(1)}（${summary.count}件）`
 }
 
-const recordLabels = { rooms: '教室', outlets: 'コンセント', room_access_posts: '教室の情報' }
+const recordLabels = { rooms: '教室', outlets: 'コンセント', room_access_posts: '利用時間' }
 
 function RoomDetails({
   openRequest, building, room, roomPhotos = {}, canPost, userId, uploadingRoomId, photoProgress,

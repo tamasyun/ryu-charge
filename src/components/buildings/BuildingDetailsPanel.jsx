@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Drawer } from '@base-ui/react/drawer'
 import PostActionsMenu from '../PostActionsMenu'
+import BuildingCounts from './BuildingCounts'
 import CloseIcon from '../CloseIcon'
 
 export default function BuildingDetailsPanel({
@@ -63,31 +64,21 @@ export default function BuildingDetailsPanel({
     }
   }, [isMobile, popupNode])
 
-  // ✕ボタンを押したときの挙動
   function handleCloseButtonClick() {
-    if (isMobile) {
-      if (building) onClose()
-      else onSnapIndexChange(0)
-    } else {
-      // ★ PC版：建物を選択中であっても、✕を押したらサイドバー自体を非表示にする
-      if (onCloseDesktop) {
-        onCloseDesktop()
-      } else if (building) {
-        onClose()
-      }
-    }
+    if (building) onClose()
+    if (isMobile) onSnapIndexChange(0)
+    else onCloseDesktop?.()
   }
 
   const header = (
     <div className="detail-header">
       <div>
         <Title id={titleId} ref={titleRef} tabIndex={-1}>{title}</Title>
-        {building && <p>{building.rooms.length}教室</p>}
+        {building && <BuildingCounts building={building} />}
       </div>
       {building && openRequest && <PostActionsMenu label="建物"
         onRequest={() => openRequest({ kind: 'building', buildingId, action: 'name' })}
         onRequestDelete={() => openRequest({ kind: 'building', buildingId, action: 'delete' })} />}
-      {/* PC版でも常に✕ボタンを表示 */}
       <button
         type="button"
         className="close-button"

@@ -3,7 +3,6 @@ import { DomEvent, latLngBounds } from 'leaflet'
 import { MapContainer, Marker, Pane, TileLayer, Tooltip, ZoomControl, useMap, useMapEvent, useMapEvents } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
 import './CampusMap.css'
-import BuildingTooltip from './BuildingTooltip'
 import { getBuildingMarkerIcon, locationMarkerIcon } from '../../config/buildingMarkers'
 import { layoutBuildingMarkers } from '../../utils/layoutBuildingMarkers'
 
@@ -84,11 +83,12 @@ function markerEvents(activate) {
   }
 }
 
-function MapBuildings({ buildings, selectedBuilding, isMobile, onSelectBuilding }) {
+function MapBuildings({ buildings, selectedBuilding, onSelectBuilding, onDeselect }) {
   const map = useMap()
   const [zoom, setZoom] = useState(() => map.getZoom())
   const updateZoom = useCallback(() => setZoom(map.getZoom()), [map])
   useMapEvent('zoomend', updateZoom)
+  useMapEvent('click', () => onDeselect?.())
   const markers = layoutBuildingMarkers(buildings)
 
   return (
@@ -104,9 +104,13 @@ function MapBuildings({ buildings, selectedBuilding, isMobile, onSelectBuilding 
             title={building.name}
             alt={building.name}
             zIndexOffset={selected ? 1000 : available ? 500 : 0}
-            eventHandlers={markerEvents(() => onSelectBuilding(building))}
+            eventHandlers={markerEvents(() => selected ? onDeselect?.() : onSelectBuilding(building))}
           >
-            {selected && <BuildingTooltip building={building} isMobile={isMobile} />}
+            {selected && (
+              <Tooltip permanent direction="top" offset={[0, -22]} opacity={1} className="building-label">
+                <strong>{building.name}</strong>
+              </Tooltip>
+            )}
           </Marker>
         )
       })}
@@ -237,7 +241,19 @@ function MapLocation({ isMobile }) {
   )
 }
 
-export default function CampusMap({ buildings, selectedBuilding, isMobile, overviewRequest, onSelectBuilding }) {
+export default function CampusMap({ buildings, selectedBuilding, isMobile, overviewRequest, onSelectBuilding, onDeselect }) {
+  useEffect(() => {
+    if (!onDeselect || isMobile) return
+    function escape(event) {
+      if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return
+      if (event.target.closest?.('input, textarea, select, [contenteditable], [role="dialog"], [role="alertdialog"], [role="menu"]')) return
+      if (document.querySelector('dialog[open], [role="dialog"], [role="alertdialog"], [role="menu"]')) return
+      onDeselect()
+    }
+    window.addEventListener('keydown', escape)
+    return () => window.removeEventListener('keydown', escape)
+  }, [isMobile, onDeselect])
+
   return (
     <section className="map-area" aria-label="キャンパスの地図">
       <MapContainer
@@ -258,7 +274,7 @@ export default function CampusMap({ buildings, selectedBuilding, isMobile, overv
         />
         <ZoomControl position="bottomright" zoomInTitle="地図を拡大" zoomOutTitle="地図を縮小" />
         <MapView selectedBuilding={selectedBuilding} isMobile={isMobile} overviewRequest={overviewRequest} />
-        <MapBuildings buildings={buildings} selectedBuilding={selectedBuilding} isMobile={isMobile} onSelectBuilding={onSelectBuilding} />
+        <MapBuildings buildings={buildings} selectedBuilding={selectedBuilding} onDeselect={onDeselect} onSelectBuilding={onSelectBuilding} />
         <MapLocation isMobile={isMobile} />
       </MapContainer>
     </section>

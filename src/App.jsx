@@ -107,6 +107,12 @@ function AppContent() {
       reviews.openEditor(intent.roomId)
       posts.setIsOpen(false)
       panel.expand()
+    } else if (intent.type === 'room-access' && target.rooms.some(record => record.id === intent.roomId)) {
+      selectCampusLocation(target.id, intent.roomId, options)
+      reviews.closeEditor()
+      posts.setMode('room-access')
+      posts.setIsOpen(true)
+      panel.expand()
     } else if (intent.type === 'add') {
       selectCampusLocation(target.id, null, options)
       reviews.closeEditor()
@@ -116,6 +122,7 @@ function AppContent() {
   }
 
   function selectBuilding(target, roomId = null) {
+    panel.rememberList()
     setDirectRoomId(roomId)
     selectCampusLocation(target.id, roomId)
     reviews.reset()
@@ -131,17 +138,26 @@ function AppContent() {
     reviews.reset()
   }
 
-  function closeDetails() {
+  function clearSelection() {
     selectCampusLocation(null)
     reviews.reset()
     posts.setIsOpen(false)
+    setActionError('')
+  }
+
+  function deselectBuilding() {
+    clearSelection()
+    panel.restoreList()
+  }
+
+  function closeDetails() {
+    clearSelection()
     if (searching) panel.expand()
     else panel.restoreHeight()
   }
 
   function openBuildingList() {
     closeDetails()
-    setActionError('')
     panel.openDesktop()
   }
 
@@ -149,11 +165,11 @@ function AppContent() {
     account.openLogin({ type: 'add', buildingId: building.id })
   }
 
-  function requestReviewLogin() {
+  function requestRoomLogin(type) {
     if (authState.user && !hasUniversityEmail) {
       setActionError('大学メール以外のアカウントでは投稿できません。ログアウトしてください。')
     } else if (building && room) {
-      account.openLogin({ type: 'review', buildingId: building.id, roomId: room.id })
+      account.openLogin({ type, buildingId: building.id, roomId: room.id })
     }
   }
 
@@ -197,10 +213,13 @@ function AppContent() {
       </div>
 
       <CampusLayout
-        map={{ buildings: mapBuildings, selectedBuilding: building, isMobile, overviewRequest, onSelectBuilding: selectBuilding }}
+        map={{
+          buildings: mapBuildings, selectedBuilding: building, isMobile, overviewRequest,
+          onSelectBuilding: selectBuilding, onDeselect: building ? deselectBuilding : null,
+        }}
         panel={{
           ...panel.layoutProps, openRequest, building, searching, roomId: room?.id,
-          onClose: closeDetails, onOpenDesktop: openBuildingList,
+          onClose: deselectBuilding, onOpenDesktop: openBuildingList,
           footer: building && !reviewOpen && (
             <BuildingPostButton open={posts.isOpen} saving={posts.saving} onToggle={toggleBuildingPost} />
           ),
@@ -210,7 +229,7 @@ function AppContent() {
           <CampusDetails
             availabilityFilter={availabilityFilter}
             openRequest={openRequest} building={building} room={room} posts={posts} reviews={reviews} roomPhotoProps={photos.roomProps}
-            reviewOpen={reviewOpen} onReview={openReview} onReviewLogin={requestReviewLogin}
+            reviewOpen={reviewOpen} onReview={openReview} onRoomLogin={requestRoomLogin}
             backToSearch={searching && (!room || room.id === directRoomId)}
             onSelectRoom={selectRoom} onClose={closeDetails} onExpand={panel.expand}
           />

@@ -143,7 +143,6 @@
   z-index: 0;
   width: 18px;
   height: 18px;
-  transform: translate(-1px, -1px);
 }
 
 .building-marker-available::after {
@@ -195,14 +194,8 @@
   box-shadow: var(--map-shadow);
 }
 
-.campus-map .building-label .building-counts {
-  flex-direction: column;
-  align-items: flex-start;
-  margin: 2px 0;
-}
-
-.campus-map .building-label::before { display: none; }
-.campus-map .building-label div { color: var(--text); }
+.campus-map .building-label:empty { display: none; }
+.campus-map .building-label.leaflet-tooltip-top::before { border-top-color: var(--bg); }
 
 @media (max-width: 760px) {
   .campus-map {

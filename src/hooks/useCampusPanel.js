@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useMediaQuery } from './useMediaQuery'
 
 const SNAP_POINTS = {
@@ -16,12 +16,20 @@ export function useCampusPanel(hasDetails) {
   const isMobile = useMediaQuery('(max-width: 760px)')
   const isLandscape = useMediaQuery('(orientation: landscape)')
   const [snapIndex, setSnapIndex] = useState(1)
+  const previousList = useRef(null)
   const [overviewRequest, setOverviewRequest] = useState(0)
   const [isDesktopOpen, setIsDesktopOpen] = useState(true)
   const snapPoints = SNAP_POINTS[hasDetails ? 'details' : 'list'][isLandscape ? 'landscape' : 'portrait']
   const snap = snapPoints[snapIndex]
 
   return {
+    rememberList() {
+      if (!hasDetails) previousList.current = { snapIndex, isDesktopOpen }
+    },
+    restoreList() {
+      setSnapIndex(previousList.current?.snapIndex ?? 1)
+      setIsDesktopOpen(previousList.current?.isDesktopOpen ?? true)
+    },
     restoreHeight: () => setSnapIndex(1),
     expand: () => setSnapIndex(2),
     openDesktop: () => setIsDesktopOpen(true),

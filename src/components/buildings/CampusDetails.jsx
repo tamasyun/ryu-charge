@@ -26,7 +26,7 @@ export function BuildingPostButton({ open, saving, onToggle }) {
 }
 
 export default function CampusDetails({
-  openRequest, building, room, posts, reviews, roomPhotoProps, reviewOpen, onReview, onReviewLogin,
+  openRequest, building, room, posts, reviews, roomPhotoProps, reviewOpen, onReview, onRoomLogin,
   onSelectRoom, onClose, onExpand, backToSearch, availabilityFilter,
 }) {
   const { authState, canPost } = useAuth()
@@ -72,7 +72,7 @@ export default function CampusDetails({
           posts.setMode('room-access')
           posts.setIsOpen(true)
           onExpand()
-        } : undefined}
+        } : () => onRoomLogin('room-access')}
         backToSearch={backToSearch}
         onBackToBuildings={onClose}
         {...posts.roomProps}
@@ -84,7 +84,7 @@ export default function CampusDetails({
               savedInDemo={reviews.savedDemoRoom === room.id}
               onWrite={() => onReview()}
               onEdit={onReview}
-              onLogin={onReviewLogin}
+              onLogin={() => onRoomLogin('review')}
               onDeleted={reviews.handleDeleted}
             />
           </Suspense>

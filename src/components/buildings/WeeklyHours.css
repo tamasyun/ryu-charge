@@ -146,15 +146,16 @@ fieldset.weekly-hours { border: 0; padding: 0; margin: 0; min-width: 0; }
 .hours-period-actions button[aria-pressed=true] { font-weight: 700; text-decoration: underline; }
 .hours-period-actions button:disabled { opacity: .45; cursor: default; }
 
-.hours-timeline { padding: 9px 0; }
-.hours-timeline + .hours-timeline { border-top: 1px solid var(--panel-outlet-line); }
-.hours-heading {
-  display: flex;
+.hours-timeline {
+  display: grid;
+  grid-template-columns: 3.3em minmax(0, 1fr);
+  gap: 8px;
   align-items: center;
-  justify-content: space-between;
 }
-.hours-heading { color: var(--text); font-size: 12px; }
-.hours-heading strong { color: var(--text-h); font-size: 13px; }
+.hours-timeline + .hours-timeline { border-top: 1px solid var(--panel-outlet-line); }
+.hours-timeline strong { color: var(--text-h); font-size: 13px; white-space: nowrap; }
+.hours-timeline strong[data-state=open],
+.hours-timeline strong[data-state=closed] { color: var(--hours-color); }
 .hours-plot { position: relative; }
 .hours-plot .hours-track { height: 11px; }
 .hours-boundary > span {
@@ -200,5 +201,3 @@ fieldset.weekly-hours { border: 0; padding: 0; margin: 0; min-width: 0; }
   border-radius: 50%;
   box-shadow: 0 0 0 1px white;
 }
-.hours-days > .hours-timeline:first-child { padding-top: 0; }
-.hours-heading.hours-today strong { color: #007a50; font-size: 14px; }

@@ -73,7 +73,7 @@ export async function saveRoomAccess(record, id = null) {
   const { data, error } = await query.select('id')
   if (schemaMissing(error)) throw new Error('曜日別の利用時間を保存するにはDBの更新が必要です。')
   if (error) throw error
-  if (data?.length !== 1) throw new Error('教室の情報を保存できませんでした。投稿者を確認してください。')
+  if (data?.length !== 1) throw new Error('利用時間を保存できませんでした。投稿者を確認してください。')
   check?.()
 }
 
@@ -87,6 +87,6 @@ export async function deleteRoomAccess(id) {
   const { data, error } = await client.from('room_access_posts').delete().eq('id', id).select('id')
   if (error) throw error
   if (data?.length !== 1 || data[0].id !== id) {
-    throw new Error('教室の情報を削除できませんでした。投稿者を確認してください。')
+    throw new Error('利用時間を削除できませんでした。投稿者を確認してください。')
   }
 }

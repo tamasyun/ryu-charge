@@ -32,7 +32,7 @@ export default function BuildingDataForm({
   const [invalid, setInvalid] = useState(false)
   const titleRef = useRef(null)
   const recordId = record?.id
-  const label = { room: '教室', 'room-access': '教室の情報', outlet: 'コンセント' }[formMode]
+  const label = { room: '教室', 'room-access': '利用時間', outlet: 'コンセント' }[formMode]
   const isRoomAccess = formMode === 'room-access'
   const weekly = isRoomAccess
   const [periods, setPeriods] = useState(() => weekly && record ? periodsOf(record) : [])
@@ -63,7 +63,7 @@ export default function BuildingDataForm({
             onFormModeChange(event.target.value)
           }}>
             <option value="room">教室</option>
-            <option value="room-access" disabled={!building.rooms.length}>教室の情報</option>
+            <option value="room-access" disabled={!building.rooms.length}>利用時間</option>
             <option value="outlet" disabled={!building.rooms.length}>コンセント</option>
           </select>
         </>

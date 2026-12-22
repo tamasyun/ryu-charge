@@ -105,6 +105,23 @@
 }
 
 .room-access-overview { position: relative; }
+.room-access-overview:has([aria-expanded=false]) { padding-right: 26px; }
+.room-access-toggle[aria-expanded=false] .hours-chevron {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.room-access-overview h4 { font-size: 17px; }
+.room-access-empty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.room-access-empty h4 { margin: 0; }
 .room-access-toggle {
   display: flex;
   align-items: center;

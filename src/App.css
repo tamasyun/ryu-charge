@@ -191,6 +191,8 @@
   border-bottom: 1px solid var(--panel-title-line);
 }
 
+.detail-header .building-counts { font-size: 12px; gap: 2px 8px; }
+
 .detail-header > .post-actions-trigger { margin-left: auto; }
 
 .detail-header h2 {
