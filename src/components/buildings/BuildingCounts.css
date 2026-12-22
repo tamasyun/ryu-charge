@@ -12,4 +12,4 @@
 }
 
 .building-counts > span { white-space: nowrap; }
-.building-counts-open { color: var(--available-green); font-weight: 600; }
+.building-counts-open { color: var(--available-text); font-weight: 600; }

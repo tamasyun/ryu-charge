@@ -4,7 +4,7 @@
   --map-right: max(var(--map-edge), env(safe-area-inset-right));
   --map-top: max(var(--map-edge), env(safe-area-inset-top));
   --map-bottom: max(var(--map-edge), calc(env(safe-area-inset-bottom) + 8px));
-  --available-green: #007a50;
+  --available-text: #926900;
   --map-blue: #0065cf;
   --map-action-text: #0065cf;
   --map-shadow: 0 1px 2px rgb(19 26 44 / 13%), 0 4px 15px rgb(19 26 44 / 8%);
@@ -270,7 +270,7 @@
 }
 
 .room-row-heading { justify-content: space-between; }
-.room-row-open { color: var(--available-green); font-size: 12px; white-space: nowrap; }
+.room-row-open { color: var(--available-text); font-size: 12px; white-space: nowrap; }
 .room-row-info {
   margin-top: 4px;
   color: var(--text);

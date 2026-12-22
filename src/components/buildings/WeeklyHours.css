@@ -201,4 +201,4 @@ fieldset.weekly-hours { border: 0; padding: 0; margin: 0; min-width: 0; }
   box-shadow: 0 0 0 1px white;
 }
 .hours-days > .hours-timeline:first-child { padding-top: 0; }
-.hours-heading.hours-today strong { color: var(--available-green); font-size: 14px; }
+.hours-heading.hours-today strong { color: #007a50; font-size: 14px; }
