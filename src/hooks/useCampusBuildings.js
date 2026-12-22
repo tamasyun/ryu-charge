@@ -11,7 +11,7 @@ export function useCampusBuildings({ buildingId, roomId }) {
   const queryClient = useQueryClient()
   const queryKey = campusKey(authState.scope.userId, 'buildings')
   const query = useQuery({ queryKey, queryFn: fetchBuildings, enabled: authState.ready })
-  const buildings = useBuildingAvailability(query.data ?? EMPTY_BUILDINGS, authState)
+  const { buildings, hoursMessage } = useBuildingAvailability(query.data ?? EMPTY_BUILDINGS, authState)
   const building = buildings.find(record => record.id === buildingId) ?? null
   const room = building?.rooms.find(record => record.id === roomId) ?? null
 
@@ -34,7 +34,7 @@ export function useCampusBuildings({ buildingId, roomId }) {
   if (query.isSuccess && building && roomId && !room) selectionError = '指定された教室が見つかりません。'
 
   return {
-    buildings, building, room, selectionError, updateAuthorProfile,
+    buildings, building, room, hoursMessage, selectionError, updateAuthorProfile,
     loading: query.isPending,
     error: query.isError ? query.error?.message || '建物を取得できませんでした。' : '',
     refresh: () => queryClient.invalidateQueries({ queryKey }, { throwOnError: true }),

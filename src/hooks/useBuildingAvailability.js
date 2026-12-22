@@ -19,5 +19,8 @@ export function useBuildingAvailability(buildings, authState) {
   })
 
   const data = hours.isError ? null : hours.data
-  return useMemo(() => summarizeBuildings(buildings, data, now), [buildings, data, now])
+  const summaries = useMemo(() => summarizeBuildings(buildings, data, now), [buildings, data, now])
+  const hoursMessage = !enabled ? '' : hours.isError ? '利用時間を取得できませんでした。'
+    : hours.isPending ? '利用時間を確認中…' : ''
+  return { buildings: summaries, hoursMessage }
 }

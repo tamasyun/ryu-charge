@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useRef, useState } from 'react'
 import { useRoomDependencies } from '../../hooks/useRoomDependencies'
 import { ClockIcon, PlugIcon, StarIcon } from '../InfoIcons'
+import AvailabilityFilter from './AvailabilityFilter'
 import DirectoryRow from './DirectoryRow'
 import RoomAccessList from './RoomAccessList'
 import PostActionsMenu from '../PostActionsMenu'
@@ -247,7 +248,7 @@ function RoomDetails({
 }
 
 export default function BuildingRooms({
-  building, selectedRoom, onSelectRoom, reviewOverview, onBackToBuildings, backToSearch, ...roomDetails
+  building, selectedRoom, onSelectRoom, reviewOverview, onBackToBuildings, backToSearch, availabilityFilter, ...roomDetails
 }) {
   const backLabel = backToSearch ? '← 検索結果に戻る'
     : selectedRoom ? '← 教室一覧に戻る' : '← 建物一覧に戻る'
@@ -264,16 +265,22 @@ export default function BuildingRooms({
     )
   }
 
+  const rooms = availabilityFilter.checked
+    ? building.rooms.filter(room => building.availableRoomIds.has(room.id))
+    : building.rooms
   return (
     <div className="room-selector-list">
       {onBackToBuildings && (
         <button type="button" className="review-back" onClick={onBackToBuildings}>{backLabel}</button>
       )}
-      {building.rooms.length === 0 ? (
+      {(building.rooms.length > 0 || availabilityFilter.checked) && <AvailabilityFilter {...availabilityFilter} />}
+      {availabilityFilter.checked && !rooms.length ? (
+        <p role="status">{availabilityFilter.message || '該当する教室はありません'}</p>
+      ) : building.rooms.length === 0 ? (
         <p>教室はまだ登録されていません。</p>
       ) : (
         <ul className="building-list" aria-label="教室一覧">
-          {building.rooms.map(room => (
+          {rooms.map(room => (
             <DirectoryRow key={room.id} onClick={() => onSelectRoom(room.id)}>
               <span className="room-row-heading">
                 <span>{room.name}{room.floor != null && `（${room.floor}階）`}</span>

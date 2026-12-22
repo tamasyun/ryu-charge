@@ -1,8 +1,8 @@
 import { useId } from 'react'
 import { ClockIcon, PlugIcon } from '../InfoIcons'
+import AvailabilityFilter from './AvailabilityFilter'
 import DirectoryRow from './DirectoryRow'
 import BuildingCounts from './BuildingCounts'
-import { searchCampus } from '../../utils/campusSearch'
 import './CampusDirectory.css'
 
 function DirectoryItem({ building, room, onSelect }) {
@@ -19,8 +19,8 @@ function DirectoryItem({ building, room, onSelect }) {
             )}
           </span>
           <span className="room-result-info">
-            {building.name}{room.floor != null && `・${room.floor}階`}・<PlugIcon />コンセント
-            {room.outlets.length ? ` ${room.outlets.length}件` : '未登録'}
+            <span>{building.name}{room.floor != null && `・${room.floor}階`}</span>
+            <span><PlugIcon />コンセント{room.outlets.length ? ` ${room.outlets.length}件` : '未登録'}</span>
           </span>
         </>
       ) : (
@@ -33,9 +33,19 @@ function DirectoryItem({ building, room, onSelect }) {
   )
 }
 
-export default function CampusDirectory({ buildings, query, onChange, onSelect, onExpand }) {
-  const searching = Boolean(query.trim())
-  const results = searchCampus(buildings, query)
+export default function CampusDirectory({ results, query, onChange, onSelect, onExpand, availabilityFilter }) {
+  const availableOnly = availabilityFilter.checked
+  const searching = availableOnly || Boolean(query.trim())
+  const summary = availableOnly
+    ? availabilityFilter.message || (results.rooms.length ? `教室 ${results.rooms.length}件` : '該当する教室はありません')
+    : results.buildings.length || results.rooms.length
+      ? `建物 ${results.buildings.length}件・教室 ${results.rooms.length}件`
+      : '該当する建物・教室はありません'
+
+  function clearSearch() {
+    onChange('')
+    availabilityFilter.onChange(false)
+  }
 
   return (
     <>
@@ -48,14 +58,14 @@ export default function CampusDirectory({ buildings, query, onChange, onSelect, 
           onFocus={onExpand}
           onChange={event => onChange(event.target.value)}
         />
+        <AvailabilityFilter checked={availableOnly} onChange={checked => {
+          availabilityFilter.onChange(checked)
+          if (checked) onExpand()
+        }} />
         {searching && (
           <div className="campus-search-summary">
-            <span role="status">
-              {results.buildings.length || results.rooms.length
-                ? `建物 ${results.buildings.length}件・教室 ${results.rooms.length}件`
-                : '該当する建物・教室はありません'}
-            </span>
-            <button type="button" onClick={() => onChange('')}>クリア</button>
+            <span role="status">{summary}</span>
+            <button type="button" onClick={clearSearch}>クリア</button>
           </div>
         )}
       </div>

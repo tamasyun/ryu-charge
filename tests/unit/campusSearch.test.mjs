@@ -27,3 +27,15 @@ test('建物名だけが一致した場合は建物だけを返し、教室未�
   assert.deepEqual(searchCampus(buildings, '工学部 a 棟'), { buildings: [buildings[0]], rooms: [] })
   assert.deepEqual(searchCampus(buildings, '共通'), { buildings: [buildings[2]], rooms: [] })
 })
+
+test('利用可能な教室だけを全学・建物名・教室名で検索できる', () => {
+  const room = { id: '1', name: 'Ａ１０１' }
+  const building = { name: '工学部', rooms: [room, { id: '2', name: 'A102' }], availableRoomIds: new Set(['1']) }
+  const source = [building, { name: '理学部', rooms: [{ id: '3', name: 'A101' }], availableRoomIds: new Set() }]
+  for (const query of ['', '工学', 'a 101']) {
+    assert.deepEqual(searchCampus(source, query, true), { buildings: [], rooms: [{ building, room }] })
+  }
+  assert.deepEqual(searchCampus(source, '理学', true), { buildings: [], rooms: [] })
+  assert.deepEqual(searchCampus(source, 'A102', true), { buildings: [], rooms: [] })
+  assert.equal(searchCampus(source, '').buildings.length, 2)
+})
