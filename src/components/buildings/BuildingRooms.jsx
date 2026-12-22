@@ -1,4 +1,5 @@
 import { Suspense, useEffect, useRef, useState } from 'react'
+import { useRoomDependencies } from '../../hooks/useRoomDependencies'
 import RoomAccessList from './RoomAccessList'
 import PostActionsMenu from '../PostActionsMenu'
 import { DeleteConfirmation } from '../PostDialogs'
@@ -24,7 +25,7 @@ function reviewOverviewLabel(overview, buildingId, roomId) {
 const recordLabels = { rooms: '教室', outlets: 'コンセント', room_access_posts: '教室の情報' }
 
 function RoomDetails({
-  building, room, roomPhotos = {}, canPost, userId, uploadingRoomId, photoProgress,
+  openRequest, building, room, roomPhotos = {}, canPost, userId, uploadingRoomId, photoProgress,
   onAddPhotos, reviews, onBack, backLabel, onChangeRecord, onStartEdit, roomAccess,
 }) {
   const [editing, setEditing] = useState(null)
@@ -36,6 +37,12 @@ function RoomDetails({
   const isRoomOwner = Boolean(userId && room.user_id === userId)
   const deadline = roomEditDeadline(room.created_at)
   const canManageRoom = isRoomOwner && deadline > currentTime
+
+  const linked = useRoomDependencies(room, canManageRoom && openRequest, roomAccess?.data)
+  const needsDeleteRequest = Boolean(openRequest && (
+    !canManageRoom || linked || roomAccess?.data?.posts?.length || roomPhotos[room.id]?.length
+  ))
+  const target = { buildingId: building.id, roomId: room.id }
 
   useEffect(() => {
     if (!canManageRoom) return
@@ -124,12 +131,14 @@ function RoomDetails({
             {room.floor != null ? `（${room.floor}階）` : ''}
             <span className="contributor-name">追加：{authorLabel(room)}</span>
           </h3>
-          {canManageRoom && (
+          {(canManageRoom || openRequest) && (
             <PostActionsMenu
               label="教室"
               disabled={saving}
-              onEdit={() => startEdit('rooms', room.id)}
-              onDelete={() => setDeleting({ table: 'rooms', id: room.id })}
+              onRequest={!canManageRoom && (() => openRequest({ ...target, kind: 'room', action: 'name' }))}
+              onRequestDelete={needsDeleteRequest && (() => openRequest({ ...target, kind: 'room', action: 'delete' }))}
+              onEdit={canManageRoom && (() => startEdit('rooms', room.id))}
+              onDelete={!needsDeleteRequest && (() => setDeleting({ table: 'rooms', id: room.id }))}
             />
           )}
         </div>
@@ -201,13 +210,17 @@ function RoomDetails({
                     <span>{outlet.ac_ports == null ? 'AC口数未確認' : `AC ${outlet.ac_ports}口`}</span>
                     <span className="contributor-name">追加：{authorLabel(outlet)}</span>
                   </div>
-                  {userId && outlet.user_id === userId && (
+                  {userId && outlet.user_id === userId ? (
                     <PostActionsMenu
                       label={`コンセント「${outlet.location_detail}」`}
                       disabled={saving}
                       onEdit={() => startEdit('outlets', outlet.id)}
                       onDelete={() => setDeleting({ table: 'outlets', id: outlet.id })}
                     />
+                  ) : openRequest && (
+                    <PostActionsMenu label={`コンセント「${outlet.location_detail}」`} disabled={saving}
+                      onRequest={() => openRequest({ ...target, kind: 'outlet', outletId: outlet.id, action: 'ports' })}
+                      onRequestDelete={() => openRequest({ ...target, kind: 'outlet', outletId: outlet.id, action: 'delete' })} />
                   )}
                 </div>
               </li>

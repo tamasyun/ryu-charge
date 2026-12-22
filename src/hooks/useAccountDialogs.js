@@ -10,6 +10,7 @@ export function useAccountDialogs({ onLoginRequested, onProfileChanged, onAccoun
   const [loginOpen, setLoginOpen] = useState(false)
   const [loginMode, setLoginMode] = useState('login')
   const [signingOut, setSigningOut] = useState(false)
+  const [requestTarget, setRequestTarget] = useState(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [notice, setNotice] = useState('')
   const loginReturnFocus = useRef(null)
@@ -74,9 +75,15 @@ export function useAccountDialogs({ onLoginRequested, onProfileChanged, onAccoun
 
   return {
     openLogin,
+    openRequest: target => {
+      settingsReturnFocus.current = document.activeElement
+      setRequestTarget(target)
+      setSettingsOpen(true)
+    },
     headerProps: {
       openLogin,
       onAccountSettings: event => {
+        setRequestTarget(null)
         settingsReturnFocus.current = event.currentTarget
         setSettingsOpen(true)
       },
@@ -93,7 +100,7 @@ export function useAccountDialogs({ onLoginRequested, onProfileChanged, onAccoun
         onPasskeyNotice: setNotice,
       },
       settings: user && profile && {
-        open: settingsOpen, user, profile, returnFocusRef: settingsReturnFocus,
+        open: settingsOpen, requestTarget, user, profile, returnFocusRef: settingsReturnFocus,
         deletionOnly: status === 'missing',
         onClose: () => setSettingsOpen(false), onSaved: handleProfileSaved, onDeleted: handleAccountDeleted,
       },

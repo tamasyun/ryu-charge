@@ -29,3 +29,7 @@ Safari では、利用者のタップから時間が空いたり非同期処理�
 Supabase は `SUPABASE_PUBLISHABLE_KEYS` と `SUPABASE_SECRET_KEYS` を、キー名を持つ JSON として関数の実行環境に渡します。`delete-account` はどちらも `default` を使います。publishable キーで作ったクライアントでメール OTP を検証し、secret キーで作ったクライアントで管理 API・Storage・特権 RPC を操作します。secret キーには RLS をバイパスする権限があります。
 
 呼び出し元の本人確認は、リクエストの `Authorization` に届いたユーザーの JWT を `auth.getUser(token)` で検証して行います。管理操作には検証で得た本人の ID を使います。[Supabase の環境変数](https://supabase.com/docs/guides/functions/secrets#default-environment-variables) · [アカウント削除の運用](../process/account-security.md#3-delete-account-edge-function)
+
+## 変更リクエストのメール通知
+
+[Supabase の定期実行](https://supabase.com/docs/guides/functions/schedule-functions) の pg_cron と pg_net を使い、接続先と専用の共有鍵は Vault から取得します。[Edge Functions のメール送信例](https://supabase.com/docs/guides/functions/examples/send-emails) と同じく Resend を利用します。[Resend の冪等性キー](https://resend.com/docs/dashboard/emails/idempotency-keys) は24時間有効です。同一送信ジョブの再試行では同じ Idempotency-Key を指定します。24時間経過後の手動再送は重複する可能性があります。[設定手順](../specs/change-requests.md#メールの配備)

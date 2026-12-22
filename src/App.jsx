@@ -19,7 +19,7 @@ import { usePostingIntent } from './hooks/usePostingIntent'
 import { useRoomPhotos } from './hooks/useRoomPhotos'
 
 function AppContent() {
-  const { authState, canPost, hasUniversityEmail } = useAuth()
+  const { authState, canPost, isDemo, hasUniversityEmail } = useAuth()
   const [actionError, setActionError] = useState('')
   const [query, setQuery] = useState('')
   const [directRoomId, setDirectRoomId] = useState(null)
@@ -50,6 +50,18 @@ function AppContent() {
     onError: setActionError,
   })
   useDemoCampusRefresh()
+  const openRequest = canPost && !isDemo ? account.openRequest : null
+  const openLinkedRequest = useEffectEvent(target => account.openRequest(target))
+  useEffect(() => {
+    if (!canPost || isDemo) return
+    const url = new URL(window.location.href)
+    const id = url.searchParams.get('request')
+    if (!/^[0-9a-f-]{36}$/.test(id ?? '')) return
+    openLinkedRequest({ id, admin: url.searchParams.get('reviewRequest') === '1' })
+    url.searchParams.delete('request')
+    url.searchParams.delete('reviewRequest')
+    window.history.replaceState(window.history.state, '', url)
+  }, [canPost, isDemo])
 
   const [previousAuthState, setPreviousAuthState] = useState(authState)
   if (previousAuthState !== authState) {
@@ -174,14 +186,14 @@ function AppContent() {
       }} />
 
       <div className="app-messages">
-        <AccountDialogs {...account.dialogProps} />
+        <AccountDialogs {...account.dialogProps} buildings={buildings} refresh={campus.refresh} />
         {error && <p role="alert" className="app-error">{error}</p>}
       </div>
 
       <CampusLayout
         map={{ buildings, selectedBuilding: building, isMobile, overviewRequest, onSelectBuilding: selectBuilding }}
         panel={{
-          ...panel.layoutProps, building, searching, roomId: room?.id,
+          ...panel.layoutProps, openRequest, building, searching, roomId: room?.id,
           onClose: closeDetails, onOpenDesktop: openBuildingList,
           footer: building && !reviewOpen && (
             <BuildingPostButton open={posts.isOpen} saving={posts.saving} onToggle={toggleBuildingPost} />
@@ -190,7 +202,7 @@ function AppContent() {
       >
         {building ? (
           <CampusDetails
-            building={building} room={room} posts={posts} reviews={reviews} roomPhotoProps={photos.roomProps}
+            openRequest={openRequest} building={building} room={room} posts={posts} reviews={reviews} roomPhotoProps={photos.roomProps}
             reviewOpen={reviewOpen} onReview={openReview} onReviewLogin={requestReviewLogin}
             backToSearch={searching && (!room || room.id === directRoomId)}
             onSelectRoom={selectRoom} onClose={closeDetails} onExpand={panel.expand}

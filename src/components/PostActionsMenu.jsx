@@ -1,7 +1,7 @@
 import { Menu } from '@base-ui/react/menu'
 import './PostActionsMenu.css'
 
-export default function PostActionsMenu({ label, disabled, onEdit, onDelete }) {
+export default function PostActionsMenu({ label, disabled, onEdit, onDelete, onRequest, onRequestDelete }) {
   return (
     <Menu.Root modal={false}>
       <Menu.Trigger className="post-actions-trigger" aria-label={`${label}の操作`} disabled={disabled}>
@@ -15,7 +15,9 @@ export default function PostActionsMenu({ label, disabled, onEdit, onDelete }) {
         <Menu.Positioner className="post-actions-positioner" align="end" sideOffset={4}>
           <Menu.Popup className="post-actions-popup">
             {onEdit && <Menu.Item className="post-actions-item" onClick={onEdit}>編集</Menu.Item>}
-            <Menu.Item className="post-actions-item post-actions-delete" onClick={onDelete}>削除</Menu.Item>
+            {onDelete && <Menu.Item className="post-actions-item post-actions-delete" onClick={onDelete}>削除</Menu.Item>}
+            {onRequest && <Menu.Item className="post-actions-item" onClick={onRequest}>変更をリクエスト</Menu.Item>}
+            {onRequestDelete && <Menu.Item className="post-actions-item" onClick={onRequestDelete}>削除をリクエスト</Menu.Item>}
           </Menu.Popup>
         </Menu.Positioner>
       </Menu.Portal>

@@ -26,7 +26,7 @@ export function BuildingPostButton({ open, saving, onToggle }) {
 }
 
 export default function CampusDetails({
-  building, room, posts, reviews, roomPhotoProps, reviewOpen, onReview, onReviewLogin,
+  openRequest, building, room, posts, reviews, roomPhotoProps, reviewOpen, onReview, onReviewLogin,
   onSelectRoom, onClose, onExpand, backToSearch,
 }) {
   const { authState, canPost } = useAuth()
@@ -59,6 +59,7 @@ export default function CampusDetails({
   return (
     <Suspense fallback={<p role="status">教室を読み込み中…</p>}>
       <BuildingRooms
+        openRequest={openRequest}
         building={building}
         selectedRoom={room}
         onSelectRoom={onSelectRoom}
