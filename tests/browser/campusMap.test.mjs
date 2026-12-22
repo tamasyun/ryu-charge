@@ -243,10 +243,17 @@ for (const [label, browserType, viewport] of [
       const box = await listButton.boundingBox()
       assert.equal(box.width, 56)
       assert.equal(box.height, 56)
+      const logo = await page.locator('.brand-button').boundingBox()
+      const account = await page.locator('.auth-header').boundingBox()
+      assert.equal(logo.height, account.height)
+      assert.equal(logo.y, account.y)
+      assert.ok(logo.x + logo.width < account.x)
+      for (const selector of ['.brand-button', '.auth-header']) {
+        assert.equal(await page.locator(selector).evaluate(node => getComputedStyle(node).borderRadius), '999px')
+      }
       if (viewport.width < 761) {
         assert.ok(box.x < 32 && viewport.height - box.y - box.height < 32)
       } else {
-        const logo = await page.locator('.brand-button').boundingBox()
         assert.equal(box.x, logo.x)
         assert.equal(box.y - (logo.y + logo.height), 12)
       }
