@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { AuthContext } from '../../src/auth/AuthContext'
+import ReviewList from '../../src/components/reviews/ReviewList'
 import RoomReviews from '../../src/components/reviews/RoomReviews'
 import { getDataAccess } from '../../src/lib/supabase'
 
@@ -47,4 +48,25 @@ it('keeps reviews readable on failure and refreshes the signed-in count after ea
   fireEvent.click(like)
   await waitFor(() => expect(like.getAttribute('aria-pressed')).toBe('false'))
   expect(eq).toHaveBeenCalledWith('review_id', 'review')
+})
+
+it('orders equal counts by posting time and falls back to newest when likes are unavailable', () => {
+  const reviews = Object.freeze([1, 3, 2].map(id => ({
+    id, created_at: `2026-01-0${id}T00:00:00Z`, rating: 4, comment: `投稿${id}`,
+  })))
+  const client = new QueryClient()
+  const auth = { authState: { scope: { userId: null } }, canPost: false }
+  const list = likes => (
+    <QueryClientProvider client={client}>
+      <AuthContext.Provider value={auth}>
+        <ReviewList reviews={reviews} likes={likes} />
+      </AuthContext.Provider>
+    </QueryClientProvider>
+  )
+  const order = () => screen.getAllByRole('article').map(item => item.querySelector('p').textContent)
+  const { rerender } = render(list({ 1: { count: 2 }, 2: { count: 2 } }))
+  expect(order()).toEqual(['投稿2', '投稿1', '投稿3'])
+  rerender(list(undefined))
+  expect(order()).toEqual(['投稿3', '投稿2', '投稿1'])
+  expect(screen.getByRole('combobox').disabled).toBe(true)
 })

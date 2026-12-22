@@ -78,6 +78,17 @@ async function dismissDemoNotice(page) {
   return message
 }
 
+async function checkReviewSort(reviews, newest) {
+  const sort = reviews.getByRole('combobox', { name: 'レビューの並び順' })
+  const first = reviews.locator('.review-item').first()
+  await expect(sort).toHaveValue('likes')
+  await expect(first).toContainText('公開レビュー')
+  await sort.selectOption({ label: '新着順' })
+  await expect(first).toContainText(newest)
+  await sort.selectOption({ label: 'いいね順' })
+  await expect(first).toContainText('公開レビュー')
+}
+
 async function choosePostAction(page, triggerName, action) {
   await page.getByRole('button', { name: triggerName, exact: true }).click()
   await page.getByRole('menu').getByRole('menuitem', { name: action, exact: true }).click()
@@ -320,6 +331,7 @@ test('shared desktop app: local posting, fresh public data, photos, nickname and
     await expect(roomDetails.getByText('このタブに保存しました。', { exact: true })).toBeVisible()
     assert.equal(await roomDetails.getByText('試用のコンセント', { exact: true }).count(), 1)
     const mine = roomDetails.locator('.review-item').filter({ hasText: 'ブラウザだけのレビュー' })
+    await checkReviewSort(roomDetails, 'ブラウザだけのレビュー')
     const originalDate = await mine.locator('time').getAttribute('datetime')
     await expect(mine.getByRole('button', { name: /いいね/ })).toHaveCount(0)
     await choosePostAction(page, 'レビューの操作', '編集')
@@ -429,6 +441,7 @@ test('mobile WebKit uses the same map and account screens and keeps trials in th
     await page.getByLabel('コメント（任意）').fill('スマホから編集')
     await page.getByRole('button', { name: '保存する', exact: true }).click()
     await reviews.getByText('スマホから編集', { exact: true }).waitFor()
+    await checkReviewSort(reviews, 'スマホから編集')
     await page.getByRole('button', { name: '← 教室一覧に戻る' }).click()
     await page.getByRole('button', { name: '＋ 追加', exact: true }).click()
     await page.getByLabel('追加するもの').selectOption('room')

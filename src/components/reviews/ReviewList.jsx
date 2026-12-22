@@ -7,6 +7,7 @@ import { deleteReview } from '../../services/reviews'
 import { authorLabel } from '../../utils/nickname'
 
 export default function ReviewList({ reviews = [], roomId, likes, loading, failed, currentUserId, onEdit, onDeleted }) {
+  const [sort, setSort] = useState('likes')
   const [deleting, setDeleting] = useState(null)
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
@@ -34,6 +35,14 @@ export default function ReviewList({ reviews = [], roomId, likes, loading, faile
   if (loading) return <p>レビューを読み込み中...</p>
   if (failed) return <p className="review-error" role="alert">レビューを取得できませんでした。</p>
 
+  const order = likes ? sort : 'newest'
+  const sortedReviews = [...reviews].sort((a, b) => {
+    if (order === 'likes') {
+      const difference = (likes[b.id]?.count ?? 0) - (likes[a.id]?.count ?? 0)
+      if (difference) return difference
+    }
+    return Date.parse(b.created_at) - Date.parse(a.created_at)
+  })
   const average = reviews.length
     ? reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length
     : null
@@ -50,10 +59,21 @@ export default function ReviewList({ reviews = [], roomId, likes, loading, faile
           void handleDelete(deleting)
         }}
       />}
-      <p className="review-summary">
-        {average === null ? 'まだレビューはありません。' : `★ ${average.toFixed(1)} / 5（${reviews.length}件）`}
-      </p>
-      {reviews.map(review => (
+      <div className="review-summary">
+        <span>{average === null ? 'まだレビューはありません。' : `★ ${average.toFixed(1)} / 5（${reviews.length}件）`}</span>
+        {reviews.length > 0 && (
+          <select
+            aria-label="レビューの並び順"
+            value={order}
+            disabled={!likes}
+            onChange={event => setSort(event.target.value)}
+          >
+            <option value="likes">いいね順</option>
+            <option value="newest">新着順</option>
+          </select>
+        )}
+      </div>
+      {sortedReviews.map(review => (
         <article key={review.id} className="review-item">
           <div className="review-item-header">
             <span className="review-stars" aria-label={`${review.rating}つ星`}>

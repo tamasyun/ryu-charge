@@ -16,13 +16,23 @@ export default function ReviewLike({ review, roomId, summary }) {
       }
     },
   })
-  const label = <><span aria-hidden="true">{liked ? '♥' : '♡'}</span> いいね {count}</>
+  const label = (
+    <>
+      <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24"
+        stroke="currentColor" strokeWidth="1.8" fill={liked ? 'currentColor' : 'none'}>
+        <path d="M12 21 3.5 12.5A5.6 5.6 0 0 1 12 5.2a5.6 5.6 0 0 1 8.5 7.3Z" />
+      </svg>
+      <span className="review-like-label">いいね </span>{count}
+    </>
+  )
   if (!canPost || userId === review.user_id) return <span className="review-like">{label}</span>
   return (
     <>
       <button
         type="button"
         className="review-like"
+        title={liked ? 'いいねを取り消す' : 'いいね'}
+        aria-label={`いいね ${count}`}
         aria-pressed={liked}
         disabled={change.isPending}
         onClick={() => change.mutate()}
