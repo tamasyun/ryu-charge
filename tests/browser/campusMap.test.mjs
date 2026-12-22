@@ -556,6 +556,8 @@ for (const [label, browserType, viewport] of [
       assert.equal(await availablePin.count(), 0)
       assert.equal(await rooms.locator('.room-row-open').count(), 0)
       await markerLabel.waitFor()
+      const layer = selector => page.locator(selector).evaluate(node => Number(getComputedStyle(node).zIndex))
+      assert.ok(await layer('.leaflet-tooltip-pane') > await layer('.leaflet-marker-pane'))
       const labelBox = await markerLabel.boundingBox()
       const markerBox = await page.locator('.building-marker-selected').boundingBox()
       assert.ok(Math.abs(labelBox.x + labelBox.width / 2 - markerBox.x - markerBox.width / 2) < 2)
