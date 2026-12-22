@@ -325,6 +325,19 @@ export type Database = {
           },
         ]
       }
+      review_likes: {
+        ComputedFields: never
+        Row: { review_id: string; user_id: string }
+        Insert: { review_id: string; user_id?: string }
+        Update: { review_id?: string; user_id?: string }
+        Relationships: [{
+          foreignKeyName: 'review_likes_review_id_fkey'
+          columns: ['review_id']
+          isOneToOne: false
+          referencedRelation: 'room_reviews'
+          referencedColumns: ['id']
+        }]
+      }
       room_reviews: {
         Row: {
           comment: string | null
@@ -427,6 +440,10 @@ export type Database = {
       }
     }
     Functions: {
+      review_like_counts: {
+        Args: { p_room_id: string }
+        Returns: { review_id: string; like_count: number; liked: boolean }[]
+      }
       account_deletion_status: { Args: { p_user_id: string }; Returns: boolean }
       ack_request_mail: { Args: { p_id: string }; Returns: undefined }
       claim_initial_passkey_enrollment: {

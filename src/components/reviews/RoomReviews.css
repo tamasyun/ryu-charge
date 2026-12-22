@@ -89,3 +89,27 @@
 .review-photo {
   margin-top: 8px;
 }
+.review-like {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  margin-top: 8px;
+  padding: 0 10px;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.review-like span { font-size: 18px; }
+button.review-like { border-color: var(--border); cursor: pointer; }
+button.review-like:disabled { cursor: wait; }
+button.review-like[aria-pressed="true"] {
+  color: var(--text-h);
+  border-color: #d45a76;
+  background: #d45a7614;
+}
+button.review-like[aria-pressed="true"] span { color: #d45a76; }

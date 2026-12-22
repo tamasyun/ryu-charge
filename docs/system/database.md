@@ -8,6 +8,7 @@
 | --- | --- |
 | `buildings` → `rooms` → `outlets` | 建物の位置、教室の階・場所、コンセント設備 |
 | `room_reviews` | 教室の評価、任意のコメントと写真、投稿者。教室 ID と投稿者 ID の組を一意にする |
+| `review_likes` | レビュー ID と Auth ユーザー ID の組が主キー。どちらかの削除に連動して削除 |
 | `room_photos` | 教室写真の Storage パスと投稿者 |
 | `academic_units`、`room_access_posts`、`room_access_audiences` | 学部・学科などの一覧、教室の利用条件投稿と旧対象所属。新しい時間帯配列の DB 定義は [更新準備手順](../process/weekly-room-access-migration.md) を参照 |
 | `profiles` | Auth ユーザーに対応する公開ニックネームと所属学部。`faculty_id` は `academic_units.id` を参照 |
@@ -24,6 +25,12 @@ Supabase Auth がメール OTP とパスキーを扱います。新規登録時�
 Storage は `review-images` と `room-photos` を使用します。両方とも公開画像の閲覧に使い、アップロードは 5 MiB までの JPEG・PNG・WebP を対象にします。投稿時に許可する写真 URL のオリジンは `account_private.photo_storage_settings` で管理します。
 
 [DB マイグレーションの運用手順](../process/database-migrations.md)
+
+## レビューへのいいね
+
+アプリ配信前に[いいねのマイグレーション](../../supabase/migrations/20261222062545_review_likes.sql)を適用します。個別の行は本人だけが参照・削除できます。追加時は DB が `auth.uid()` を設定し、有効なセッション、大学メール、所属学部、レビューの投稿者が本人以外であることを検証します。
+
+公開レビューの合計を取得するため、`review_like_counts(p_room_id)` は `SECURITY DEFINER` と空の `search_path` を使います。指定教室でいいねのあるレビューの ID、件数、呼び出し本人のいいねの有無だけを返します。レビューを非公開にする場合はこの関数にも公開条件を追加してください。
 
 ## レビュー評価の集計
 
