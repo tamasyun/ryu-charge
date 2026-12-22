@@ -160,7 +160,7 @@ for (const [label, browserType, viewport] of [
           const sheet = document.querySelector('.sheet-visible-area')
           return sheet && Math.abs(sheet.getBoundingClientRect().height - innerHeight * expected) < 2
         }, viewport.width > viewport.height ? 0.4 : 0.3)
-        assert.equal(await page.locator('.mobile-list-button').count(), 0)
+        assert.equal(await page.locator('.map-list-button').count(), 0)
       }
       assert.equal(await page.locator('.leaflet-control-zoom-in.leaflet-disabled').count(), 0)
       const initialLocation = await page.locator('.location-marker').getAttribute('style')
@@ -197,7 +197,7 @@ for (const [label, browserType, viewport] of [
           }
           const observer = new MutationObserver(record)
           observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] })
-          document.querySelector('.mobile-list-button').click()
+          document.querySelector('.map-list-button').click()
           for (let frame = 0; frame < 8; frame++) {
             await new Promise(resolve => requestAnimationFrame(resolve))
             record()
@@ -229,8 +229,26 @@ for (const [label, browserType, viewport] of [
         await closeList.click()
         assert.equal(await page.locator('.mobile-detail-panel').count(), 0)
       } else {
-        await page.getByRole('button', { name: '一覧を開く', exact: true }).waitFor()
+        const reopen = page.getByRole('button', { name: '一覧を開く', exact: true })
+        await reopen.click()
+        await page.getByRole('heading', { name: '建物一覧', exact: true }).waitFor()
+        await page.getByRole('button', { name: '一覧を閉じる' }).click()
       }
+
+      const listButton = page.locator('.map-list-button')
+      await listButton.waitFor()
+      const box = await listButton.boundingBox()
+      assert.equal(box.width, 56)
+      assert.equal(box.height, 56)
+      if (viewport.width < 761) {
+        assert.ok(box.x < 32 && viewport.height - box.y - box.height < 32)
+      } else {
+        assert.equal(box.x, 16)
+        assert.equal(box.y, 76)
+      }
+      assert.equal(await listButton.evaluate(node => getComputedStyle(node).borderRadius), '50%')
+      assert.equal(await listButton.innerText(), '')
+      assert.equal(await listButton.locator('svg').count(), 1)
 
       const locate = page.getByRole('button', { name: '現在地を拡大して表示' })
       await locate.click()
@@ -446,6 +464,9 @@ for (const [label, browserType, viewport] of [
       await availablePin.first().waitFor()
       assert.equal(await availablePin.count(), 1)
       assert.equal(await availablePin.getAttribute('title'), buildings[0].name)
+      assert.ok(await availablePin.evaluate(node =>
+        Number(getComputedStyle(node, '::after').zIndex) > Number(getComputedStyle(node.querySelector('svg')).zIndex)
+      ), '稲妻は建物アイコンより手前に表示する')
       assert.equal(await availablePin.evaluate(node => getComputedStyle(node).backgroundColor), 'rgb(255, 210, 31)')
       const list = page.getByRole('list', { name: '建物一覧' })
       const first = list.getByRole('button', { name: buildings[0].name })

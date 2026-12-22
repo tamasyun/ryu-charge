@@ -131,6 +131,33 @@
 
 .map-area { z-index: 0; }
 
+.map-list-button {
+  position: absolute;
+  z-index: 900;
+  top: 76px;
+  left: 16px;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border: 1px solid var(--panel-building-line);
+  border-radius: 50%;
+  background: var(--bg);
+  color: var(--text-h);
+  box-shadow: var(--map-shadow);
+  cursor: pointer;
+}
+
+.map-list-button svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
 .detail-panel {
   display: flex;
   flex-direction: column;
@@ -571,31 +598,10 @@
   .brand-button svg { width: 20px; height: 23px; }
   .auth-nickname { max-width: 110px; }
 
-  .mobile-list-button {
-    position: absolute;
-    z-index: 900;
+  .map-list-button {
+    top: auto;
     left: var(--map-left);
     bottom: var(--map-bottom);
-    display: grid;
-    place-items: center;
-    width: 56px;
-    height: 56px;
-    padding: 0;
-    border: 1px solid var(--panel-building-line);
-    border-radius: 50%;
-    background: var(--bg);
-    color: var(--text-h);
-    box-shadow: var(--map-shadow);
-    cursor: pointer;
-  }
-
-  .mobile-list-button svg {
-    width: 24px;
-    height: 24px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2;
-    stroke-linecap: round;
   }
 
   .mobile-drawer-viewport {

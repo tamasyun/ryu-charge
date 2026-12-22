@@ -138,12 +138,21 @@
   box-shadow: 0 1px 5px rgb(23 32 51 / 42%);
 }
 
-/* 色だけに頼らず、右下に稲妻を描く。 */
+/* Leaflet の SVG 用 z-index をピン内でリセットし、稲妻を手前に置く。 */
+.campus-map .building-marker-available svg {
+  z-index: 0;
+  width: 18px;
+  height: 18px;
+  transform: translate(-1px, -1px);
+}
+
 .building-marker-available::after {
   content: '';
   position: absolute;
-  right: -3px;
-  bottom: -2px;
+  z-index: 1;
+  pointer-events: none;
+  right: -4px;
+  bottom: -4px;
   width: 14px;
   height: 14px;
   border-radius: 50%;
