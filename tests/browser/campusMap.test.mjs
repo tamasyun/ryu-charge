@@ -243,8 +243,9 @@ for (const [label, browserType, viewport] of [
       if (viewport.width < 761) {
         assert.ok(box.x < 32 && viewport.height - box.y - box.height < 32)
       } else {
-        assert.equal(box.x, 16)
-        assert.equal(box.y, 76)
+        const logo = await page.locator('.brand-button').boundingBox()
+        assert.equal(box.x, logo.x)
+        assert.equal(box.y - (logo.y + logo.height), 12)
       }
       assert.equal(await listButton.evaluate(node => getComputedStyle(node).borderRadius), '50%')
       assert.equal(await listButton.innerText(), '')

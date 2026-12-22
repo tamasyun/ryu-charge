@@ -134,8 +134,8 @@
 .map-list-button {
   position: absolute;
   z-index: 900;
-  top: 76px;
-  left: 16px;
+  top: calc(var(--map-top) + 51px + 12px); /* ロゴの高さと下の余白 */
+  left: var(--map-left);
   display: grid;
   place-items: center;
   width: 56px;
@@ -600,7 +600,6 @@
 
   .map-list-button {
     top: auto;
-    left: var(--map-left);
     bottom: var(--map-bottom);
   }
 
