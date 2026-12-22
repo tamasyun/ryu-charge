@@ -32,7 +32,7 @@ export default function RoomReviews({ roomId, savedInDemo, onWrite, onEdit, onLo
         <h4>レビュー</h4>
         <button
           type="button"
-          className="write-review-button"
+          className="room-post-button"
           disabled={checking || hasReviewed}
           onClick={canPost ? onWrite : onLogin}
         >

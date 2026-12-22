@@ -42,7 +42,7 @@
 }
 
 .auth-button:disabled,
-.write-review-button:disabled,
+.room-post-button:disabled,
 .add-button:disabled { opacity: 0.5; cursor: not-allowed; }
 
 .login-overlay {

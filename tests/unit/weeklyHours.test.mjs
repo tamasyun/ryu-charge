@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { editPeriod, mergeWeeklyHours } from '../../src/utils/weeklyHours.js'
+import { boundaryLabels, editPeriod, mergeWeeklyHours } from '../../src/utils/weeklyHours.js'
 
 test('a second interval on the same weekday does not replace the first', () => {
   const morning = { day: 1, available: true, start: 540, end: 720 }
@@ -47,4 +47,14 @@ test('legacy schedules and unknown gaps remain readable and equal-time changes f
   ])
   assert.deepEqual(week[1], [])
   assert.deepEqual(week[2], [{ start: 540, end: 1020, available: true }])
+})
+
+test('time boundaries are unique, including adjacent periods and both ends of the day', () => {
+  const labels = boundaryLabels([
+    { start: 0, end: 15 }, { start: 15, end: 30 }, { start: 1425, end: 1440 },
+  ], 260)
+  assert.deepEqual(labels.map(label => label.value), [0, 15, 30, 1425, 1440])
+  assert.equal(new Set(labels.slice(0, 3).map(label => label.lane)).size, 3)
+  assert.notEqual(labels[3].lane, labels[4].lane)
+  assert.deepEqual(boundaryLabels([], 260).map(label => label.value), [0, 1440])
 })

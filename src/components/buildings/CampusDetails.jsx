@@ -67,6 +67,11 @@ export default function CampusDetails({
         canPost={canPost}
         userId={authState.user?.id}
         onStartEdit={onExpand}
+        onAddRoomAccess={canPost ? () => {
+          posts.setMode('room-access')
+          posts.setIsOpen(true)
+          onExpand()
+        } : undefined}
         backToSearch={backToSearch}
         onBackToBuildings={onClose}
         {...posts.roomProps}

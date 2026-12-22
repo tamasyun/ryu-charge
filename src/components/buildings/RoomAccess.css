@@ -103,3 +103,41 @@
   color: var(--text-h);
   font-size: 14px;
 }
+
+.room-access-overview { position: relative; }
+.room-access-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.room-access-toggle { justify-content: space-between; width: 100%; }
+.room-access-toggle::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+.room-access-toggle svg, .room-access-add svg {
+  width: 18px;
+  height: 18px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.room-access-toggle[aria-expanded=true] svg { transform: rotate(180deg); }
+.room-access-toggle:hover svg { color: var(--map-action-text); }
+.room-access-add {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+.room-access-add svg { width: 14px; height: 14px; }

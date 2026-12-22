@@ -1,3 +1,4 @@
+import { StarIcon } from '../InfoIcons'
 import { useState, useRef, useEffect } from 'react'
 import { createReview, updateReview } from '../../services/reviews'
 import { IMAGE_ACCEPT } from '../../utils/imageAccept.js'
@@ -120,7 +121,9 @@ export default function ReviewForm({ roomId, roomName, review, canPost, onCancel
             aria-pressed={rating === value}
             disabled={saving}
             onClick={() => setRating(value)}
-          >★</button>
+          >
+            <StarIcon filled={value <= rating} />
+          </button>
         ))}
       </div>
 

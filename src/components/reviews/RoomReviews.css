@@ -16,16 +16,6 @@
   color: var(--text-h);
   font-size: 17px;
 }
-.write-review-button {
-  padding: 7px 10px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: transparent;
-  color: var(--text-h);
-  font: inherit;
-  font-size: 13px;
-  cursor: pointer;
-}
 .review-back {
   padding: 0;
   border: 0;
@@ -60,7 +50,7 @@
 .review-item { padding: 14px 0; border-top: 1px solid var(--border); }
 .review-item-header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .review-item-header .contributor-name { flex: 1; min-width: 0; margin-left: 0; }
-.review-stars { color: #d99a18; }
+.review-stars { display: inline-flex; color: #d99a18; font-size: 16px; }
 .review-item time { color: var(--text); font-size: 12px; }
 .review-item p { margin: 8px 0 0; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .review-summary {

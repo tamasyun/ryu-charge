@@ -1,3 +1,4 @@
+import { useId, useState } from 'react'
 import { WEEKDAYS } from '../../utils/roomAccess.js'
 import { authorLabel } from '../../utils/nickname'
 import { hoursLabel, periodsOf } from '../../utils/weeklyHours.js'
@@ -5,7 +6,13 @@ import { WeeklyHours } from './WeeklyHours'
 import PostActionsMenu from '../PostActionsMenu'
 import './RoomAccess.css'
 
-export default function RoomAccessList({ data, failed, userId, saving, onEdit, onDelete }) {
+export default function RoomAccessList({ data, failed, userId, saving, onAdd, onEdit, onDelete }) {
+  const [expanded, setExpanded] = useState(false)
+  const panelId = useId()
+  const hasPosts = Boolean(data?.posts.length)
+  const canExpand = hasPosts || Boolean(onAdd)
+
+
   function postList() {
     return data.posts.map((post, index) => {
       const label = `${index + 1}件目`
@@ -32,18 +39,36 @@ export default function RoomAccessList({ data, failed, userId, saving, onEdit, o
 
   return (
     <section className="room-access-section" aria-label="教室の情報">
-      <h4>教室の情報</h4>
-      {failed ? <p className="review-error" role="alert">利用条件を取得できませんでした。</p>
-        : !data ? <p role="status">利用条件を読み込み中…</p>
-        : !data.posts.length ? <p>利用条件は未登録です。</p>
-        : <>
-          <WeeklyHours posts={data.posts} />
+      <div className="room-access-overview">
+        <h4>
+          {canExpand ? (
+            <button type="button" className="room-access-toggle" aria-expanded={expanded}
+              aria-controls={panelId} onClick={() => setExpanded(value => !value)}>
+              教室の情報
+              <svg className="hours-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5" /></svg>
+            </button>
+          ) : '教室の情報'}
+        </h4>
+        <div id={panelId}>
+          {failed ? <p className="review-error" role="alert">利用条件を取得できませんでした。</p>
+            : !data ? <p role="status">利用条件を読み込み中…</p>
+            : !hasPosts ? <p>利用条件は未登録です。</p>
+            : <WeeklyHours posts={data.posts} expanded={expanded} />}
+        </div>
+      </div>
+      {expanded && <>
+        {hasPosts && !failed && <>
           <p>時間が重なる部分は最新の情報を表示しています。</p>
           <details className="hours-posts">
             <summary>投稿の内訳（{data.posts.length}件）</summary>
             {postList()}
           </details>
         </>}
+        {onAdd && <button type="button" className="room-post-button room-access-add" disabled={saving} onClick={onAdd}>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M8 3v10" /></svg>
+          情報を追加
+        </button>}
+      </>}
     </section>
   )
 }

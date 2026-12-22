@@ -1,22 +1,35 @@
+import { useId } from 'react'
+import { ClockIcon, PlugIcon } from '../InfoIcons'
+import DirectoryRow from './DirectoryRow'
+import BuildingCounts from './BuildingCounts'
 import { searchCampus } from '../../utils/campusSearch'
 import './CampusDirectory.css'
 
 function DirectoryItem({ building, room, onSelect }) {
+  const countId = useId()
   return (
-    <li>
-      <button type="button" onClick={() => onSelect(building, room?.id)}>
-        {room ? (
-          <span>
-            {room.name}
-            <span className="room-result-info">
-              {building.name}{room.floor != null && `・${room.floor}階`}・コンセント
-              {room.outlets.length ? ` ${room.outlets.length}件` : '未登録'}
-            </span>
+    <DirectoryRow onClick={() => onSelect(building, room?.id)}
+      label={room ? undefined : building.name} descriptionId={room ? undefined : countId}>
+      {room ? (
+        <>
+          <span className="room-row-heading">
+            <span>{room.name}</span>
+            {building.availableRoomIds.has(room.id) && (
+              <span className="room-row-open"><ClockIcon /> 現在利用可能</span>
+            )}
           </span>
-        ) : building.name}
-        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 4 4 4-4 4" /></svg>
-      </button>
-    </li>
+          <span className="room-result-info">
+            {building.name}{room.floor != null && `・${room.floor}階`}・<PlugIcon />コンセント
+            {room.outlets.length ? ` ${room.outlets.length}件` : '未登録'}
+          </span>
+        </>
+      ) : (
+        <>
+          {building.name}
+          <BuildingCounts id={countId} building={building} />
+        </>
+      )}
+    </DirectoryRow>
   )
 }
 

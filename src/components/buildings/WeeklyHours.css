@@ -38,7 +38,7 @@
   min-height: 46px;
 }
 
-.hours-name, .weekly-hours .hours-toggle {
+.weekly-hours .hours-toggle {
   text-align: center;
   font-weight: 600;
   font-size: 14px;
@@ -119,8 +119,8 @@ fieldset.weekly-hours { border: 0; padding: 0; margin: 0; min-width: 0; }
   border-radius: 3px;
   background: var(--hours-color);
 }
-.hours-row > .hours-track { overflow: hidden; }
-.hours-row > .hours-track .hours-fill { border-radius: 0; }
+.hours-plot > .hours-track { overflow: hidden; }
+.hours-plot > .hours-track .hours-fill { border-radius: 0; }
 [data-state=closed] > .hours-key, .hours-fill[data-state=closed] {
   background-image: repeating-linear-gradient(-45deg, transparent 0 3px, #ffffff66 3px 5px);
 }
@@ -135,9 +135,6 @@ fieldset.weekly-hours { border: 0; padding: 0; margin: 0; min-width: 0; }
   text-align: right;
   color: var(--text);
 }
-.hours-times { display: grid; text-align: right; font-size: 12px; line-height: 1.6; color: var(--text); padding: 5px 0; }
-.hours-times > span { white-space: nowrap; color: var(--hours-color); font-weight: 600; }
-.hours-times > [data-state=closed]::before { content: '× '; }
 .hours-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .hours-posts summary { cursor: pointer; color: var(--map-blue); font-size: 13px; padding: 8px 0; }
 .hours-posts .room-access-post p { margin: 2px 0; }
@@ -148,3 +145,60 @@ fieldset.weekly-hours { border: 0; padding: 0; margin: 0; min-width: 0; }
 .hours-period-actions button { min-height: 32px; padding: 3px 5px; }
 .hours-period-actions button[aria-pressed=true] { font-weight: 700; text-decoration: underline; }
 .hours-period-actions button:disabled { opacity: .45; cursor: default; }
+
+.hours-timeline { padding: 9px 0; }
+.hours-timeline + .hours-timeline { border-top: 1px solid var(--panel-outlet-line); }
+.hours-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.hours-heading { color: var(--text); font-size: 12px; }
+.hours-heading strong { color: var(--text-h); font-size: 13px; }
+.hours-plot { position: relative; }
+.hours-plot .hours-track { height: 11px; }
+.hours-boundary > span {
+  position: absolute;
+  left: clamp(19px, var(--position), 100% - 19px);
+  transform: translateX(-50%);
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--text);
+  white-space: nowrap;
+  background: var(--bg);
+  z-index: 1;
+}
+.hours-boundary::before {
+  content: '';
+  position: absolute;
+  left: var(--position);
+  height: var(--distance);
+  width: 1px;
+  background: #99a4b2;
+}
+.hours-boundary[data-above=false]::before { top: 100%; }
+.hours-boundary[data-above=true]::before { bottom: 100%; }
+.hours-boundary[data-above=false] > span { top: calc(100% + var(--distance)); }
+.hours-boundary[data-above=true] > span { bottom: calc(100% + var(--distance)); }
+.hours-now {
+  position: absolute;
+  top: -4px;
+  bottom: -3px;
+  width: 2px;
+  transform: translateX(-50%);
+  background: var(--text-h);
+  box-shadow: 0 0 0 1px white;
+}
+.hours-now::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: -3px;
+  width: 8px;
+  height: 8px;
+  background: inherit;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px white;
+}
+.hours-days > .hours-timeline:first-child { padding-top: 0; }
+.hours-heading.hours-today strong { color: var(--available-green); font-size: 14px; }

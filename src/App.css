@@ -4,6 +4,7 @@
   --map-right: max(var(--map-edge), env(safe-area-inset-right));
   --map-top: max(var(--map-edge), env(safe-area-inset-top));
   --map-bottom: max(var(--map-edge), calc(env(safe-area-inset-bottom) + 8px));
+  --available-green: #007a50;
   --map-blue: #0065cf;
   --map-action-text: #0065cf;
   --map-shadow: 0 1px 2px rgb(19 26 44 / 13%), 0 4px 15px rgb(19 26 44 / 8%);
@@ -205,7 +206,7 @@
   overscroll-behavior: contain;
 }
 
-.detail-content:has(> :not(.building-list, .room-detail, .campus-search)) {
+.detail-content:has(> :not(.building-list, .room-detail, .campus-search, .room-selector-list)) {
   padding-block: 16px;
 }
 
@@ -238,7 +239,13 @@
 
 .building-list button:hover { color: var(--map-action-text); }
 
-.building-list svg {
+.info-icon {
+  display: inline-block;
+  vertical-align: -0.16em;
+  flex: none;
+}
+
+.building-list button > svg {
   flex: none;
   width: 15px;
   height: 15px;
@@ -247,6 +254,34 @@
   stroke-width: 1.4;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+.directory-row-content { min-width: 0; flex: 1; }
+.room-selector-list > .review-back { min-height: 44px; margin: 0; }
+.room-selector-list > p { padding: 12px 0; color: var(--text); font-size: 14px; }
+.room-selector-list .building-list li + li { border-color: var(--panel-room-line); }
+
+.room-row-heading,
+.room-row-info {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+}
+
+.room-row-heading { justify-content: space-between; }
+.room-row-open { color: var(--available-green); font-size: 12px; white-space: nowrap; }
+.room-row-info {
+  margin-top: 4px;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+.room-row-info > span { white-space: nowrap; }
+.room-row-info .info-icon, .building-counts .info-icon, .room-result-info .info-icon {
+  font-size: 15px;
+  margin-right: 3px;
 }
 
 /* 建物名、建物同士、教室、コンセントの順に線を薄くする。 */
@@ -406,7 +441,18 @@
   font-size: 13px;
 }
 
-.write-review-button:hover,
+.room-post-button {
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-h);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.room-post-button:hover,
 .review-back:hover {
   opacity: 0.7;
 }

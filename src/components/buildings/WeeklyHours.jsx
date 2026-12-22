@@ -1,7 +1,9 @@
-import { useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { ClockIcon } from '../InfoIcons'
+import { useMinuteClock } from '../../hooks/useMinuteClock'
 import { Slider } from '@base-ui/react/slider'
 import { WEEKDAYS } from '../../utils/roomAccess.js'
-import { editPeriod, DAY, hoursLabel, mergeWeeklyHours, STEP, time } from '../../utils/weeklyHours.js'
+import { boundaryLabels, campusTime, editPeriod, DAY, hoursLabel, mergeWeeklyHours, STEP, time } from '../../utils/weeklyHours.js'
 import './WeeklyHours.css'
 
 const DEFAULT_HOURS = [9 * 60, 17 * 60]
@@ -159,34 +161,78 @@ export function WeeklyHoursFields({ periods, onChange }) {
   </>
 }
 
-export function WeeklyHours({ posts }) {
+function DayTimeline({ day, segments, now, width, children }) {
+  const today = now != null
+  const labels = boundaryLabels(segments, width)
+  const lanes = Math.max(...labels.map(label => label.lane)) + 1
+  return (
+    <div className="hours-timeline">
+      {children ?? <div className="hours-heading">
+        <strong>{WEEKDAYS[day]}曜日</strong>
+        {!segments.length && <span>情報なし</span>}
+      </div>}
+      {(today || segments.length > 0) && <>
+        <div aria-hidden="true" className="hours-plot" style={{
+          marginTop: 10 + Math.floor(lanes / 2) * 17,
+          marginBottom: 5 + Math.ceil(lanes / 2) * 17,
+        }}>
+          <div className="hours-track">
+            {segments.map(({ start, end, available }) =>
+              <div key={start} className="hours-fill" data-state={available ? 'open' : 'closed'}
+                style={{ left: percent(start), width: percent(end - start) }} />)}
+          </div>
+          {labels.map(({ value, lane }) => {
+            const above = lane % 2 === 1
+            const distance = (above && today ? 10 : 5) + Math.floor(lane / 2) * 17
+            return <span key={value} className="hours-boundary" data-above={above}
+              style={{ '--position': percent(value), '--distance': distance + 'px' }}>
+              <span>{time(value)}</span>
+            </span>
+          })}
+          {today && <span className="hours-now" style={{ left: percent(now) }} />}
+        </div>
+        <span className="hours-sr">
+          {segments.length ? segments.map(({ start, end, available }) =>
+            hoursLabel(start, end) + (available ? ' 利用可能' : ' 利用不可')).join('、') : '情報なし'}
+        </span>
+      </>}
+    </div>
+  )
+}
+
+export function WeeklyHours({ posts, expanded }) {
   const week = mergeWeeklyHours(posts)
-  return <div className="weekly-hours" role="group" aria-label="曜日別の利用時間">
+  const { day, minute } = campusTime(useMinuteClock())
+  const container = useRef(null)
+  const [width, setWidth] = useState(280)
+
+  useLayoutEffect(() => {
+    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width))
+    observer.observe(container.current)
+    return () => observer.disconnect()
+  }, [])
+
+  return <div ref={container} className="weekly-hours" role="group" aria-label="曜日別の利用時間">
     <div className="hours-legend">
       <span><i className="hours-key" />利用可能</span>
       <span data-state="closed"><i className="hours-key" />利用不可</span>
       <span data-state="unknown"><i className="hours-key" />情報なし</span>
     </div>
-    <HourAxis />
-    {week.map((segments, i) => (
-      <div className="hours-day" key={WEEKDAYS[i]}>
-        <div className="hours-row">
-          <span className="hours-name">{WEEKDAYS[i]}</span>
-          <div className="hours-track" aria-hidden="true">
-            {segments.map(({ start, end, available }) =>
-              <div key={start} className="hours-fill" data-state={available ? 'open' : 'closed'}
-                style={{ left: percent(start), width: percent(end - start) }} />)}
-          </div>
-          <div className="hours-times">
-            {!segments.length && '情報なし'}
-            {segments.map(({ start, end, available }) => (
-              <span key={start} data-state={available ? 'open' : 'closed'}>
-                <span className="hours-sr">{available ? '利用可能' : '利用不可'}</span>{hoursLabel(start, end)}
-              </span>
-            ))}
-          </div>
-        </div>
-      </div>
-    ))}
+    <div className="hours-days">
+      {week.map((segments, i) => {
+        const isToday = i === day
+        if (!expanded && !isToday) return null
+        return (
+          <DayTimeline key={i} day={i} segments={segments} now={isToday ? minute : null} width={width}>
+            {isToday ? (
+              <div className="hours-heading hours-today">
+                <strong aria-current="date">{WEEKDAYS[day]}曜日</strong>
+                <span><ClockIcon /> 現在 {time(minute)}</span>
+              </div>
+            ) : null}
+          </DayTimeline>
+        )
+      })}
+    </div>
   </div>
 }

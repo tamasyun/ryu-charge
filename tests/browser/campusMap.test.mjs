@@ -408,3 +408,86 @@ for (const [label, browserType, viewport] of [
     }
   })
 }
+
+for (const [label, browserType, viewport] of [
+  ['desktop', chromium, { width: 1280, height: 800 }],
+  ['mobile', webkit, { width: 375, height: 812 }],
+]) {
+  test(`${label}: building counts and map highlights follow outlet room hours in Japan`, async () => {
+    const browser = await browserType.launch()
+    try {
+      const page = await browser.newPage({ viewport, timezoneId: 'America/New_York' })
+      page.setDefaultTimeout(12000)
+      await page.clock.setFixedTime(new Date('2026-12-21T09:00:00+09:00'))
+      await mockMapRequests(page, [
+        { ...buildings[0], rooms: [
+          { id: 'a', name: '101教室', floor: 1, outlets: [{ id: '1' }, { id: '2' }] },
+          { id: 'b', name: '102教室', floor: 1, outlets: [{ id: '3' }] },
+        ] },
+        { ...buildings[1], rooms: [
+          { id: 'c', name: '201', outlets: [] },
+          { id: 'd', name: '202', outlets: [{ id: '4' }] },
+        ] },
+        buildings[2],
+      ])
+      await page.route('**/rest/v1/room_review_overview*', route => route.fulfill({
+        json: [{ room_id: 'a', review_count: 2, rating_total: 9 }],
+      }))
+      const calls = []
+      await page.route('**/rest/v1/room_access_posts*', route => {
+        calls.push(new URL(route.request().url()).searchParams)
+        return route.fulfill({ json: ['a', 'c'].map(id => ({
+          id, room_id: id, periods: [{ day: 1, start: 540, end: 600, available: true, updatedAt: 1 }],
+        })) })
+      })
+      await page.goto(baseURL)
+      const green = page.locator('.building-marker-available')
+      await green.first().waitFor()
+      assert.equal(await green.count(), 1)
+      assert.equal(await green.getAttribute('title'), buildings[0].name)
+      const list = page.getByRole('list', { name: '建物一覧' })
+      const first = list.getByRole('button', { name: buildings[0].name })
+      await first.waitFor()
+      assert.match(await first.innerText(), /コンセントあり 2教室\s*現在利用可能 1教室/)
+      assert.match(await list.getByRole('button', { name: buildings[1].name }).innerText(), /コンセントあり 1教室\s*現在利用可能 0教室/)
+      assert.match(await list.getByRole('button', { name: buildings[2].name }).innerText(), /コンセントあり 0教室/)
+      const search = page.getByRole('searchbox', { name: '建物名・教室名で検索' })
+      await search.fill('教室')
+      const searchRooms = page.getByRole('list', { name: '教室の検索結果' })
+      const openSearchRoom = searchRooms.getByRole('button', { name: /101教室/ })
+      await openSearchRoom.getByText('現在利用可能', { exact: true }).waitFor()
+      assert.equal(await searchRooms.locator('.room-row-open').count(), 1)
+      if (process.env.MAP_SCREENSHOTS_DIR) {
+        await page.screenshot({ path: `${process.env.MAP_SCREENSHOTS_DIR}/${label}-availability-search.png` })
+      }
+      await page.getByRole('button', { name: 'クリア' }).click()
+      if (process.env.MAP_SCREENSHOTS_DIR) {
+        await page.screenshot({ path: `${process.env.MAP_SCREENSHOTS_DIR}/${label}-availability.png` })
+      }
+      await first.click()
+      await page.locator('.building-marker-selected.building-marker-available').waitFor()
+      const tooltip = page.locator('.building-label .building-counts')
+      await tooltip.getByText('現在利用可能 1教室').waitFor()
+      const rooms = page.getByRole('list', { name: '教室一覧' })
+      const openRoom = rooms.getByRole('button', { name: /101教室/ })
+      await openRoom.getByText('評価 4.5（2件）').waitFor()
+      await openRoom.getByText('コンセント 2件').waitFor()
+      await openRoom.getByText('現在利用可能', { exact: true }).waitFor()
+      assert.equal(await rooms.locator('.room-row-open').count(), 1)
+      assert.ok(await rooms.evaluate(node => node.scrollWidth <= node.clientWidth))
+      if (process.env.MAP_SCREENSHOTS_DIR) {
+        await page.screenshot({ path: `${process.env.MAP_SCREENSHOTS_DIR}/${label}-availability-selected.png` })
+      }
+      await page.clock.setFixedTime(new Date('2026-12-21T10:00:00+09:00'))
+      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+      await tooltip.getByText('現在利用可能 0教室').waitFor()
+      assert.equal(await green.count(), 0)
+      assert.equal(await rooms.locator('.room-row-open').count(), 0)
+      assert.equal(calls.length, 1)
+      assert.equal(calls[0].has('room_id'), false)
+      assert.ok(!calls[0].get('select').includes('user_id'))
+    } finally {
+      await browser.close()
+    }
+  })
+}
