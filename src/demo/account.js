@@ -74,6 +74,14 @@ function createAccount({ api, read, write, requireActive, emit }, uuid) {
       write({ ...data, reviews })
       return { ...updated, ...account.author() }
     },
+    setReviewLike(id, liked) {
+      const data = requireActive()
+      if (data.reviews.some(row => row.id === id)) throw new Error('自分のレビューにはいいねできません。')
+      const ids = new Set(data.likedReviews)
+      if (liked) ids.add(id)
+      else ids.delete(id)
+      write({ ...data, likedReviews: [...ids] })
+    },
     removeReview(id) {
       const data = requireActive()
       if (!data.reviews.some(row => row.id === id)) throw new Error('自分が追加したレビューだけ削除できます。')

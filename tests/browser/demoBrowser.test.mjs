@@ -30,6 +30,9 @@ async function setup(browser, viewport) {
     if (request.method() !== 'GET') { writes.push([request.method(), url.pathname]); return route.abort() }
     reads.push({ path: url.pathname, anonymous: request.headers().authorization === `Bearer ${request.headers().apikey}` })
     let data = []
+    if (url.pathname.endsWith('/rpc/review_like_counts') && url.searchParams.get('p_room_id') === 'r1') {
+      data = [{ review_id: 'public-review', like_count: 2, liked: false }]
+    }
     if (url.pathname.endsWith('/buildings')) data = buildings
     if (url.pathname.endsWith('/academic_units')) {
       data = [
@@ -151,14 +154,20 @@ test('a demo review stays in its tab across reload and is cleared on logout', as
     } finally {
       refresh.resolve()
     }
+    const like = page.getByRole('button', { name: /いいね/ })
+    await like.click()
+    await expect(like).toHaveAttribute('aria-pressed', 'true')
     await page.reload()
     await expect(trial).toBeVisible()
+    await expect(like).toContainText('いいね 3')
 
     const other = await context.newPage()
     await other.goto(page.url())
     await expect(other.getByRole('button', { name: 'ログインして投稿', exact: true })).toBeVisible()
     await expect(other.getByText('公開レビュー', { exact: true })).toBeVisible()
     await expect(other.getByText('同じタブの試用レビュー', { exact: true })).toHaveCount(0)
+    await expect(other.locator('.review-like')).toContainText('いいね 2')
+    await expect(other.getByRole('button', { name: /いいね/ })).toHaveCount(0)
     await signInDemo(other)
     await expect(other.getByText('同じタブの試用レビュー', { exact: true })).toHaveCount(0)
     await expect(trial).toBeVisible()
@@ -170,6 +179,7 @@ test('a demo review stays in its tab across reload and is cleared on logout', as
     await signInDemo(page)
     await expect(page.getByRole('button', { name: 'レビューを投稿', exact: true })).toBeEnabled()
     await expect(trial).toHaveCount(0)
+    await expect(like).toContainText('いいね 2')
     assert.deepEqual(writes, [])
     await context.close()
   } finally { await browser.close() }
@@ -287,6 +297,14 @@ test('shared desktop app: local posting, fresh public data, photos, nickname and
     await roomDetails.getByRole('heading', { name: 'レビュー', exact: true }).waitFor()
     await roomDetails.getByText('公開レビュー', { exact: true }).waitFor()
     assert.equal(await roomDetails.locator('.room-detail + .room-reviews').count(), 1)
+    const like = roomDetails.getByRole('button', { name: /いいね/ })
+    await expect(like).toContainText('いいね 2')
+    await like.click()
+    await expect(like).toHaveAttribute('aria-pressed', 'true')
+    await expect(like).toContainText('いいね 3')
+    await like.click()
+    await expect(like).toHaveAttribute('aria-pressed', 'false')
+    await expect(like).toContainText('いいね 2')
     await expect(page.getByRole('button', { name: 'レビューの操作' })).toHaveCount(0)
     await page.getByRole('button', { name: 'レビューを投稿', exact: true }).click()
     await page.getByRole('heading', { name: '公開教室のレビューを投稿' }).waitFor()
@@ -303,6 +321,7 @@ test('shared desktop app: local posting, fresh public data, photos, nickname and
     assert.equal(await roomDetails.getByText('試用のコンセント', { exact: true }).count(), 1)
     const mine = roomDetails.locator('.review-item').filter({ hasText: 'ブラウザだけのレビュー' })
     const originalDate = await mine.locator('time').getAttribute('datetime')
+    await expect(mine.getByRole('button', { name: /いいね/ })).toHaveCount(0)
     await choosePostAction(page, 'レビューの操作', '編集')
     await page.getByRole('heading', { name: '公開教室のレビューを編集' }).waitFor()
     assert.equal(await roomDetails.count(), 0)
@@ -396,6 +415,11 @@ test('mobile WebKit uses the same map and account screens and keeps trials in th
     await expect(cancel).toBeInViewport()
     await cancel.click()
     await reviews.getByText('公開レビュー', { exact: true }).waitFor()
+    const like = reviews.getByRole('button', { name: /いいね/ })
+    await like.click()
+    await expect(like).toContainText('いいね 3')
+    await like.click()
+    await expect(like).toContainText('いいね 2')
     await reviews.getByRole('button', { name: 'レビューを投稿', exact: true }).click()
     await page.getByRole('button', { name: '4つ星' }).click()
     await page.getByRole('button', { name: '投稿する', exact: true }).click()

@@ -1,3 +1,4 @@
+import { fetchReviewLikes } from '../../services/reviewLikes'
 import { useQuery } from '@tanstack/react-query'
 import ReviewList from './ReviewList'
 import { useAuth } from '../../auth/AuthContext'
@@ -11,6 +12,11 @@ export default function RoomReviews({ roomId, savedInDemo, onWrite, onEdit, onLo
   const reviews = useQuery({
     queryKey: campusKey(userId, 'reviews', 'list', roomId),
     queryFn: () => fetchReviews(roomId),
+  })
+  const likes = useQuery({
+    queryKey: campusKey(userId, 'reviews', 'likes', roomId),
+    queryFn: () => fetchReviewLikes(roomId),
+    enabled: Boolean(reviews.data?.length),
   })
   const posted = useQuery({
     queryKey: campusKey(userId, 'reviews', 'posted', roomId),
@@ -40,8 +46,15 @@ export default function RoomReviews({ roomId, savedInDemo, onWrite, onEdit, onLo
         </button>
       </div>
       {savedInDemo && <p className="review-note" role="status">このタブに保存しました。</p>}
+      {likes.isError && reviews.data?.length > 0 && (
+        <p className="review-error" role="alert">
+          いいねを取得できませんでした。<button type="button" onClick={() => likes.refetch()}>再試行</button>
+        </p>
+      )}
       <ReviewList
         reviews={reviews.data}
+        roomId={roomId}
+        likes={likes.isError ? undefined : likes.data}
         loading={reviews.isPending}
         failed={reviews.isError}
         currentUserId={userId}

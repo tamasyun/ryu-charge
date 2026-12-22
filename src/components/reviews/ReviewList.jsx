@@ -1,3 +1,4 @@
+import ReviewLike from './ReviewLike'
 import { useRef, useState } from 'react'
 import { DeleteConfirmation } from '../PostDialogs'
 import PhotoViewer from '../photos/PhotoViewer'
@@ -5,7 +6,7 @@ import PostActionsMenu from '../PostActionsMenu'
 import { deleteReview } from '../../services/reviews'
 import { authorLabel } from '../../utils/nickname'
 
-export default function ReviewList({ reviews = [], loading, failed, currentUserId, onEdit, onDeleted }) {
+export default function ReviewList({ reviews = [], roomId, likes, loading, failed, currentUserId, onEdit, onDeleted }) {
   const [deleting, setDeleting] = useState(null)
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
@@ -85,6 +86,7 @@ export default function ReviewList({ reviews = [], loading, failed, currentUserI
               />
             </div>
           )}
+          {likes && <ReviewLike review={review} roomId={roomId} summary={likes[review.id]} />}
         </article>
       ))}
     </div>

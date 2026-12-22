@@ -5,6 +5,7 @@
 | 機能 | 呼び出し側の契約 | 実装 |
 | --- | --- | --- |
 | 建物・教室・設備 | 建物、教室、設備を文字列 ID で識別し、建物から教室と設備をたどる | [buildings.js](../../src/services/buildings.js) |
+| いいね | 教室 ID を指定して GET で `review_like_counts` を呼ぶ。結果にないレビューは0件。追加・取消はレビュー ID だけを指定し、追加時の重複（`23505`）は登録済みとして再取得する | [reviewLikes.js](../../src/services/reviewLikes.js) |
 | レビュー | 教室 ID、1〜5 の評価、任意のコメントと写真を受け取る。編集では評価とコメントを変更する。DB が作成時の重複を `23505` で返した場合、投稿画面に投稿済みと表示する | [reviews.js](../../src/services/reviews.js) · [ReviewForm.jsx](../../src/components/reviews/ReviewForm.jsx) |
 | 教室写真 | 教室 ID と選択した写真を受け取る。表示時は `storage_path` があれば同じオブジェクトの公開 URL を組み立てる | [RoomPhotos.js](../../src/services/RoomPhotos.js) |
 | 教室の利用条件 | 教室 ID と時間帯配列（曜日、利用可否、開始・終了分）を渡す。編集時は既存投稿 ID を付ける。DB が更新時刻を設定し、所属は投稿者の公開プロフィールを参照する | [roomAccess.js](../../src/services/roomAccess.js) |
