@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useId, useRef, useState } from 'react'
 import { Drawer } from '@base-ui/react/drawer'
 import PostActionsMenu from '../PostActionsMenu'
 import BuildingCounts from './BuildingCounts'
@@ -6,6 +6,13 @@ import CloseIcon from '../CloseIcon'
 
 export default function BuildingDetailsPanel({
   building,
+  directory,
+  roomList,
+  editor,
+  onBack,
+  onBackToDirectory,
+  split,
+  animate,
   openRequest,
   searching,
   roomId,
@@ -23,20 +30,54 @@ export default function BuildingDetailsPanel({
   onOpenDesktop,
   onCloseDesktop,
 }) {
+  const singleColumnRoom = split ? null : roomId
+  const showRoom = Boolean(split && roomId)
+  const depth = Number(showRoom) + Number(Boolean(editor))
+  const shifted = depth > 0
+  const roomContentRef = useRef(null)
+  const directoryId = useId()
   const titleId = useId()
   const titleRef = useRef(null)
+  const directoryRef = useRef(null)
   const contentRef = useRef(null)
   const [popupNode, setPopupNode] = useState(null)
   const previousBuildingId = useRef(null)
   const buildingId = building?.id ?? null
-  const title = building?.name ?? (searching ? '検索結果' : '建物一覧')
+  const directoryTitle = searching ? '検索結果' : '建物一覧'
+  // 選択は即座に解除し、閉じるアニメーションの間だけ教室一覧を残す。
+  const [closingColumn, setClosingColumn] = useState(null)
+  if (closingColumn && (building || !isDesktopOpen || !split || !animate)) setClosingColumn(null)
+  const displayedBuilding = building ?? closingColumn?.building
+  const title = displayedBuilding?.name ?? directoryTitle
   const Title = isMobile ? Drawer.Title : 'h2'
   const Content = isMobile ? Drawer.Content : 'div'
   const collapsed = isMobile ? !building && snapIndex === 0 : !isDesktopOpen
 
   useEffect(() => {
-    if (contentRef.current) contentRef.current.scrollTop = 0
-  }, [buildingId, roomId, overviewRequest])
+    if (!closingColumn && contentRef.current) contentRef.current.scrollTop = 0
+  }, [buildingId, overviewRequest, singleColumnRoom, closingColumn])
+
+  useEffect(() => {
+    if (!showRoom) return
+    if (roomContentRef.current) roomContentRef.current.scrollTop = 0
+    const list = contentRef.current
+    const active = list?.querySelector('[aria-current="true"]')
+    if (!active) return
+    const row = active.getBoundingClientRect()
+    const viewport = list.getBoundingClientRect()
+    if (row.top < viewport.top) list.scrollTop += row.top - viewport.top
+    if (row.bottom > viewport.bottom) list.scrollTop += row.bottom - viewport.bottom
+  }, [showRoom, roomId])
+
+  useEffect(() => {
+    if (directoryRef.current) directoryRef.current.scrollTop = 0
+  }, [overviewRequest])
+
+  useEffect(() => {
+    if (buildingId && split) {
+      directoryRef.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest' })
+    }
+  }, [buildingId, split])
 
   useEffect(() => {
     const previous = previousBuildingId.current
@@ -65,28 +106,56 @@ export default function BuildingDetailsPanel({
   }, [isMobile, popupNode])
 
   function handleCloseButtonClick() {
-    if (building) onClose()
+    if (!isMobile && building) {
+      if (split && !shifted && animate) {
+        setClosingColumn({ building, roomList, footer })
+      }
+      onBack()
+      return
+    }
+    if (building) return onClose({ collapse: true })
     if (isMobile) onSnapIndexChange(0)
     else onCloseDesktop?.()
   }
 
+  const onEscape = useEffectEvent(handleCloseButtonClick)
+  useEffect(() => {
+    if (collapsed || isMobile) return
+    function escape(event) {
+      if (event.key !== 'Escape' || event.repeat || event.defaultPrevented || event.isComposing) return
+      if (event.target.closest?.('input, textarea, select, [contenteditable]') &&
+        !event.target.closest('.add-form, .review-form')) return
+      if (document.querySelector('dialog[open], [role="dialog"], [role="alertdialog"], [role="menu"]')) return
+      onEscape()
+    }
+    window.addEventListener('keydown', escape)
+    return () => window.removeEventListener('keydown', escape)
+  }, [collapsed, isMobile])
+
+  const closeLabel = editor ? '投稿を閉じる' : showRoom ? '教室詳細を閉じる' : building ? '詳細を閉じる' : '一覧を閉じる'
+  const closeButton = (
+    <button type="button" className="close-button" aria-label={closeLabel}
+      onClick={handleCloseButtonClick}>
+      <CloseIcon />
+    </button>
+  )
+
   const header = (
     <div className="detail-header">
       <div>
-        <Title id={titleId} ref={titleRef} tabIndex={-1}>{title}</Title>
-        {building && <BuildingCounts building={building} />}
+        {showRoom && (
+          <button className="column-back" type="button" onClick={onBackToDirectory} aria-label={directoryTitle + 'に戻る'}>
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m10 3-5 5 5 5" /></svg>
+            {directoryTitle}
+          </button>
+        )}
+        <Title id={titleId} ref={closingColumn ? null : titleRef} tabIndex={-1}>{title}</Title>
+        {displayedBuilding && !showRoom && <BuildingCounts building={displayedBuilding} />}
       </div>
       {building && openRequest && <PostActionsMenu label="建物"
         onRequest={() => openRequest({ kind: 'building', buildingId, action: 'name' })}
         onRequestDelete={() => openRequest({ kind: 'building', buildingId, action: 'delete' })} />}
-      <button
-        type="button"
-        className="close-button"
-        aria-label={building ? '詳細を閉じる' : '一覧を閉じる'}
-        onClick={handleCloseButtonClick}
-      >
-        <CloseIcon />
-      </button>
+      {!shifted && !closingColumn && closeButton}
     </div>
   )
 
@@ -96,36 +165,79 @@ export default function BuildingDetailsPanel({
       className="detail-content"
       data-base-ui-swipe-ignore="y"
     >
-      {children}
+      {closingColumn?.roomList || roomList || children}
     </Content>
   )
 
-  if (collapsed) {
-    const label = isMobile ? title + 'を開く' : '一覧を開く'
-    return (
-      <button
-        type="button"
-        className="map-list-button"
-        aria-label={label}
-        title={label}
-        aria-expanded={false}
-        onClick={isMobile ? () => onSnapIndexChange(searching ? snapPoints.length - 1 : 1) : onOpenDesktop}
-      >
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M5 7h14M5 12h14M5 17h14" />
-        </svg>
-      </button>
-    )
-  }
+  const buildingColumn = (
+    <div className="campus-column building-column" inert={depth === 2 || Boolean(closingColumn)}>
+      {header}
+      {content}
+      {!shifted && (closingColumn?.footer ?? footer)}
+    </div>
+  )
 
+  const label = isMobile ? title + 'を開く' : '一覧を開く'
+  const openButton = collapsed && (
+    <button
+      type="button"
+      className="map-list-button"
+      aria-label={label}
+      title={label}
+      aria-expanded={false}
+      onClick={isMobile ? () => onSnapIndexChange(searching ? snapPoints.length - 1 : 1) : onOpenDesktop}
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M5 7h14M5 12h14M5 17h14" />
+      </svg>
+    </button>
+  )
+
+  if (isMobile && collapsed) return openButton
   if (!isMobile) {
-    return (
-      <aside className="detail-panel desktop-detail-panel" aria-labelledby={titleId}>
-        {header}
-        {content}
-        {footer}
+    return <>
+      {openButton}
+      <aside className="detail-panel desktop-detail-panel" inert={collapsed} data-split={split && Boolean(building || closingColumn)}
+        data-closing={Boolean(closingColumn)}
+        onAnimationEnd={event => {
+          if (event.animationName === 'columns-close') setClosingColumn(null)
+        }}
+        data-depth={depth} aria-label={editor ? '投稿' : undefined}
+        aria-labelledby={editor ? undefined : split && !shifted ? directoryId : titleId}>
+        {split && (
+          <div className="campus-column directory-column" inert={shifted}>
+            <div className="detail-header">
+              <h2 id={directoryId} tabIndex={-1} ref={building ? null : titleRef}>
+                {directoryTitle}
+              </h2>
+              {!building && closeButton}
+            </div>
+            <div ref={directoryRef} className="detail-content">{directory}</div>
+          </div>
+        )}
+        {(!split || building || closingColumn) && buildingColumn}
+        {showRoom && (
+          <div className="campus-column room-column" data-reading={Boolean(editor)}>
+            <div className="detail-header">
+              <h2>教室詳細</h2>
+              {!editor && closeButton}
+            </div>
+            <div className="detail-content" ref={roomContentRef}>{children}</div>
+            {!editor && footer}
+          </div>
+        )}
+        {editor && (
+          <div className="campus-column editor-column">
+            <div className="detail-header">
+              <h2>投稿</h2>
+              {closeButton}
+            </div>
+            <div className="detail-content">{editor}</div>
+            {footer}
+          </div>
+        )}
       </aside>
-    )
+    </>
   }
 
   const expanded = snapIndex === snapPoints.length - 1

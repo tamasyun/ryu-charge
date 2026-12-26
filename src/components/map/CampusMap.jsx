@@ -12,37 +12,81 @@ const OVERVIEW_ZOOM = 16
 const BUILDING_ZOOM = 17
 const MAX_ZOOM = 19
 
-function focusMapAt(map, position, isMobile, zoom = map.getZoom()) {
-  const { x: width, y: height } = map.getSize()
-  const offset = isMobile ? [0, Math.round(height * 0.22)] : [-Math.min(152, Math.round(width * 0.16)), -10]
-  const center = map.unproject(map.project(position, zoom).add(offset), zoom)
-  map.setView(center, zoom, { animate: false })
+function panelInset(map) {
+  const container = map.getContainer()
+  const panel = container.closest('.map-layout')?.querySelector('.desktop-detail-panel')
+  if (!panel || panel.inert) return 0
+  // 一覧のスライド中も、移動後の幅でピンの位置と地図の移動範囲を計算する。
+  const visible = panel.querySelector(':scope[data-closing="true"] > .directory-column') ?? panel
+  return panel.offsetLeft + visible.offsetWidth
 }
 
-function MapView({ selectedBuilding, isMobile, overviewRequest }) {
+function displayBounds(map) {
+  const inset = panelInset(map)
+  if (!inset) return CAMPUS_BOUNDS
+
+  // パネルに隠れる幅とピンの余白だけ、表示用の移動範囲を広げる。
+  const edge = 36
+  const west = map.project(CAMPUS_BOUNDS.getSouthWest()).subtract([inset + edge, 0])
+  const east = map.project(CAMPUS_BOUNDS.getNorthEast()).add([edge, 0])
+  return latLngBounds(map.unproject(west), map.unproject(east))
+}
+
+function updateMapBounds(map, keepView = false) {
+  let bounds = displayBounds(map)
+  if (keepView) {
+    // 一覧の開閉で移動制限が変わっても、現在見えている範囲までは許容する。
+    bounds = latLngBounds(bounds.getSouthWest(), bounds.getNorthEast()).extend(map.getBounds())
+  }
+  if (map.options.maxBounds?.equals(bounds)) return
+  // 以前の制限と新しい制限による自動パンが競合しないよう、先に位置を確定する。
+  map.setMaxBounds([])
+  map.panInsideBounds(bounds, { animate: false })
+  map.setMaxBounds(bounds)
+}
+
+function focusMapAt(map, position, isMobile, zoom, smooth = true) {
+  const { y: height } = map.getSize()
+  const offset = isMobile ? [0, Math.round(height * 0.22)] : [-Math.round(panelInset(map) / 2), -10]
+  const center = map.unproject(map.project(position, zoom).add(offset), zoom)
+  const animate = smooth && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  map.setView(center, zoom, { animate, duration: 0.2 })
+}
+
+function MapView({ selectedBuilding, isMobile, overviewRequest, split, panelOpen }) {
   const map = useMap()
   const initialized = useRef(false)
+  const previousPanelOpen = useRef(panelOpen)
   const lastOverviewRequest = useRef(overviewRequest)
   const zooming = useRef(false)
   const pendingView = useRef(null)
+  const hasSelection = Boolean(selectedBuilding)
   const latitude = selectedBuilding?.latitude
   const longitude = selectedBuilding?.longitude
 
   useLayoutEffect(() => {
+    updateMapBounds(map, !isMobile && previousPanelOpen.current !== panelOpen)
+    previousPanelOpen.current = panelOpen
+  }, [map, panelOpen, split, isMobile, hasSelection])
+
+  useLayoutEffect(() => {
     if (initialized.current) return
     initialized.current = true
-    focusMapAt(map, CAMPUS_CENTER, isMobile, OVERVIEW_ZOOM)
+    focusMapAt(map, CAMPUS_CENTER, isMobile, OVERVIEW_ZOOM, false)
   }, [map, isMobile])
 
   useMapEvents({
+    resize() { updateMapBounds(map) },
+    dragstart() { pendingView.current = null },
     zoomstart() { zooming.current = true },
     zoomend() {
+      updateMapBounds(map)
       const move = pendingView.current
       zooming.current = false
       pendingView.current = null
       if (move) move()
       else if (!selectedBuilding && map.getZoom() === OVERVIEW_ZOOM) {
-        focusMapAt(map, CAMPUS_CENTER, isMobile, OVERVIEW_ZOOM)
+        focusMapAt(map, CAMPUS_CENTER, isMobile, OVERVIEW_ZOOM, false)
       }
     },
   })
@@ -51,7 +95,10 @@ function MapView({ selectedBuilding, isMobile, overviewRequest }) {
     const reset = lastOverviewRequest.current !== overviewRequest
     lastOverviewRequest.current = overviewRequest
     pendingView.current = null
-    if (!reset && (latitude == null || longitude == null)) return
+    if (!reset && (latitude == null || longitude == null)) {
+      if (!zooming.current) map.stop()
+      return
+    }
 
     function move() {
       if (reset) focusMapAt(map, CAMPUS_CENTER, isMobile, OVERVIEW_ZOOM)
@@ -61,9 +108,15 @@ function MapView({ selectedBuilding, isMobile, overviewRequest }) {
     // 拡大・縮小の途中で押された操作は、アニメーションの完了後に反映する。
     if (zooming.current) pendingView.current = move
     else move()
-  }, [map, isMobile, latitude, longitude, overviewRequest])
+  }, [map, isMobile, latitude, longitude, overviewRequest, split])
 
-  return null
+  function focusLocation(position) {
+    const move = () => focusMapAt(map, position, isMobile, MAX_ZOOM)
+    if (zooming.current) pendingView.current = move
+    else move()
+  }
+
+  return <MapLocation onFocus={focusLocation} />
 }
 
 function preventMapDrag(node) {
@@ -118,7 +171,7 @@ function MapBuildings({ buildings, selectedBuilding, onSelectBuilding, onDeselec
   )
 }
 
-function MapLocation({ isMobile }) {
+function MapLocation({ onFocus }) {
   const map = useMap()
   const [position, setPosition] = useState(null)
   const [locating, setLocating] = useState(false)
@@ -147,7 +200,7 @@ function MapLocation({ isMobile }) {
       setMessage('')
       if (focusOnFix.current) {
         focusOnFix.current = false
-        focusMapAt(map, latlng, isMobile, MAX_ZOOM)
+        onFocus(latlng)
       }
     },
     locationerror({ code }) {
@@ -204,7 +257,7 @@ function MapLocation({ isMobile }) {
     if (position) {
       if (CAMPUS_BOUNDS.contains(position)) {
         setMessage('')
-        focusMapAt(map, position, isMobile, MAX_ZOOM)
+        onFocus(position)
       } else setMessage('現在地は表示範囲外です')
     } else {
       watching.current = false
@@ -223,7 +276,7 @@ function MapLocation({ isMobile }) {
             icon={locationMarkerIcon}
             title="現在地を拡大"
             alt="現在地を拡大"
-            eventHandlers={markerEvents(() => focusMapAt(map, position, isMobile, MAX_ZOOM))}
+            eventHandlers={markerEvents(() => onFocus(position))}
           >
             <Tooltip direction="bottom" offset={[0, 12]} opacity={1} className="building-label">
               現在地
@@ -241,19 +294,7 @@ function MapLocation({ isMobile }) {
   )
 }
 
-export default function CampusMap({ buildings, selectedBuilding, isMobile, overviewRequest, onSelectBuilding, onDeselect }) {
-  useEffect(() => {
-    if (!onDeselect || isMobile) return
-    function escape(event) {
-      if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return
-      if (event.target.closest?.('input, textarea, select, [contenteditable], [role="dialog"], [role="alertdialog"], [role="menu"]')) return
-      if (document.querySelector('dialog[open], [role="dialog"], [role="alertdialog"], [role="menu"]')) return
-      onDeselect()
-    }
-    window.addEventListener('keydown', escape)
-    return () => window.removeEventListener('keydown', escape)
-  }, [isMobile, onDeselect])
-
+export default function CampusMap({ panelOpen, split, buildings, selectedBuilding, isMobile, overviewRequest, onSelectBuilding, onDeselect }) {
   return (
     <section className="map-area" aria-label="キャンパスの地図">
       <MapContainer
@@ -273,9 +314,8 @@ export default function CampusMap({ buildings, selectedBuilding, isMobile, overv
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
         />
         <ZoomControl position="bottomright" zoomInTitle="地図を拡大" zoomOutTitle="地図を縮小" />
-        <MapView selectedBuilding={selectedBuilding} isMobile={isMobile} overviewRequest={overviewRequest} />
+        <MapView panelOpen={panelOpen} split={split} selectedBuilding={selectedBuilding} isMobile={isMobile} overviewRequest={overviewRequest} />
         <MapBuildings buildings={buildings} selectedBuilding={selectedBuilding} onDeselect={onDeselect} onSelectBuilding={onSelectBuilding} />
-        <MapLocation isMobile={isMobile} />
       </MapContainer>
     </section>
   )

@@ -18,8 +18,8 @@
 .review-form > .review-photo-thumbnail { align-self: flex-start; }
 .review-field-label, .review-form label { color: var(--text-h); font-size: 14px; font-weight: 600; }
 .rating-input { display: flex; gap: 3px; }
-.rating-input button { padding: 2px; border: 0; background: transparent; color: #9ca3af; font: inherit; font-size: 30px; cursor: pointer; }
-.rating-input button.selected { color: #d99a18; }
+.rating-input button { padding: 2px; border: 0; background: transparent; color: var(--rating-empty); font: inherit; font-size: 30px; cursor: pointer; }
+.rating-input button.selected { color: var(--rating-star); }
 .review-form textarea {
   box-sizing: border-box;
   width: 100%;
@@ -37,7 +37,7 @@
 .review-item { padding: 14px 0; border-top: 1px solid var(--border); }
 .review-item-header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .review-item-header .contributor-name { flex: 1; min-width: 0; margin-left: 0; }
-.review-stars { display: inline-flex; color: #d99a18; font-size: 16px; }
+.review-stars { display: inline-flex; color: var(--rating-star); font-size: 16px; }
 .review-item time { color: var(--text); font-size: 12px; }
 .review-item p { margin: 8px 0 0; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .review-summary {
@@ -110,4 +110,4 @@
 button.review-like { cursor: pointer; }
 button.review-like:hover { color: var(--text-h); }
 button.review-like:disabled { cursor: wait; }
-button.review-like[aria-pressed="true"] svg { color: #cf4867; }
+button.review-like[aria-pressed="true"] svg { color: var(--review-like); }

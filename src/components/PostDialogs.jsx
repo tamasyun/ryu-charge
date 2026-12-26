@@ -5,6 +5,16 @@ import './auth/LoginDialog.css'
 import './PostDialogs.css'
 
 export function DeleteConfirmation({ label, onCancel, onConfirm }) {
+  return <Confirmation title={`この${label}を削除しますか？`} description="削除した投稿は元に戻せません。"
+    cancelLabel="キャンセル" confirmLabel="削除する" onCancel={onCancel} onConfirm={onConfirm} />
+}
+
+export function DiscardConfirmation(props) {
+  return <Confirmation title="入力内容を破棄しますか？" description="入力した内容は保存されません。"
+    cancelLabel="編集を続ける" confirmLabel="破棄して移動" {...props} />
+}
+
+function Confirmation({ title, description, cancelLabel, confirmLabel, onCancel, onConfirm }) {
   const cancel = useRef(null)
   return (
     <AlertDialog.Root open onOpenChange={open => { if (!open) onCancel() }}>
@@ -12,11 +22,11 @@ export function DeleteConfirmation({ label, onCancel, onConfirm }) {
         <AlertDialog.Backdrop className="login-overlay" />
         <AlertDialog.Viewport className="login-viewport">
           <AlertDialog.Popup className="login-dialog" initialFocus={cancel}>
-            <AlertDialog.Title>この{label}を削除しますか？</AlertDialog.Title>
-            <AlertDialog.Description>削除した投稿は元に戻せません。</AlertDialog.Description>
+            <AlertDialog.Title>{title}</AlertDialog.Title>
+            <AlertDialog.Description>{description}</AlertDialog.Description>
             <div className="post-dialog-actions">
-              <AlertDialog.Close ref={cancel} className="auth-button">キャンセル</AlertDialog.Close>
-              <button className="auth-button post-dialog-delete" onClick={onConfirm}>削除する</button>
+              <AlertDialog.Close ref={cancel} className="auth-button">{cancelLabel}</AlertDialog.Close>
+              <button className="auth-button post-dialog-delete" onClick={onConfirm}>{confirmLabel}</button>
             </div>
           </AlertDialog.Popup>
         </AlertDialog.Viewport>

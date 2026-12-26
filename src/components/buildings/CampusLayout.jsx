@@ -1,7 +1,7 @@
 import CampusMap from '../map/CampusMap'
 import BuildingDetailsPanel from './BuildingDetailsPanel'
 
-export default function CampusLayout({ map, panel, children }) {
+export default function CampusLayout({ map, panel, directory, children }) {
   const { snapIndex, isMobile, isDesktopOpen, building, sheetHeight } = panel
   const className = [
     'map-layout',
@@ -12,8 +12,8 @@ export default function CampusLayout({ map, panel, children }) {
 
   return (
     <main className={className} style={isMobile ? { '--sheet-height': sheetHeight } : undefined}>
-      <CampusMap {...map} />
-      <BuildingDetailsPanel {...panel}>{children}</BuildingDetailsPanel>
+      <CampusMap {...map} panelOpen={isDesktopOpen} />
+      <BuildingDetailsPanel {...panel} directory={directory}>{building ? children : directory}</BuildingDetailsPanel>
     </main>
   )
 }

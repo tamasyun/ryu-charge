@@ -1,9 +1,9 @@
 .weekly-hours {
-  --hours-color: var(--map-blue);
+  --hours-color: var(--available-text);
+  --toggle-bg: var(--hours-open-bg);
   --day-width: 32px;
   --time-width: 90px;
   --column-gap: 12px;
-  --rail: #e4e9f0;
   font-size: 13px;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0;
@@ -46,10 +46,10 @@
 
 .weekly-hours .hours-toggle {
   height: 32px;
-  background: color-mix(in srgb, var(--hours-color) 10%, var(--bg));
+  background: var(--toggle-bg);
   border-radius: 50%;
 }
-.weekly-hours .hours-toggle[aria-pressed=false] { background: #f1f3f6; color: var(--text); }
+.weekly-hours .hours-toggle[aria-pressed=false] { background: var(--hours-idle); color: var(--text); }
 .hours-value { text-align: right; white-space: nowrap; font-weight: 500; }
 button.hours-value { min-height: 40px; font-weight: 600; }
 button.hours-value:hover, button.hours-value[aria-expanded=true] { text-decoration: underline; text-underline-offset: 4px; }
@@ -60,7 +60,7 @@ button.hours-value:hover, button.hours-value[aria-expanded=true] { text-decorati
   width: 100%;
   position: relative;
   border-radius: 5px;
-  background: repeating-linear-gradient(90deg, transparent 0 calc(25% - 1px), #c3ccd8 calc(25% - 1px) 25%), var(--rail);
+  background: repeating-linear-gradient(90deg, transparent 0 calc(25% - 1px), var(--hours-grid) calc(25% - 1px) 25%), var(--hours-rail);
 }
 .hours-fill { position: absolute; height: 100%; border-radius: inherit; background: var(--hours-color); }
 .hours-thumb {
@@ -70,12 +70,12 @@ button.hours-value:hover, button.hours-value[aria-expanded=true] { text-decorati
   border: 2px solid var(--hours-color);
   border-radius: 50%;
   box-sizing: border-box;
-  box-shadow: 0 1px 3px #0a264b29;
+  box-shadow: 0 1px 3px var(--hours-thumb-shadow);
   background: var(--bg);
   cursor: ew-resize;
 }
 .hours-thumb::after { content: ''; position: absolute; inset: -9px; }
-.hours-thumb:focus-within { outline: 3px solid #0065cf42; outline-offset: 1px; }
+.hours-thumb:focus-within { outline: 3px solid var(--hours-thumb-focus); outline-offset: 1px; }
 .hours-move {
   position: absolute;
   top: 4px;
@@ -107,8 +107,8 @@ button.hours-value:hover, button.hours-value[aria-expanded=true] { text-decorati
 .hours-options button { min-height: 34px; }
 
 fieldset.weekly-hours { border: 0; padding: 0; margin: 0; min-width: 0; }
-.weekly-hours[data-state=closed], .weekly-hours [data-state=closed] { --hours-color: #bc3636; }
-.weekly-hours [data-state=unknown] { --hours-color: var(--rail); }
+.weekly-hours[data-state=closed], .weekly-hours [data-state=closed] { --hours-color: var(--hours-closed); --toggle-bg: var(--hours-closed-bg); }
+.weekly-hours [data-state=unknown] { --hours-color: var(--hours-rail); }
 .weekly-hours legend { font-size: 14px; font-weight: 600; color: var(--text-h); padding: 0; margin: 8px 0; }
 .hours-legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; margin-bottom: 10px; }
 .hours-key {
@@ -122,7 +122,7 @@ fieldset.weekly-hours { border: 0; padding: 0; margin: 0; min-width: 0; }
 .hours-plot > .hours-track { overflow: hidden; }
 .hours-plot > .hours-track .hours-fill { border-radius: 0; }
 [data-state=closed] > .hours-key, .hours-fill[data-state=closed] {
-  background-image: repeating-linear-gradient(-45deg, transparent 0 3px, #ffffff66 3px 5px);
+  background-image: repeating-linear-gradient(-45deg, transparent 0 3px, var(--hours-stripe) 3px 5px);
 }
 .hours-row:has(.hours-empty) { min-height: 39px; }
 .weekly-hours .hours-empty {
@@ -175,7 +175,7 @@ fieldset.weekly-hours { border: 0; padding: 0; margin: 0; min-width: 0; }
   left: var(--position);
   height: var(--distance);
   width: 1px;
-  background: #99a4b2;
+  background: var(--hours-boundary);
 }
 .hours-boundary[data-above=false]::before { top: 100%; }
 .hours-boundary[data-above=true]::before { bottom: 100%; }
@@ -188,7 +188,7 @@ fieldset.weekly-hours { border: 0; padding: 0; margin: 0; min-width: 0; }
   width: 2px;
   transform: translateX(-50%);
   background: var(--text-h);
-  box-shadow: 0 0 0 1px white;
+  box-shadow: 0 0 0 1px var(--on-color);
 }
 .hours-now::before {
   content: '';
@@ -199,7 +199,7 @@ fieldset.weekly-hours { border: 0; padding: 0; margin: 0; min-width: 0; }
   height: 8px;
   background: inherit;
   border-radius: 50%;
-  box-shadow: 0 0 0 1px white;
+  box-shadow: 0 0 0 1px var(--on-color);
 }
 
 .hours-timeline:has(.hours-chevron) { grid-template-columns: 3.3em minmax(0, 1fr) 18px; }

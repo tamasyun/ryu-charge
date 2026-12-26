@@ -49,7 +49,7 @@
   position: fixed;
   inset: 0;
   z-index: 2000;
-  background: rgb(0 0 0 / 55%);
+  background: var(--overlay);
 }
 
 .login-viewport {
@@ -114,8 +114,8 @@
   padding: 12px;
   border: 0;
   border-radius: var(--control-radius);
-  background: #2563eb;
-  color: #fff;
+  background: var(--login-action);
+  color: var(--on-color);
   font: inherit;
   font-size: 14px;
   font-weight: 600;
@@ -128,7 +128,7 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: #3b82f6;
+  color: var(--login-link);
   font: inherit;
   font-size: 14px;
   cursor: pointer;
