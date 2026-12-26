@@ -65,7 +65,7 @@ export default function RoomAccessList({ data, failed, userId, saving, onAdd, on
       {expanded && canExpand && <>
         <p>時間が重なる部分は最新の情報を表示しています。</p>
         <details className="hours-posts">
-          <summary>投稿別の利用時間（{data.posts.length}件）</summary>
+          <summary>投稿一覧（{data.posts.length}件）</summary>
           {postList()}
         </details>
       </>}

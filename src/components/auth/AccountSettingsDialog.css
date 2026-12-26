@@ -33,6 +33,6 @@
 .account-passkey { display: grid; gap: 12px; margin-bottom: 16px; padding: 12px; border: 1px solid var(--border); border-radius: 8px; }
 .account-passkey h3 { margin: 0; overflow-wrap: anywhere; }
 .account-passkey small { color: var(--text); font-size: 12px; }
-.account-delete-button { padding: 12px; border: 0; border-radius: var(--control-radius); background: #b91c1c; color: white; font: inherit; cursor: pointer; }
+.account-delete-button { padding: 12px; border: 0; border-radius: var(--control-radius); background: var(--error); color: var(--on-color); font: inherit; cursor: pointer; }
 .account-delete-button:disabled { opacity: 0.5; cursor: not-allowed; }
 .account-confirm { border-top: 1px solid var(--border); margin-top: 12px; }

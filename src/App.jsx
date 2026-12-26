@@ -4,8 +4,10 @@ import './App.css'
 import AuthProvider from './auth/AuthProvider'
 import { useAuth } from './auth/AuthContext'
 import AccountDialogs from './components/auth/AccountDialogs'
+import { DiscardConfirmation } from './components/PostDialogs'
+import { usePostNavigation } from './hooks/usePostNavigation'
 import AppHeader from './components/auth/AppHeader'
-import CampusDetails, { BuildingPostButton } from './components/buildings/CampusDetails'
+import CampusDetails, { BuildingPostButton, CampusEditor, RoomColumn } from './components/buildings/CampusDetails'
 import CampusLayout from './components/buildings/CampusLayout'
 import CampusDirectory from './components/buildings/CampusDirectory'
 import { useAccountDialogs } from './hooks/useAccountDialogs'
@@ -134,6 +136,7 @@ function AppContent() {
   }
 
   function selectRoom(roomId) {
+    posts.setIsOpen(false)
     selectCampusLocation(building.id, roomId)
     reviews.reset()
   }
@@ -195,17 +198,23 @@ function AppContent() {
 
   const error = actionError || campus.error || photos.error || campus.selectionError
   const reviewOpen = canPost && reviews.editor != null && room?.id === reviews.editor.roomId
+  const editing = Boolean(building && (reviewOpen || (posts.isOpen && canPost)))
+  const { draftRef, navigate, confirmation } = usePostNavigation(editing)
+  const editor = editing && (
+    <CampusEditor draftRef={draftRef} navigate={navigate} building={building} room={room} posts={posts} reviews={reviews} reviewOpen={reviewOpen} />
+  )
   const { isMobile, overviewRequest } = panel.layoutProps
 
   return (
     <div className="app">
-      <AppHeader {...account.headerProps} onOverview={() => {
+      {editor && confirmation && <DiscardConfirmation {...confirmation} />}
+      <AppHeader {...account.headerProps} onOverview={() => navigate(() => {
         openBuildingList()
         setQuery('')
         setAvailableOnly(false)
         panel.restoreHeight()
         panel.requestOverview()
-      }} />
+      })} />
 
       <div className="app-messages">
         <AccountDialogs {...account.dialogProps} buildings={buildings} refresh={campus.refresh} />
@@ -213,33 +222,56 @@ function AppContent() {
       </div>
 
       <CampusLayout
-        map={{
-          buildings: mapBuildings, selectedBuilding: building, isMobile, overviewRequest,
-          onSelectBuilding: selectBuilding, onDeselect: building ? deselectBuilding : null,
-        }}
-        panel={{
-          ...panel.layoutProps, openRequest, building, searching, roomId: room?.id,
-          onClose: deselectBuilding, onOpenDesktop: openBuildingList,
-          footer: building && !reviewOpen && (
-            <BuildingPostButton open={posts.isOpen} saving={posts.saving} onToggle={toggleBuildingPost} />
-          ),
-        }}
-      >
-        {building ? (
-          <CampusDetails
-            availabilityFilter={availabilityFilter}
-            openRequest={openRequest} building={building} room={room} posts={posts} reviews={reviews} roomPhotoProps={photos.roomProps}
-            reviewOpen={reviewOpen} onReview={openReview} onRoomLogin={requestRoomLogin}
-            backToSearch={searching && (!room || room.id === directRoomId)}
-            onSelectRoom={selectRoom} onClose={closeDetails} onExpand={panel.expand}
-          />
-        ) : campus.loading ? (
+        directory={campus.loading ? (
           <p role="status">建物と教室を読み込み中…</p>
         ) : (
           <CampusDirectory
+            selectedBuildingId={building?.id} selectedRoomId={room?.id}
             availabilityFilter={availabilityFilter}
             results={results} query={query} onChange={setQuery}
             onSelect={selectBuilding} onExpand={panel.expand}
+          />
+        )}
+        map={{
+          split: panel.split, buildings: mapBuildings, selectedBuilding: building, isMobile, overviewRequest,
+          onSelectBuilding: target => navigate(() => selectBuilding(target)),
+          onDeselect: building ? () => navigate(deselectBuilding) : null,
+        }}
+        panel={{
+          ...panel.layoutProps, openRequest, building, searching, roomId: room?.id,
+          editor: panel.split && editor,
+          onBack: () => navigate(() => {
+            if (reviewOpen) reviews.closeEditor()
+            else if (posts.isOpen) posts.setIsOpen(false)
+            else if (room) selectRoom(null)
+            else closeDetails()
+          }),
+          roomList: panel.split && building && (
+            <RoomColumn building={building} currentRoomId={room?.id} onSelectRoom={id => navigate(() => selectRoom(id))}
+              backToSearch={!room && searching} onBackToBuildings={!room ? () => navigate(closeDetails) : undefined}
+              availabilityFilter={availabilityFilter} reviewOverview={reviews.overview} />
+          ),
+          onBackToDirectory: () => {
+            if (searching && room?.id === directRoomId) closeDetails()
+            else selectRoom(null)
+          },
+          onClose: ({ collapse } = {}) => navigate(() => {
+            deselectBuilding()
+            if (collapse) panel.layoutProps.onSnapIndexChange(0)
+          }),
+          onOpenDesktop: openBuildingList,
+          footer: building && !reviewOpen && (
+            <BuildingPostButton open={posts.isOpen} saving={posts.saving} onToggle={() => navigate(toggleBuildingPost)} />
+          ),
+        }}
+      >
+        {!panel.split && editor ? editor : building && (
+          <CampusDetails
+            split={panel.split} availabilityFilter={availabilityFilter}
+            openRequest={openRequest} building={building} room={room} posts={posts} reviews={reviews} roomPhotoProps={photos.roomProps}
+            onReview={openReview} onRoomLogin={requestRoomLogin}
+            backToSearch={searching && (!room || room.id === directRoomId)}
+            onSelectRoom={selectRoom} onClose={closeDetails} onExpand={panel.expand}
           />
         )}
       </CampusLayout>

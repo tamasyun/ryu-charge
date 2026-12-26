@@ -34,6 +34,12 @@ async function mockMapRequests(page, records = buildings) {
   await page.route('https://tile.openstreetmap.org/**', route => route.abort())
 }
 
+// Leaflet は次の描画フレームからズームを始める。位置や色は移動後に確認する。
+async function waitForMapMotion(page) {
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+  await page.locator('.leaflet-zoom-anim, .leaflet-pan-anim').waitFor({ state: 'detached' })
+}
+
 async function openApp(page) {
   await mockMapRequests(page)
   await page.goto(baseURL)
@@ -186,6 +192,9 @@ for (const [label, browserType, viewport] of [
       assert.equal(await page.locator('.building-marker-selected').count(), 1)
 
       await page.getByRole('button', { name: '詳細を閉じる' }).click()
+      if (viewport.width > 760) {
+        await page.getByRole('button', { name: '一覧を閉じる', exact: true }).click()
+      }
       await page.locator('.map-list-button').waitFor()
       assert.equal(new URL(page.url()).search, '')
       assert.equal(await page.locator('.building-marker-selected').count(), 0)
@@ -384,7 +393,7 @@ for (const [label, browserType, viewport] of [
       const field = page.getByRole('searchbox', { name: '建物名・教室名で検索' })
       const buildingList = page.getByRole('list', { name: '建物の検索結果' })
       const roomList = page.getByRole('list', { name: '教室の検索結果' })
-      const back = page.getByRole('button', { name: '← 検索結果に戻る' })
+      const back = page.getByRole('button', { name: /検索結果に戻る/ })
       await field.fill('該当なし')
       await page.getByText('該当する建物・教室はありません').waitFor()
       assert.equal(await page.getByRole('button', { name: '絞り込み' }).count(), 0)
@@ -409,8 +418,8 @@ for (const [label, browserType, viewport] of [
       }
       await building.click()
       assert.equal(new URL(page.url()).search, '?building=eng-1')
-      await page.getByRole('button', { name: /A102/ }).click()
-      await page.getByRole('button', { name: '← 教室一覧に戻る' }).click()
+      await page.getByRole('list', { name: '教室一覧' }).getByRole('button', { name: /A102/ }).click()
+      await page.getByRole('button', { name: viewport.width >= 1100 ? '検索結果に戻る' : '← 教室一覧に戻る' }).click()
       await back.click()
       await room.click()
       await page.getByRole('heading', { name: /Ａ１０１教室/ }).waitFor()
@@ -499,7 +508,7 @@ for (const [label, browserType, viewport] of [
       assert.equal(await page.locator('.building-marker').count(), 0)
       await search.fill('工学部１')
       await openSearchRoom.click()
-      await page.getByRole('button', { name: '← 検索結果に戻る' }).click()
+      await page.getByRole('button', { name: /検索結果に戻る/ }).click()
       assert.equal(await filter.isChecked(), true)
       assert.equal(await search.inputValue(), '工学部１')
       await search.fill('教室')
@@ -516,6 +525,7 @@ for (const [label, browserType, viewport] of [
       assert.equal(await page.locator('.building-marker').count(), 4)
       await first.click()
       await page.locator('.building-marker-selected.building-marker-available').waitFor()
+      await waitForMapMotion(page)
       assert.equal(await availablePin.evaluate(node => getComputedStyle(node).backgroundColor), 'rgb(0, 101, 207)')
       assert.equal(await availablePin.locator('svg').evaluate(node => getComputedStyle(node).stroke), 'rgb(255, 255, 255)')
       assert.equal(await availablePin.evaluate(node => getComputedStyle(node, '::after').backgroundColor), 'rgb(255, 255, 255)')
@@ -612,16 +622,17 @@ for (const [label, browserType, width] of [['desktop', chromium, 1280], ['mobile
       if (!mobile) {
         await page.locator('.leaflet-control-zoom-in').click()
         await page.waitForFunction(() => document.querySelector('.building-marker-selected')?.offsetWidth === 36)
-        await page.mouse.move(500, 300)
+        await page.mouse.move(825, 300)
         await page.mouse.down()
-        await page.mouse.move(550, 325, { steps: 8 })
+        await page.mouse.move(875, 325, { steps: 8 })
         await page.waitForTimeout(100)
         await page.mouse.up()
         assert.equal(await selected.getAttribute('title'), '北棟')
       }
+      await waitForMapMotion(page)
       const before = await pin.boundingBox()
       if (mobile) await page.touchscreen.tap(60, 170)
-      else await page.mouse.click(500, 170)
+      else await page.mouse.click(825, 170)
       await closed.waitFor()
       assert.equal(await selected.count(), 0)
       assert.equal(new URL(page.url()).search, '')
@@ -641,3 +652,216 @@ for (const [label, browserType, width] of [['desktop', chromium, 1280], ['mobile
     }
   })
 }
+
+test('PCでは教室一覧が左に移り、別の教室を選択しても一覧位置を保ち、狭い画面で1列に戻る', async () => {
+  const browser = await chromium.launch()
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 720 } })
+    page.setDefaultTimeout(7000)
+    const rooms = Array.from({ length: 20 }, (_, i) => ({ id: 'r' + i, name: '演習室' + i, outlets: [] }))
+    await mockMapRequests(page, Array.from({ length: 20 }, (_, i) => ({
+      ...buildings[0], id: 'b' + i, name: '研究棟' + i, rooms: i === 15 ? rooms : [],
+      latitude: buildings[0].latitude + i * 0.0001,
+    })))
+    await page.goto(baseURL)
+    const directory = page.locator('.directory-column')
+    const left = directory.locator('.detail-content')
+    const right = page.locator('.building-column .detail-content')
+    const building = directory.getByRole('button', { name: '研究棟15', exact: true })
+    const panel = page.locator('.desktop-detail-panel')
+    const initial = await directory.boundingBox()
+    const heading = directory.locator('h2')
+    const headingY = (await heading.boundingBox()).y
+    const contentY = (await left.boundingBox()).y
+    await building.click()
+    assert.equal(await panel.evaluate(node => getComputedStyle(node).animationName), 'columns-open')
+    assert.equal((await directory.boundingBox()).x, initial.x)
+    assert.equal((await heading.boundingBox()).y, headingY)
+    assert.equal((await left.boundingBox()).y, contentY)
+    const room = right.getByRole('button', { name: /^演習室18/ })
+    await room.waitFor()
+    assert.equal(await building.getAttribute('aria-current'), 'true')
+    const scroll = await left.evaluate(node => node.scrollTop)
+    assert.ok(scroll > 0)
+    const a = await left.boundingBox()
+    const b = await right.boundingBox()
+    assert.ok(a.x + a.width <= b.x)
+    assert.equal(a.y, b.y)
+    await waitForMapMotion(page)
+    assert.ok((await page.locator('.building-marker-selected').boundingBox()).x > b.x + b.width)
+    await room.click()
+    const detail = page.locator('.room-column .detail-content')
+    await detail.getByRole('heading', { name: /演習室18/ }).waitFor()
+    await directory.waitFor({ state: 'hidden' })
+    assert.equal(await room.getAttribute('aria-current'), 'true')
+    assert.equal((await right.boundingBox()).x, a.x)
+    assert.equal((await detail.boundingBox()).x, b.x)
+    const roomScroll = await right.evaluate(node => node.scrollTop)
+    assert.ok(roomScroll > 0)
+    await right.getByRole('button', { name: /^演習室17/ }).click()
+    await detail.getByRole('heading', { name: /演習室17/ }).waitFor()
+    await page.getByRole('button', { name: '建物一覧に戻る' }).click()
+    await building.waitFor()
+    assert.equal(await left.evaluate(node => node.scrollTop), scroll)
+    assert.equal(await right.evaluate(node => node.scrollTop), roomScroll)
+    await room.click()
+    await detail.getByRole('heading', { name: /演習室18/ }).waitFor()
+    // 再選択時には選択行が見えるよう自動スクロールされるため、閉じる直前と比較する。
+    await directory.waitFor({ state: 'hidden' })
+    const beforeClose = await right.evaluate(node => node.scrollTop)
+    await page.getByRole('button', { name: '教室詳細を閉じる' }).click()
+    await detail.waitFor({ state: 'detached' })
+    assert.equal(await building.getAttribute('aria-current'), 'true')
+    assert.equal(await right.evaluate(node => node.scrollTop), beforeClose)
+    // 終了イベントから列の削除までの間も、右半分が再表示されないこと。
+    await panel.evaluate(node => {
+      node.addEventListener('animationend', event => {
+        if (event.animationName === 'columns-close') node.dataset.finalClip = getComputedStyle(node).clipPath
+      }, { capture: true })
+    })
+    await page.getByRole('button', { name: '詳細を閉じる', exact: true }).click()
+    await right.waitFor({ state: 'detached' })
+    assert.match(await panel.getAttribute('data-final-clip'), /50%/)
+    await building.click()
+    await room.click()
+    await detail.waitFor()
+    await page.setViewportSize({ width: 1024, height: 720 })
+    await directory.waitFor({ state: 'detached' })
+    await right.getByRole('heading', { name: /演習室18/ }).waitFor()
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.setViewportSize({ width: 1100, height: 720 })
+    await detail.getByRole('heading', { name: /演習室18/ }).waitFor()
+    assert.equal(await panel.evaluate(node => getComputedStyle(node).animationName), 'none')
+    assert.equal(await page.locator('.room-column').evaluate(node => getComputedStyle(node).transitionDuration), '0s')
+    assert.equal(await detail.locator('.room-detail-view').evaluate(node => getComputedStyle(node).animationName), 'none')
+    await page.keyboard.press('Escape')
+    await building.waitFor()
+    assert.equal(await room.getAttribute('aria-current'), null)
+    await directory.getByRole('button', { name: '研究棟16', exact: true }).click()
+    await right.getByText('教室はまだ登録されていません。').waitFor()
+    assert.equal(await building.getAttribute('aria-current'), null)
+    await page.keyboard.press('Escape')
+    await right.waitFor({ state: 'detached' })
+    await building.waitFor()
+    await page.keyboard.press('Escape')
+    await page.locator('.map-list-button').waitFor()
+  } finally {
+    await browser.close()
+  }
+})
+
+test('PCの地図はパネル幅と倍率に応じて西端のピンまで移動できる', async () => {
+  const browser = await chromium.launch()
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
+    page.setDefaultTimeout(5000)
+    await mockMapRequests(page, [buildings[0], { ...buildings[2], name: '西端', longitude: 127.75601 }])
+    await page.goto(baseURL)
+    const panel = page.locator('.desktop-detail-panel')
+    const west = page.locator('.building-marker[title="西端"]')
+    await panel.getByRole('button', { name: buildings[0].name }).click()
+    await page.locator('.building-marker-selected').waitFor()
+
+    async function dragToWest() {
+      await waitForMapMotion(page)
+      const box = await panel.boundingBox()
+      const right = box.x + box.width
+      const width = page.viewportSize().width
+      for (let i = 0; i < 6 && (await west.boundingBox()).x < right; i++) {
+        await page.mouse.move(right + 20, 260)
+        await page.mouse.down()
+        await page.mouse.move(width - 20, 260, { steps: 8 })
+        await page.mouse.up()
+      }
+      await page.waitForFunction(edge =>
+        document.querySelector('.building-marker[title="西端"]').getBoundingClientRect().left > edge, right)
+    }
+
+    await dragToWest()
+    await west.click()
+    await page.getByRole('heading', { name: '西端' }).waitFor()
+    await page.locator('.leaflet-control-zoom-out').click()
+    await page.locator('.leaflet-control-zoom-out.leaflet-disabled').waitFor()
+    await dragToWest()
+    await page.setViewportSize({ width: 1000, height: 800 })
+    await page.locator('.directory-column').waitFor({ state: 'detached' })
+    await dragToWest()
+    await page.keyboard.press('Escape')
+    await panel.getByRole('searchbox').waitFor()
+    await dragToWest()
+  } finally {
+    await browser.close()
+  }
+})
+
+test('地図の移動中に建物を選び直すと最後の選択に移動し、動きを減らす設定では即時に切り替える', async () => {
+  const browser = await chromium.launch()
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
+    page.setDefaultTimeout(5000)
+    await openApp(page)
+    const list = page.getByRole('list', { name: '建物一覧' })
+    const select = name => list.getByRole('button', { name }).click()
+    const pane = page.locator('.leaflet-map-pane')
+    const moving = page.locator('.leaflet-zoom-anim, .leaflet-pan-anim')
+    await select('工学部1号館')
+    await page.locator('.leaflet-zoom-anim').waitFor({ state: 'attached' })
+    await select('理学部棟')
+    await page.locator('.leaflet-pan-anim').waitFor({ state: 'attached' })
+    await moving.waitFor({ state: 'detached' })
+    const panel = await page.locator('.desktop-detail-panel').boundingBox()
+    const selected = page.locator('.building-marker-selected')
+    assert.equal(await selected.getAttribute('title'), '理学部棟')
+    const pin = await selected.boundingBox()
+    assert.ok(Math.abs(pin.x + pin.width / 2 - (1280 + panel.x + panel.width) / 2) < 2)
+
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await pane.evaluate(node => {
+      window.animated = false
+      new MutationObserver(() => {
+        if (node.matches('.leaflet-zoom-anim, .leaflet-pan-anim')) window.animated = true
+      }).observe(node, { attributes: true, attributeFilter: ['class'] })
+    })
+    await select('工学部1号館')
+    await page.locator('.brand-button').click()
+    await page.locator('.leaflet-control-zoom-out.leaflet-disabled').waitFor()
+    assert.equal(await page.evaluate(() => window.animated), false)
+  } finally {
+    await browser.close()
+  }
+})
+
+test('PCの建物一覧は閉じる途中でも開き直せて、地図の位置を維持する', async () => {
+  const browser = await chromium.launch()
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
+    page.setDefaultTimeout(5000)
+    await openApp(page)
+    const panel = page.locator('.desktop-detail-panel')
+    const pin = page.locator('.building-marker').first()
+    const position = await pin.boundingBox()
+    const close = page.getByRole('button', { name: '一覧を閉じる', exact: true })
+    const open = page.getByRole('button', { name: '一覧を開く', exact: true })
+    const duration = () => panel.evaluate(node => getComputedStyle(node).transitionDuration.split(',')[0])
+    await close.click()
+    assert.equal(await duration(), '0.15s')
+    assert.equal(await open.evaluate(node => getComputedStyle(node).animationDuration), '0.12s')
+    await panel.waitFor({ state: 'hidden' })
+    assert.equal(await panel.evaluate(node => getComputedStyle(node).translate), '-12px')
+    assert.deepEqual(await pin.boundingBox(), position)
+    await open.click()
+    assert.equal(await duration(), '0.18s')
+    await close.click()
+    await open.click()
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('.desktop-detail-panel')).opacity === '1')
+    assert.deepEqual(await pin.boundingBox(), position)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await close.click()
+    assert.equal(await duration(), '0s')
+    assert.equal(await open.evaluate(node => getComputedStyle(node).animationName), 'none')
+    await open.click()
+    assert.equal(await duration(), '0s')
+  } finally {
+    await browser.close()
+  }
+})

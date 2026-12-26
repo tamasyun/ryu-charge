@@ -1,0 +1,67 @@
+/* 基本 */
+:root {
+  --text-h: #111827; /* 見出し・本文 */
+  --text: #4b5563; /* 補足・件数 */
+  --bg: #fff; /* パネル・ページ背景 */
+  --on-color: #fff; /* 色付きボタンの文字・ピンの縁 */
+  --code-bg: #f4f3ec; /* 閉じるボタン・薄い背景 */
+  --social-bg: rgba(244, 243, 236, 0.5); /* 補足欄の背景 */
+  --border: #d5d7de; /* 入力欄・標準の枠 */
+  --panel-title-line: #c5c9d2; /* 見出し下 */
+  --panel-building-line: #d8dbe2; /* 建物・パネルの外枠 */
+  --panel-room-line: #e6e6ea; /* 教室の区切り */
+  --panel-outlet-line: #ededf1; /* コンセントの区切り */
+
+  /* 操作と通知 */
+  --map-blue: #0065cf; /* 選択・主要操作 */
+  --map-action-text: var(--map-blue); /* 地図上のボタンやリンク */
+  --selection-bg: color-mix(in srgb, var(--map-blue) 9%, var(--bg)); /* 選択行 */
+  --action-hover: #0055b0; /* 主要ボタンのホバー */
+  --focus: #2563eb; /* キーボードのフォーカス */
+  --login-action: #2563eb; /* ログイン・認証 */
+  --login-link: #3b82f6; /* ログインの補助操作 */
+  --error: #b91c1c; /* エラー・アカウント削除 */
+  --success: #166534; /* 成功通知 */
+  --danger: #b42318; /* 削除・破棄の確認 */
+  --accent: #aa3bff; /* 写真のフォーカス */
+
+  /* 地図 */
+  --pin-available: #ffd21f; /* 利用可能ピン・稲妻 */
+  --pin-symbol: #172033; /* 黄色いピンの建物 */
+  --pin-outline: rgb(0 101 207 / 22%); /* 選択ピンの外周 */
+  --pin-shadow: rgb(23 32 51 / 42%); /* 利用可能ピンの影 */
+  --location-ring: rgb(0 101 207 / 18%); /* 現在地の外周 */
+  --location-shadow: rgb(0 0 0 / 25%); /* 現在地の影 */
+
+  /* 曜日と時間帯 */
+  --available-text: var(--map-blue); /* 利用可能の文字・時間帯 */
+  --hours-closed: #bc3636; /* 利用不可 */
+  --hours-rail: #e4e9f0; /* 情報なし・バーの背景 */
+  --hours-idle: #f1f3f6; /* 未選択の曜日 */
+  --hours-grid: #c3ccd8; /* 時間の目盛り */
+  --hours-boundary: #99a4b2; /* 時刻とバーを結ぶ線 */
+  --hours-stripe: #ffffff66; /* バーの斜線 */
+  --hours-thumb-shadow: #0a264b29; /* つまみの影 */
+  --hours-thumb-focus: #0065cf42; /* つまみのフォーカス */
+  --hours-open-bg: color-mix(in srgb, var(--available-text) 10%, var(--bg)); /* 利用可能の曜日ボタン */
+  --hours-closed-bg: color-mix(in srgb, var(--hours-closed) 10%, var(--bg)); /* 利用不可の曜日ボタン */
+
+  /* レビューと写真 */
+  --rating-empty: #9ca3af; /* 未選択の星 */
+  --rating-star: #d99a18; /* 評価の星 */
+  --rating-empty-base: #999; /* 星の基本色 */
+  --rating-star-base: #e3a52f; /* 選択した星の基本色 */
+  --review-like: #cf4867; /* いいね */
+  --photo-bg: #09090b; /* 写真ビューアの背景 */
+  --photo-control: #27272a; /* 写真ビューアの操作部 */
+  --photo-border: rgb(255 255 255 / 35%); /* 写真ビューアの枠 */
+
+  /* 重なりと影 */
+  --overlay: rgb(0 0 0 / 55%); /* ダイアログ背面 */
+  --shadow-near: rgba(0, 0, 0, 0.1); /* ダイアログの影 */
+  --shadow-far: rgba(0, 0, 0, 0.05); /* ダイアログの薄い影 */
+  --map-shadow-near: rgb(19 26 44 / 13%); /* 地図上の影 */
+  --map-shadow-far: rgb(19 26 44 / 8%); /* 地図上の薄い影 */
+  --shadow: var(--shadow-near) 0 10px 15px -3px, var(--shadow-far) 0 4px 6px -2px;
+  --map-shadow: 0 1px 2px var(--map-shadow-near), 0 4px 15px var(--map-shadow-far);
+}

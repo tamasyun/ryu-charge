@@ -5,10 +5,10 @@ import DirectoryRow from './DirectoryRow'
 import BuildingCounts from './BuildingCounts'
 import './CampusDirectory.css'
 
-function DirectoryItem({ building, room, onSelect }) {
+function DirectoryItem({ building, room, current, onSelect }) {
   const countId = useId()
   return (
-    <DirectoryRow onClick={() => onSelect(building, room?.id)}
+    <DirectoryRow current={current} onClick={() => onSelect(building, room?.id)}
       label={room ? undefined : building.name} descriptionId={room ? undefined : countId}>
       {room ? (
         <>
@@ -33,7 +33,8 @@ function DirectoryItem({ building, room, onSelect }) {
   )
 }
 
-export default function CampusDirectory({ results, query, onChange, onSelect, onExpand, availabilityFilter }) {
+export default function CampusDirectory({ results, query, onChange, onSelect, onExpand, availabilityFilter, selectedBuildingId, selectedRoomId }) {
+  const roomInResults = selectedRoomId != null && results.rooms.some(({ room }) => room.id === selectedRoomId)
   const availableOnly = availabilityFilter.checked
   const searching = availableOnly || Boolean(query.trim())
   const summary = availableOnly
@@ -72,14 +73,14 @@ export default function CampusDirectory({ results, query, onChange, onSelect, on
       {results.buildings.length > 0 && (
         <ul className="building-list" aria-label={searching ? '建物の検索結果' : '建物一覧'}>
           {results.buildings.map(building => (
-            <DirectoryItem key={building.id} building={building} onSelect={onSelect} />
+            <DirectoryItem key={building.id} current={!roomInResults && building.id === selectedBuildingId} building={building} onSelect={onSelect} />
           ))}
         </ul>
       )}
       {results.rooms.length > 0 && (
         <ul className="building-list" aria-label="教室の検索結果">
           {results.rooms.map(({ building, room }) => (
-            <DirectoryItem key={room.id} building={building} room={room} onSelect={onSelect} />
+            <DirectoryItem key={room.id} current={room.id === selectedRoomId} building={building} room={room} onSelect={onSelect} />
           ))}
         </ul>
       )}

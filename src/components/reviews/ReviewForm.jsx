@@ -1,11 +1,11 @@
 import { StarIcon } from '../InfoIcons'
-import { useState, useRef, useEffect } from 'react'
+import { useImperativeHandle, useState, useRef, useEffect } from 'react'
 import { createReview, updateReview } from '../../services/reviews'
 import { IMAGE_ACCEPT } from '../../utils/imageAccept.js'
 import { demoSession } from '../../demo/session.js'
 import './RoomReviews.css'
 
-export default function ReviewForm({ roomId, roomName, review, canPost, onCancel, onSubmitted }) {
+export default function ReviewForm({ draftRef, roomId, roomName, review, canPost, onCancel, onSubmitted }) {
   const isEditing = Boolean(review)
   const [rating, setRating] = useState(review?.rating ?? 0)
   const [comment, setComment] = useState(review?.comment ?? '')
@@ -17,6 +17,12 @@ export default function ReviewForm({ roomId, roomName, review, canPost, onCancel
   const [errorMessage, setErrorMessage] = useState('')
   const fileInputRef = useRef(null)
   const titleRef = useRef(null)
+
+  useImperativeHandle(draftRef, () => ({
+    saving,
+    hasChanges: () => rating !== (review?.rating ?? 0) || comment !== (review?.comment ?? '') ||
+      processing || Boolean(imageFile),
+  }))
 
   const selectionVersion = useRef(0)
   const savingRef = useRef(false)

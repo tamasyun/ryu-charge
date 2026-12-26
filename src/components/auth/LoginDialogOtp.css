@@ -14,7 +14,7 @@
   flex: 0 0 auto;
   margin: 0;
   padding: 0;
-  accent-color: #2563eb;
+  accent-color: var(--login-action);
 }
 
 .login-remember-note {

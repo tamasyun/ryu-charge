@@ -117,15 +117,14 @@ function RoomDetails({
           void changeRecord(deleting.table, deleting.id)
         }}
       />}
-      {/* 一覧に戻るボタン */}
-      <button
+      {onBack && <button
         type="button"
         className="review-back"
         onClick={onBack}
         style={{ marginBottom: '12px' }}
       >
         {backLabel}
-      </button>
+      </button>}
 
       <section className="room-detail" style={{ borderTop: 'none', paddingTop: 0 }}>
         <div className="room-detail-heading">
@@ -248,7 +247,7 @@ function RoomDetails({
 }
 
 export default function BuildingRooms({
-  building, selectedRoom, onSelectRoom, reviewOverview, onBackToBuildings, backToSearch, availabilityFilter, ...roomDetails
+  building, selectedRoom, onSelectRoom, reviewOverview, onBackToBuildings, backToSearch, availabilityFilter, split, currentRoomId, ...roomDetails
 }) {
   const backLabel = backToSearch ? '← 検索結果に戻る'
     : selectedRoom ? '← 教室一覧に戻る' : '← 建物一覧に戻る'
@@ -258,7 +257,7 @@ export default function BuildingRooms({
         key={selectedRoom.id}
         building={building}
         room={selectedRoom}
-        onBack={backToSearch ? onBackToBuildings : () => onSelectRoom(null)}
+        onBack={split ? null : backToSearch ? onBackToBuildings : () => onSelectRoom(null)}
         backLabel={backLabel}
         {...roomDetails}
       />
@@ -270,18 +269,18 @@ export default function BuildingRooms({
     : building.rooms
   return (
     <div className="room-selector-list">
-      {onBackToBuildings && (
+      {(!split || backToSearch) && onBackToBuildings && (
         <button type="button" className="review-back" onClick={onBackToBuildings}>{backLabel}</button>
       )}
-      {(building.rooms.length > 0 || availabilityFilter.checked) && <AvailabilityFilter {...availabilityFilter} />}
+      {!split && (building.rooms.length > 0 || availabilityFilter.checked) && <AvailabilityFilter {...availabilityFilter} />}
       {availabilityFilter.checked && !rooms.length ? (
-        <p role="status">{availabilityFilter.message || '該当する教室はありません'}</p>
+        <p role="status">{availabilityFilter.message || (split ? 'この建物には該当する教室がありません' : '該当する教室はありません')}</p>
       ) : building.rooms.length === 0 ? (
         <p>教室はまだ登録されていません。</p>
       ) : (
         <ul className="building-list" aria-label="教室一覧">
           {rooms.map(room => (
-            <DirectoryRow key={room.id} onClick={() => onSelectRoom(room.id)}>
+            <DirectoryRow key={room.id} current={room.id === currentRoomId} onClick={() => onSelectRoom(room.id)}>
               <span className="room-row-heading">
                 <span>{room.name}{room.floor != null && `（${room.floor}階）`}</span>
                 {building.availableRoomIds.has(room.id) && <span className="room-row-open"><ClockIcon /> 現在利用可能</span>}

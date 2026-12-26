@@ -7,6 +7,14 @@ const BuildingDataForm = lazyFeature(() => import('./BuildingDataForm'))
 const RoomReviews = lazyFeature(() => import('../reviews/RoomReviews'))
 const ReviewForm = lazyFeature(() => import('../reviews/ReviewForm'))
 
+export function RoomColumn(props) {
+  return (
+    <Suspense fallback={<p role="status">教室を読み込み中…</p>}>
+      <BuildingRooms {...props} split />
+    </Suspense>
+  )
+}
+
 export function BuildingPostButton({ open, saving, onToggle }) {
   const { authState, hasUniversityEmail, status } = useAuth()
   if (!authState.ready || !authState.user) return null
@@ -25,23 +33,20 @@ export function BuildingPostButton({ open, saving, onToggle }) {
   )
 }
 
-export default function CampusDetails({
-  openRequest, building, room, posts, reviews, roomPhotoProps, reviewOpen, onReview, onRoomLogin,
-  onSelectRoom, onClose, onExpand, backToSearch, availabilityFilter,
-}) {
-  const { authState, canPost } = useAuth()
-
+export function CampusEditor({ draftRef, navigate, building, room, posts, reviews, reviewOpen }) {
+  const { canPost } = useAuth()
   if (reviewOpen) {
     const { review } = reviews.editor
     return (
       <Suspense fallback={<p role="status">フォームを読み込み中…</p>}>
         <ReviewForm
+          draftRef={draftRef}
           key={review?.id ?? room.id}
           roomId={room.id}
           roomName={room.name}
           review={review}
           canPost={canPost}
-          onCancel={reviews.closeEditor}
+          onCancel={() => navigate(reviews.closeEditor)}
           onSubmitted={reviews.handleSubmitted}
         />
       </Suspense>
@@ -51,15 +56,25 @@ export default function CampusDetails({
   if (posts.isOpen && canPost) {
     return (
       <Suspense fallback={<p role="status">フォームを読み込み中…</p>}>
-        <BuildingDataForm building={building} {...posts.formProps} />
+        <BuildingDataForm key={posts.formProps.formMode} draftRef={draftRef} building={building} {...posts.formProps}
+          onFormModeChange={mode => navigate(() => posts.setMode(mode))} />
       </Suspense>
     )
   }
 
+  return null
+}
+
+export default function CampusDetails({
+  openRequest, building, room, posts, reviews, roomPhotoProps, onReview, onRoomLogin,
+  onSelectRoom, onClose, onExpand, backToSearch, availabilityFilter, split,
+}) {
+  const { authState, canPost } = useAuth()
+
   return (
     <Suspense fallback={<p role="status">教室を読み込み中…</p>}>
       <BuildingRooms
-        availabilityFilter={availabilityFilter}
+        split={split} availabilityFilter={availabilityFilter}
         openRequest={openRequest}
         building={building}
         selectedRoom={room}

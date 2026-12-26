@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useImperativeHandle, useEffect, useRef, useState } from 'react'
 import { demoSession } from '../../demo/session.js'
 import { periodsOf } from '../../utils/weeklyHours.js'
 import { WeeklyHoursFields } from './WeeklyHours'
@@ -27,7 +27,7 @@ function readFields(form, mode, rooms, periods) {
 }
 
 export default function BuildingDataForm({
-  building, formMode, onFormModeChange, record, defaultRoomId, onSubmit, onCancel, saving,
+  draftRef, building, formMode, onFormModeChange, record, defaultRoomId, onSubmit, onCancel, saving,
 }) {
   const [invalid, setInvalid] = useState(false)
   const titleRef = useRef(null)
@@ -38,6 +38,19 @@ export default function BuildingDataForm({
   const [periods, setPeriods] = useState(() => weekly && record ? periodsOf(record) : [])
   const availableRooms = building.rooms
   const preferredRoom = record?.room_id ?? defaultRoomId
+
+  const initialRoom = availableRooms.some(room => room.id === preferredRoom) ? preferredRoom : availableRooms[0]?.id
+  const formRef = useRef(null)
+  useImperativeHandle(draftRef, () => ({
+    saving,
+    hasChanges() {
+      if (periods.length) return true
+      return Array.from(formRef.current.elements).some(field => {
+        if (field.name === 'room_id') return field.value !== initialRoom
+        return field.name && field.value !== field.defaultValue
+      })
+    },
+  }))
 
   useEffect(() => {
     if (recordId) titleRef.current?.focus()
@@ -52,14 +65,13 @@ export default function BuildingDataForm({
   }
 
   return (
-    <form className="add-form" onSubmit={handleSubmit} onChange={() => invalid && setInvalid(false)}>
+    <form ref={formRef} className="add-form" onSubmit={handleSubmit} onChange={() => invalid && setInvalid(false)}>
       <h3 ref={titleRef} tabIndex={record ? -1 : undefined}>{record ? `${label}を編集` : 'データを追加'}</h3>
       {!record && (
         <>
           <label htmlFor="form-mode">追加するもの</label>
           <select id="form-mode" value={formMode} disabled={saving} onChange={event => {
             setInvalid(false)
-            setPeriods([])
             onFormModeChange(event.target.value)
           }}>
             <option value="room">教室</option>
@@ -87,7 +99,7 @@ export default function BuildingDataForm({
               <label htmlFor="target-room">教室 *</label>
               <select
                 id="target-room" name="room_id" required
-                defaultValue={availableRooms.some(room => room.id === preferredRoom) ? preferredRoom : availableRooms[0]?.id}
+                defaultValue={initialRoom}
               >
                 {availableRooms.map(room => (
                   <option key={room.id} value={room.id}>{room.name}</option>

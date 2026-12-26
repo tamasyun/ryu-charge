@@ -5,16 +5,8 @@
   --map-right: max(var(--map-edge), env(safe-area-inset-right));
   --map-top: max(var(--map-edge), env(safe-area-inset-top));
   --map-bottom: max(var(--map-edge), calc(env(safe-area-inset-bottom) + 8px));
-  --available-text: var(--map-blue);
   --control-radius: 10px;
-  --map-blue: #0065cf;
-  --map-action-text: #0065cf;
-  --map-shadow: 0 1px 2px rgb(19 26 44 / 13%), 0 4px 15px rgb(19 26 44 / 8%);
   --panel-radius: 24px;
-  --panel-title-line: #c5c9d2;
-  --panel-building-line: #d8dbe2;
-  --panel-room-line: #e6e6ea;
-  --panel-outlet-line: #ededf1;
 }
 
 #root {
@@ -183,6 +175,79 @@
   box-sizing: border-box;
   width: min(364px, 40vw);
   max-height: calc(100dvh - var(--map-top) - 72px - var(--map-bottom));
+}
+
+.desktop-detail-panel[inert] {
+  visibility: hidden;
+  pointer-events: none;
+  opacity: 0;
+  translate: -12px 0;
+}
+
+.campus-column {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.desktop-detail-panel[data-split="false"]:has(.directory-column) {
+  width: min(364px, 31vw);
+}
+
+.desktop-detail-panel[data-split="true"] {
+  display: grid;
+  overflow: clip;
+  grid-auto-columns: 50%;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  width: min(728px, 62vw);
+}
+
+.desktop-detail-panel[data-split="true"] .campus-column {
+  display: grid;
+  grid-row: 1 / -1;
+  grid-template-rows: subgrid;
+}
+
+.desktop-detail-panel[data-split="true"] .campus-column:not(:last-child) {
+  border-right: 1px solid var(--panel-building-line);
+}
+.desktop-detail-panel[data-split="true"] .campus-column:not(:last-child) .detail-content { grid-row: 2 / -1; }
+.desktop-detail-panel .directory-column .detail-header,
+.desktop-detail-panel[data-split="true"] .detail-header {
+  box-sizing: border-box;
+  padding-block: 14px;
+  align-items: center;
+}
+
+/* 建物名が折り返しても、左列の見出しと検索欄の位置を保つ。 */
+.desktop-detail-panel[data-split="true"] .directory-column { display: flex; }
+.desktop-detail-panel .directory-column .detail-header { min-height: 80px; }
+.desktop-detail-panel[data-split="true"] .building-column .detail-header { min-height: 80px; }
+
+.desktop-detail-panel[data-depth="1"] { --column-shift: -100%; }
+.desktop-detail-panel[data-depth="2"] { --column-shift: -200%; }
+.desktop-detail-panel[data-split="true"] .campus-column { transform: translateX(var(--column-shift, 0%)); }
+.desktop-detail-panel:has(.editor-column) :is(.room-post-button, .room-photo-add, .post-actions-trigger) { display: none; }
+.room-column[data-reading="true"] .room-photo-section:not(:has(.room-photo-item, [role="status"])) { display: none; }
+.directory-column[inert], [data-depth="2"] .building-column { visibility: hidden; }
+.column-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  border: 0;
+  background: transparent;
+  padding: 4px 4px 4px 0;
+  color: var(--map-blue);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.column-back svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.campus-column .building-list button[aria-current="true"] {
+  background: var(--selection-bg);
+  color: var(--map-blue);
+  box-shadow: -20px 0 var(--selection-bg), 20px 0 var(--selection-bg);
 }
 
 .detail-header {
@@ -386,7 +451,7 @@
   border: none;
   border-radius: var(--control-radius);
   background: var(--map-blue);
-  color: white;
+  color: var(--on-color);
   font: inherit;
   font-size: 14px;
   cursor: pointer;
@@ -394,7 +459,7 @@
 
 .add-button:hover,
 .save-button:hover {
-  background: #0055b0;
+  background: var(--action-hover);
 }
 
 .save-button:disabled {
@@ -453,7 +518,7 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.auth-nickname-button:focus-visible { outline: 2px solid #2563eb; }
+.auth-nickname-button:focus-visible { outline: 2px solid var(--focus); }
 .app-account-notice { padding: 10px 16px; margin: 0; color: var(--text-h); background: var(--code-bg); font-size: 14px; }
 
 .app-messages {
@@ -563,13 +628,13 @@
   padding: 2px;
   border: none;
   background: transparent;
-  color: #999;
+  color: var(--rating-empty-base);
   font-size: 30px;
   cursor: pointer;
 }
 
 .rating-input button.selected {
-  color: #e3a52f;
+  color: var(--rating-star-base);
 }
 
 .review-form textarea {
@@ -601,7 +666,7 @@
 }
 
 .review-stars {
-  color: #e3a52f;
+  color: var(--rating-star-base);
 }
 
 .review-item time {
@@ -797,7 +862,7 @@
 }
 
 .room-photo-add:focus-within {
-  outline: 3px solid #2563eb;
+  outline: 3px solid var(--focus);
   outline-offset: -3px;
 }
 
@@ -845,4 +910,85 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+/* 操作の結果をすぐ反映し、移動と押下のフィードバックだけを補う。 */
+@media (prefers-reduced-motion: no-preference) {
+  .desktop-detail-panel {
+    transition: opacity 180ms ease-out, translate 180ms ease-out, visibility 180ms;
+  }
+
+  .desktop-detail-panel[inert] {
+    transition-duration: 150ms;
+  }
+
+  .desktop-panel-collapsed .map-list-button {
+    animation: list-button-enter 120ms ease-out;
+  }
+
+  /* 地図の位置計算には最初から展開後の幅を使い、表示範囲だけを広げる。 */
+  .desktop-detail-panel[data-split="true"] {
+    animation: columns-open 200ms cubic-bezier(.2,.75,.3,1);
+  }
+
+  .desktop-detail-panel[data-closing="true"] {
+    /* React が右列を取り除くまで、最終フレームの切り抜きを維持する。 */
+    animation: columns-close 200ms cubic-bezier(.2,.75,.3,1) forwards;
+  }
+
+  .desktop-detail-panel[data-split="true"] .campus-column {
+    transition: transform 200ms cubic-bezier(.2,.75,.3,1), visibility 200ms;
+  }
+  @starting-style {
+    .desktop-detail-panel[data-split="true"] .campus-column:is(.editor-column, .room-column) {
+      transform: translateX(calc(var(--column-shift) + 100%));
+    }
+  }
+
+  :is(.app-header, .detail-panel, .login-dialog, .post-actions-popup) button,
+  .post-actions-item, .map-list-button {
+    transition: scale 100ms ease-out, background-color 100ms ease-out, color 100ms ease-out;
+  }
+  :is(.app-header, .detail-panel, .login-dialog) button:enabled:active:not(.room-access-toggle),
+  .post-actions-item:active, .map-list-button:active {
+    scale: .98;
+    transition-duration: 45ms;
+  }
+
+  .login-dialog, .post-actions-popup, .account-section, .room-detail-view,
+  .room-selector-list, .add-form, .review-form, .hours-posts[open] .room-access-post {
+    animation: content-enter 130ms ease-out;
+  }
+  .hours-legend .hours-chevron { animation: hours-open 140ms ease-out; }
+  .hours-timeline .hours-chevron { animation: hours-close 140ms ease-out; }
+  .building-label { animation: label-enter 100ms ease-out; }
+}
+
+@keyframes list-button-enter {
+  from { opacity: 0; }
+}
+
+@keyframes columns-open {
+  from { clip-path: inset(0 50% 0 0 round var(--panel-radius)); }
+  to { clip-path: inset(0 0 0 0 round var(--panel-radius)); }
+}
+
+@keyframes columns-close {
+  from { clip-path: inset(0 0 0 0 round var(--panel-radius)); }
+  to { clip-path: inset(0 50% 0 0 round var(--panel-radius)); }
+}
+
+@keyframes content-enter {
+  from { opacity: .45; translate: 0 4px; }
+}
+@keyframes hours-open {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(180deg); }
+}
+@keyframes hours-close {
+  from { transform: rotate(180deg); }
+  to { transform: rotate(0deg); }
+}
+@keyframes label-enter {
+  from { opacity: 0; }
 }
