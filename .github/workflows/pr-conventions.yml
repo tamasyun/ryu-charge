@@ -23,4 +23,4 @@ jobs:
         with:
           node-version: '24'
       - name: ブランチ名・コミット・PR を確認
-        run: node scripts/check-pr-conventions.mjs
+        run: node scripts/check-pr-conventions.mts

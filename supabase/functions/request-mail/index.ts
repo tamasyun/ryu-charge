@@ -1,8 +1,11 @@
+import type { Database } from '../../../src/shared/lib/database.types.ts'
 import { createClient } from 'npm:@supabase/supabase-js@2.117.3'
-import { createMailHandler } from './handler.js'
+import { createMailHandler } from './handler.ts'
 
 const secretKey = JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') || '{}').default
-const client = createClient(Deno.env.get('SUPABASE_URL')!, secretKey, {
+const supabaseUrl = Deno.env.get('SUPABASE_URL')
+if (!supabaseUrl || typeof secretKey !== 'string' || !secretKey) throw new Error('Missing mail server configuration')
+const client = createClient<Database>(supabaseUrl, secretKey, {
   auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
 })
 

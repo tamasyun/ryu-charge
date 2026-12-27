@@ -5,7 +5,7 @@
 - 教室ごとにレビューと平均評価を閲覧できます。投稿には大学メールでの認証とプロフィール設定が必要です。
 - 評価は1〜5で必須です。コメントは最大500文字で任意、写真も任意で1枚です。
 - 同じ教室への投稿は1ユーザー1件です。投稿済みならボタンに「レビュー済み」と表示し、同時投稿などで DB が重複を拒否した場合は「この教室にはすでにレビューを投稿しています。」と表示します。
-- 投稿者は評価とコメントを編集したり、自分のレビューを削除したりできます。編集フォームに投稿済みの写真を表示します。[レビュー投稿・編集フォーム](../../src/components/reviews/ReviewForm.jsx) · [投稿・閲覧サービス](../../src/services/reviews.js)
+- 投稿者は評価とコメントを編集したり、自分のレビューを削除したりできます。編集フォームに投稿済みの写真を表示します。[レビュー投稿・編集フォーム](../../src/features/reviews/ReviewForm.tsx) · [投稿・閲覧サービス](../../src/features/reviews/reviews.ts)
 
 ## レビューへのいいね
 
@@ -18,6 +18,6 @@
 
 - 教室写真は一度に5枚、レビュー写真は1枚を選択できます。入力は JPEG・PNG・WebP・HEIC・HEIF です。
 - 入力の上限は1枚30 MiB、5000万画素、一辺16384 px です。変換後は長辺1600 px と 5 MiB の上限を適用し、JPEG・PNG・WebP のいずれかで保存します。
-- 通常の投稿ではブラウザーで回転・縮小・メタデータ除去を行います。デモの写真は同じ変換を通して試用中のタブに保存します。[画像処理](../../src/utils/imageProcessor.js) · [教室写真](../../src/services/RoomPhotos.js) · [写真投稿の処理フロー](../design-docs/photo-upload.md) · [デモアカウント](demo-account.md)
+- 通常の投稿ではブラウザーで回転・縮小・メタデータ除去を行います。デモの写真は同じ変換を通して試用中のタブに保存します。[画像処理](../../src/data/images/imageProcessor.ts) · [教室写真](../../src/features/photos/RoomPhotos.ts) · [写真投稿の処理フロー](../design-docs/photo-upload.md) · [デモアカウント](demo-account.md)
 
 新しく投稿する写真は、UUID を含む URL に保存し、ブラウザーのキャッシュ期間を1年にします。差し替えは新しい URL で配信します。削除後はアプリの一覧から写真を外し、回収処理が Storage 上の削除結果を確認します。同じ URL をすでに取得した端末には、有効期限までキャッシュが残ることがあります。[Supabase Storage のキャッシュ](https://supabase.com/docs/guides/storage/cdn/smart-cdn) · [写真の保存と回収](../design-docs/photo-upload.md)

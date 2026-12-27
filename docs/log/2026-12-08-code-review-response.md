@@ -1,5 +1,7 @@
 # 琉CHARGE コードレビューへの対応まとめ
 
+> ソースとテストへのリンクはレビュー時点の `e920416` を参照します。現在の構成は[リファクタリングの検証記録](2026-12-28-review-followup.md)を参照してください。
+
 2026年12月8日。enPiT の外部講師が確認した `b763794` と、対応後の `main` の `e920416`（PR #45）を比較しました。項目番号は書面レビュー第9章に合わせています。口頭の提案と Docs as Code は統合記録を参照しました。[書面レビュー Issue #21](https://github.com/tamasyun/ryu-charge/issues/21) · [書面・口頭レビューの統合記録](https://docs.google.com/document/d/1pv2wTnX5KPaVopRAoHPgZSxQqH42ddpwvToohz4z_Ag/edit?tab=t.0) · [対応進捗](../internal/review-todo.md)
 
 **優先項目15件（1〜14・5a）は実装と確認が揃いました。** DB の再構築手順と本番の適用履歴を揃え、大学メール限定の登録とレビューの一意性をサーバー側で保証しました。PR で自動テストを実行し、画面の初回読み込みと状態の持ち方を見直しました。React＋Vite の SPA、Supabase、Vercel の構成を継続しています。[採用理由](../decisions/0001-react-vite-spa.md) · [対応前後の差分](https://github.com/tamasyun/ryu-charge/compare/b763794...e920416)
@@ -29,7 +31,7 @@
 
 ### 4. 1教室につき1ユーザー1レビューを保証した
 
-本番にすでにあった `UNIQUE (room_id, user_id)` を Git のマイグレーションにも追加しました。同じ利用者が別タブから同時に投稿しても、DB が1件だけ受け付けます。DB の重複エラー `23505` は、画面で「この教室にはすでにレビューを投稿しています。」と案内します。[一意制約](../../supabase/migrations/20261202064620_enforce_one_review_per_room_and_user.sql) · [表示の実装](../../src/components/reviews/ReviewForm.jsx) · [PR #25](https://github.com/tamasyun/ryu-charge/pull/25)
+本番にすでにあった `UNIQUE (room_id, user_id)` を Git のマイグレーションにも追加しました。同じ利用者が別タブから同時に投稿しても、DB が1件だけ受け付けます。DB の重複エラー `23505` は、画面で「この教室にはすでにレビューを投稿しています。」と案内します。[一意制約](../../supabase/migrations/20261202064620_enforce_one_review_per_room_and_user.sql) · [表示の実装](https://github.com/tamasyun/ryu-charge/blob/e9204167d3547cd39d16496e14d74b5ffbf9d0c2/src/components/reviews/ReviewForm.jsx) · [PR #25](https://github.com/tamasyun/ryu-charge/pull/25)
 
 ## 開発と配信
 
@@ -45,7 +47,7 @@ GitHub Actions の `verify` で依存関係の準備、lint、型チェック、
 
 ログインや投稿のダイアログ、写真の全画面表示、画像変換、デモの保存処理を、必要な操作のときに読み込むようにしました。React・Leaflet・Supabase を分け、アプリ側の変更後も既存の依存ファイルをキャッシュから使いやすくしました。
 
-12月8日に同じ環境で再計測すると、初回画面に必要な JavaScript の gzip 合計は約272.2 kBから231.3 kBへ約15%減りました。起動設定の検証後すぐに読み込む `App.jsx` も合計に含めています。デプロイ前から開いていたタブで旧ファイルが404になった場合は、同じビルドで一度だけ自動再読み込みし、それでも失敗した画面に手動の再読み込みを案内します。[PR #25](https://github.com/tamasyun/ryu-charge/pull/25) · [計測の再現手順](../reference/frontend-build.md#初回バンドルの計測) · [復帰テスト](../../tests/browser/bundleLoading.test.mjs)
+12月8日に同じ環境で再計測すると、初回画面に必要な JavaScript の gzip 合計は約272.2 kBから231.3 kBへ約15%減りました。起動設定の検証後すぐに読み込む `App.jsx` も合計に含めています。デプロイ前から開いていたタブで旧ファイルが404になった場合は、同じビルドで一度だけ自動再読み込みし、それでも失敗した画面に手動の再読み込みを案内します。[PR #25](https://github.com/tamasyun/ryu-charge/pull/25) · [計測の再現手順](../reference/frontend-build.md#初回バンドルの計測) · [復帰テスト](https://github.com/tamasyun/ryu-charge/blob/e9204167d3547cd39d16496e14d74b5ffbf9d0c2/tests/browser/bundleLoading.test.mjs)
 
 ### 7. 配信にセキュリティヘッダーを追加し、CSP を強制した
 
@@ -55,7 +57,7 @@ Vercel で CSP、`X-Content-Type-Options`、`Referrer-Policy` を返すように
 
 教室別の評価を表示するためにレビュー行をまとめて取得していた処理を、DB で件数と評価合計を返す `room_review_overview` に切り替えました。画面は合計から平均を計算します。集計ビューには呼び出し元の読み取り権限が適用されます。
 
-新規アップロードには1年のキャッシュ期間を指定しました。本番で教室写真とレビュー写真をそれぞれ表示・拡大し、画像のレスポンスで `Cache-Control: public, max-age=31536000` を確認しました。この値は新規アップロード時の設定です。[PR #29](https://github.com/tamasyun/ryu-charge/pull/29) · [PR #30](https://github.com/tamasyun/ryu-charge/pull/30) · [集計ビュー](../../supabase/migrations/20261202144401_add_room_review_overview.sql) · [アップロードの実装](../../src/services/photoUpload.js)
+新規アップロードには1年のキャッシュ期間を指定しました。本番で教室写真とレビュー写真をそれぞれ表示・拡大し、画像のレスポンスで `Cache-Control: public, max-age=31536000` を確認しました。この値は新規アップロード時の設定です。[PR #29](https://github.com/tamasyun/ryu-charge/pull/29) · [PR #30](https://github.com/tamasyun/ryu-charge/pull/30) · [集計ビュー](../../supabase/migrations/20261202144401_add_room_review_overview.sql) · [アップロードの実装](https://github.com/tamasyun/ryu-charge/blob/e9204167d3547cd39d16496e14d74b5ffbf9d0c2/src/services/photoUpload.js)
 
 ## 画面の構造と使い方
 
@@ -90,7 +92,7 @@ flowchart TB
 
 ### 12. TypeScript をデータアクセスから導入した
 
-ローカルの Supabase DB から公開スキーマの型を生成し、通常用・公開読み取り用のクライアントに共通で適用しました。投稿者名を取得するサービスも TypeScript 化し、CI に `npm run typecheck` を追加しました。新しい型は DB の変更時に再生成できます。[PR #32](https://github.com/tamasyun/ryu-charge/pull/32) · [生成した型](../../src/lib/database.types.ts) · [型の再生成手順](../reference/postgresql-and-migrations.md#supabase-の型を生成する)
+ローカルの Supabase DB から公開スキーマの型を生成し、通常用・公開読み取り用のクライアントに共通で適用しました。投稿者名を取得するサービスも TypeScript 化し、CI に `npm run typecheck` を追加しました。新しい型は DB の変更時に再生成できます。[PR #32](https://github.com/tamasyun/ryu-charge/pull/32) · [生成した型](https://github.com/tamasyun/ryu-charge/blob/e9204167d3547cd39d16496e14d74b5ffbf9d0c2/src/lib/database.types.ts) · [型の再生成手順](../reference/postgresql-and-migrations.md#supabase-の型を生成する)
 
 ### 13. アカウント削除を新しい Supabase API キーに移行した
 

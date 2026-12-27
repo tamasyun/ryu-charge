@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "allowJs": false,
+    "types": ["deno"],
+    "lib": ["ESNext", "WebWorker"],
+    "paths": {
+      "npm:@supabase/supabase-js@2.117.3": ["./node_modules/@supabase/supabase-js/dist/index.d.mts"]
+    }
+  },
+  "include": ["supabase/functions/**/*.ts"]
+}

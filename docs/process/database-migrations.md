@@ -32,7 +32,7 @@ supabase status
 npm run check:migrations -- --live --project-ref <project-ref>
 ```
 
-照合結果に差分がある場合は、その SQL が実際のスキーマに反映されているかを個別に確認します。履歴外の SQL 変更は履歴照合だけでは検出できないため、スキーマの確認と組み合わせます。[履歴照合スクリプト](../../scripts/check-migration-history.mjs)
+照合結果に差分がある場合は、その SQL が実際のスキーマに反映されているかを個別に確認します。履歴外の SQL 変更は履歴照合だけでは検出できないため、スキーマの確認と組み合わせます。[履歴照合スクリプト](../../scripts/check-migration-history.mts)
 
 ### 2026-12-03 の履歴整理
 

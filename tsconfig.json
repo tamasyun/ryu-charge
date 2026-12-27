@@ -1,14 +1,42 @@
 {
   "compilerOptions": {
-    "target": "ES2022",
+    "target": "ES2024",
     "module": "ESNext",
     "moduleResolution": "bundler",
     "noEmit": true,
     "strict": true,
-    "allowJs": true,
-    "checkJs": false,
+    "noImplicitAny": true,
+    "allowJs": false,
+    "allowImportingTsExtensions": true,
+    "jsx": "react-jsx",
     "skipLibCheck": true,
-    "types": ["vite/client"]
+    "types": [
+      "vite/client",
+      "node"
+    ],
+    "paths": {
+      "npm:@supabase/supabase-js@2.117.3": [
+        "./node_modules/@supabase/supabase-js/dist/index.d.mts"
+      ],
+      "/src/*": [
+        "./src/*"
+      ],
+      "/tests/*": [
+        "./tests/*"
+      ]
+    }
   },
-  "include": ["src/**/*.ts"]
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.tsx",
+    "src/**/*.mts",
+    "scripts/**/*.mts",
+    "*.ts",
+    "tests/**/*.mts",
+    "tests/**/*.tsx",
+    "tests/**/*.ts"
+  ],
+  "exclude": [
+    "src/**/*.worker.ts"
+  ]
 }

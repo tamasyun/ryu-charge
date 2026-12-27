@@ -1,0 +1,80 @@
+@import '../../shared/components/Dialog.css';
+/* ログイン画面のスタイル。 */
+.auth-mode-switch {
+  display: flex;
+  gap: 4px;
+  margin-top: 20px;
+  padding: 4px;
+  border-radius: 8px;
+  background: var(--code-bg);
+}
+
+.auth-mode-switch button {
+  flex: 1;
+  padding: 9px;
+  border: 0;
+  border-radius: 6px;
+  color: var(--text);
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.auth-mode-switch button[aria-pressed='true'] {
+  color: var(--text-h);
+  background: var(--bg);
+  font-weight: 600;
+}
+
+.login-form .nickname-note {
+  margin: -6px 0 0;
+  color: var(--text);
+  font-size: 12px;
+}
+
+.login-form { display: flex; flex-direction: column; gap: 12px; margin-top: 20px; }
+.login-form p,
+.login-sent p { font-size: 14px; line-height: 1.6; }
+.login-form label { font-size: 14px; font-weight: 600; }
+.login-form input,
+.login-dialog select {
+  min-width: 0;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--control-radius);
+  background: var(--bg);
+  color: var(--text-h);
+  font: inherit;
+  font-size: 16px;
+}
+.login-submit {
+  padding: 12px;
+  border: 0;
+  border-radius: var(--control-radius);
+  background: var(--login-action);
+  color: var(--on-color);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.login-submit:disabled { opacity: 0.5; cursor: not-allowed; }
+.login-sent { display: grid; gap: 12px; margin-top: 20px; }
+.login-secondary {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--login-link);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.login-error { margin-top: 12px; color: var(--error); font-size: 13px; overflow-wrap: anywhere; }
+
+@media (max-width: 600px) {
+  .login-dialog { padding: 20px; }
+}
