@@ -26,6 +26,9 @@ async function start(name: 'request-mail' | 'delete-account', overrides: Record<
 it.each([
   { SUPABASE_URL: '' }, { SUPABASE_SECRET_KEYS: undefined },
   { SUPABASE_SECRET_KEYS: '{"default":""}' }, { SUPABASE_SECRET_KEYS: '{"default":42}' },
+  { SUPABASE_SECRET_KEYS: 'null' }, { SUPABASE_SECRET_KEYS: '{bad-json' },
+  { SUPABASE_SECRET_KEYS: 'true' }, { SUPABASE_SECRET_KEYS: '{"default":"sb_secret_"}' },
+  { SUPABASE_SECRET_KEYS: '{"default":"sb_publishable_fixture"}' },
 ])('fails before serving with missing mail configuration %j', async overrides => {
   await expect(start('request-mail', overrides)).rejects.toThrow('Missing mail server configuration')
   expect(requests).toHaveLength(0)

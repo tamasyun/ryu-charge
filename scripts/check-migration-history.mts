@@ -1,20 +1,19 @@
 import { createHash } from 'node:crypto'
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { argumentsFor, isMain, printReport, readOnlyQuery, readSnapshot } from './lib/read-only.mts'
+import { argumentsFor, isMain, isRecord, printReport, readOnlyQuery, readSnapshot } from './lib/read-only.mts'
 
 export const MIGRATIONS_QUERY = 'SELECT version, name, statements FROM supabase_migrations.schema_migrations ORDER BY version;'
 const normalize = (sql: string) => sql.replace(/\r\n/g, '\n').trim()
 const hash = (sql: string) => createHash('sha256').update(normalize(sql)).digest('hex')
 
-export async function checkMigrations(applied: { version: string; name: string; statements: string[] }[], directory: string) {
+export async function checkMigrations(applied: unknown, directory: string) {
   if (!Array.isArray(applied) || !applied.length) throw new Error('適用履歴が空または未取得です。')
-  const historical = await readFile(join(directory, 'production-data-history.json'), 'utf8')
-    .then(JSON.parse)
-    .catch(error => {
-      if (error.code === 'ENOENT') return {}
-      throw error
-    })
+  const historical = await readSnapshot(join(directory, 'production-data-history.json')).catch((error: unknown) => {
+    if (isRecord(error) && error.code === 'ENOENT') return {}
+    throw error
+  })
+  if (!isRecord(historical)) throw new Error('本番固有の履歴ファイルが不正です。')
   const local = new Map<string, { name: string; file: string; sql: string }>()
   for (const file of await readdir(directory)) {
     const match = /^(\d{14})_(.+)\.sql$/.exec(file)
@@ -25,13 +24,17 @@ export async function checkMigrations(applied: { version: string; name: string; 
   const versions = new Set<string>()
   const results = []
   for (const row of applied) {
-    if (!/^\d{14}$/.test(row.version) || typeof row.name !== 'string' || !Array.isArray(row.statements) || !row.statements.every(sql => typeof sql === 'string') || !row.statements.length || versions.has(row.version)) throw new Error('適用履歴が不完全・重複しています。')
+    if (!isRecord(row) || typeof row.version !== 'string' || !/^\d{14}$/.test(row.version) ||
+        typeof row.name !== 'string' || !Array.isArray(row.statements) || !row.statements.length ||
+        !row.statements.every(sql => typeof sql === 'string') || versions.has(row.version)) {
+      throw new Error('適用履歴が不完全・重複しています。')
+    }
     versions.add(row.version)
     const file = local.get(row.version)
     const appliedHash = hash(row.statements.join('\n\n'))
     const localHash = file ? hash(file.sql) : null
     const entry = historical[row.version]
-    const knownHistory = entry?.name === row.name && entry.appliedHash === appliedHash && entry.localHash === localHash
+    const knownHistory = isRecord(entry) && entry.name === row.name && entry.appliedHash === appliedHash && entry.localHash === localHash
     let status = 'match'
     if (!file) status = 'missing-local'
     else if (file.name !== row.name) status = 'name-mismatch'

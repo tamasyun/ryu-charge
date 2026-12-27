@@ -70,6 +70,12 @@ test('delete flags are unsupported; audit does not provide a mutation mode', () 
   assert.match(result.stderr, /Unknown option/)
 })
 
+test('refuses duplicate object references in the Storage response', () => {
+  const input = snapshot()
+  input.objects.push({ ...input.objects[0], id: 'duplicate' })
+  assert.throws(() => auditPhotos(input), /重複/)
+})
+
 test('refuses an unidentifiable project and incomplete storage records', () => {
   for (const field of ['projectRef', 'supabaseUrl']) {
     const input = snapshot()

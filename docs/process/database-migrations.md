@@ -32,6 +32,8 @@ supabase status
 npm run check:migrations -- --live --project-ref <project-ref>
 ```
 
+履歴は行の配列として受け取り、14桁の文字列の番号、名前、空でない SQL 文の配列を確認します。履歴の欠落や重複、形式の誤りがある場合は照合を中止します。
+
 照合結果に差分がある場合は、その SQL が実際のスキーマに反映されているかを個別に確認します。履歴外の SQL 変更は履歴照合だけでは検出できないため、スキーマの確認と組み合わせます。[履歴照合スクリプト](../../scripts/check-migration-history.mts)
 
 ### 2026-12-03 の履歴整理

@@ -106,6 +106,14 @@ test('incomplete histories never produce a clean migration report', async () => 
   await expect(checkMigrations([row], root)).rejects.toThrow(SyntaxError)
 })
 
+test('rejects malformed history rows and invalid exception records', async () => {
+  for (const sample of [null, { ...row, version: Number(row.version) }, { ...row, statements: [123] }]) {
+    await expect(checkMigrations([sample], root)).rejects.toThrow('不完全')
+  }
+  write('production-data-history.json', '[]')
+  await expect(checkMigrations([row], root)).rejects.toThrow('履歴')
+})
+
 test('management queries validate project, credentials and array response', async () => {
   const ref = 'abcdefghijklmnopqrst'
   let calls = 0

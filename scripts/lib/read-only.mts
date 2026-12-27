@@ -19,6 +19,10 @@ export function argumentsFor(help: string, extra: { directory?: { type: 'string'
   return values
 }
 
+export function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+}
+
 // 管理者用。VITE_*やservice_roleを使わず、Management APIの読取専用エンドポイントだけを使う。
 export async function readOnlyQuery(projectRef: string | undefined, query: string, { token = process.env.SUPABASE_ACCESS_TOKEN, fetchImpl = fetch } = {}) {
   if (!/^[a-z0-9]{20}$/.test(projectRef || '')) throw new Error('project-refが不正です。')
@@ -29,12 +33,14 @@ export async function readOnlyQuery(projectRef: string | undefined, query: strin
     body: JSON.stringify({ query }),
   })
   if (!response.ok) throw new Error(`読取専用APIが失敗しました (HTTP ${response.status})。監査を中止します。`)
-  const data = await response.json()
-  if (!Array.isArray(data)) throw new Error('読取専用APIの応答が不正です。')
+  const data: unknown = await response.json()
+  if (!Array.isArray(data) || !data.every(isRecord)) throw new Error('読取専用APIの応答が不正です。')
   return data
 }
 
-export async function readSnapshot(file: string) { return JSON.parse(await readFile(file, 'utf8')) }
+export async function readSnapshot(file: string): Promise<unknown> {
+  return JSON.parse(await readFile(file, 'utf8'))
+}
 export async function printReport(report: unknown, file?: string) {
   const text = `${JSON.stringify(report, null, 2)}\n`
   if (file) await writeFile(file, text, { mode: 0o600, flag: 'wx' })

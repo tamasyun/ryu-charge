@@ -27,7 +27,7 @@
 
 1. 管理者を登録します。申請時点の各管理者に新着通知を作成し、対応済み・却下時には本人に結果通知を作成します。管理者が0人の場合でも申請は保存され、後から管理画面で確認できます。遡って新着通知は作成しません。
 2. Resend の送信元ドメインを認証します。Edge Function Secrets に `RESEND_API_KEY`、認証済み送信者 `REQUEST_MAIL_FROM`、公開アプリの HTTPS URL `REQUEST_APP_URL`、ランダムな共有鍵 `REQUEST_CRON_SECRET`（32バイト以上の乱数を16進表記）を設定します。ブラウザーの環境変数には置きません。
-3. 対象プロジェクトを確認して `supabase functions deploy request-mail` を実行します。関数は標準の JWT 確認を無効にし、専用の共有鍵を検証します。サービス用の鍵は実行環境の `SUPABASE_SECRET_KEYS.default` から取得します。
+3. 対象プロジェクトを確認して `supabase functions deploy request-mail` を実行します。関数は標準の JWT 確認を無効にし、専用の共有鍵を検証します。サービス用の鍵は実行環境の `SUPABASE_SECRET_KEYS.default` から取得します。削除関数と[同じ方法](../../supabase/functions/_shared/defaultKey.ts)で JSON と鍵の種別を検証します。設定が不正な場合は内容をエラーに含めずに起動を中止します。
 4. Supabase Vault に `request_mail_url`（対象プロジェクトの HTTPS URL に `/functions/v1/request-mail` を付けたもの）と `request_mail_secret`（上記共有鍵と同一の値）を保存します。Cron と pg_net を有効化し、SQL Editor で以下を登録します。環境別の定期送信設定はスキーマ適用と分離しています。
 
 ```sql

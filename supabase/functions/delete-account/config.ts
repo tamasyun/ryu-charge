@@ -1,15 +1,10 @@
+import { defaultKey } from '../_shared/defaultKey.ts'
+
 type ReadEnv = (name: string) => string | undefined
 
-function readDefaultKey(readEnv: ReadEnv, name: string, prefix: string) {
-  let key: unknown
-  try {
-    key = JSON.parse(readEnv(name) ?? '{}')?.default
-  } catch {
-    throw new Error(`${name} must contain a JSON object with a default API key`)
-  }
-  if (typeof key !== 'string' || !key.startsWith(prefix) || key.length <= prefix.length) {
-    throw new Error(`${name} is missing the default API key`)
-  }
+function readDefaultKey(readEnv: ReadEnv, name: string, prefix: Parameters<typeof defaultKey>[1]) {
+  const key = defaultKey(readEnv(name), prefix)
+  if (!key) throw new Error(`${name} is missing the default API key`)
   return key
 }
 

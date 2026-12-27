@@ -79,6 +79,27 @@ it('withholds unreferenced candidates on path anomalies and refuses missing tabl
   expect(fetchReport).not.toHaveBeenCalled()
 })
 
+it('refuses malformed storage records before publishing any cleanup candidates', async () => {
+  const file = save('photos.json', {
+    ...snapshot,
+    objects: [{ bucket_id: 'room-photos', name: ['r/a.jpg'], id: '1', updated_at: '2026-01-01' }],
+  })
+  const result = await run('audit-photo-storage', '--snapshot', file)
+  expect(result.code).toBe(1)
+  expect(result.error).toContain('Storage')
+  expect(result.output).toBe('')
+  expect(fetchReport).not.toHaveBeenCalled()
+})
+
+it('requires a single snapshot in a live photo response', async () => {
+  for (const rows of [[], [null], [{ snapshot: null }], [{ snapshot }, { snapshot }]]) {
+    fetchReport.mockResolvedValueOnce(Response.json(rows))
+    const result = await run('audit-photo-storage', '--live', '--project-ref', project)
+    expect(result.code).toBe(1)
+    expect(result.output).toBe('')
+  }
+})
+
 it('distinguishes inconsistent migration history from a duplicate local version', async () => {
   const file = save('history.json', history)
   const inspect = () => run('check-migration-history', '--snapshot', file, '--directory', root)
