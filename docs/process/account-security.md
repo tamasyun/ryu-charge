@@ -53,6 +53,8 @@ Supabase Auth の Before User Created Hook に `public.enforce_ryukyu_email_sign
 
 アプリのログイン・新規登録と、アカウント削除時の本人確認は8桁の認証コードを受け付けます。メールを送る環境では、Supabase の Email プロバイダーの OTP 桁数を8にし、Confirm sign up と Magic Link のメール本文に `{{ .Token }}` を表示します。[メール OTP とテンプレートの仕様](../reference/supabase-auth.md#メール-otp-と-turnstile)
 
+[認証処理の多重実行防止](../../src/features/account/useAuthBusy.ts)は、送信中の表示が反映されるまでの連続操作も止めます。削除用 OTP は最初の送信だけを受け付け、完了前は設定を閉じません。再送信では残りの待ち時間を確認し、Turnstile が有効な場合は新しいトークンを使います。サーバー側の送信制限や本人確認も引き続き必要です。
+
 ローカルでメールの受信からブラウザー入力まで確認する場合は、ローカル設定の既存の `[auth.email]` に `otp_length = 8` を指定し、コードを表示するテンプレートを準備します。リポジトリの `config.toml` は桁数とテンプレートに CLI の既定値を使っています。Auth Hook の許可・拒否は、ローカルの登録 API と SQL テストで確認できます。
 
 ### Turnstile
@@ -93,6 +95,8 @@ Supabase Auth の Before User Created Hook に `public.enforce_ryukyu_email_sign
 ## 4. 途中失敗・復旧
 
 StorageとAuthは単一トランザクションにできません。写真の一部が削除された段階で失敗する場合があります。Storage削除が失敗した場合はAuth削除へ進まず、プロフィール・レビュー・Authユーザーと削除対象の一覧を残します。ユーザーはログイン状態を保ったまま同じ画面から再試行できます。5分を過ぎた確認証は、新しいOTPで本人確認し直します。
+
+[削除処理](../../supabase/functions/delete-account/handler.ts) はレビュー一覧と削除対象ファイル一覧が配列であることを検証します。写真がない場合の正常な応答は空配列です。null やオブジェクトが返ると削除を中断し、503 を返します。削除準備が済んでいる場合はリースの解放を試みます。[異常応答のテスト](../../tests/unit/edgeStartup.test.mts)
 
 並行実行は2分のリースで抑止し、異常終了時もリースは期限切れで再試行できます。削除開始後の新規投稿を防ぐトリガーは再試行まで有効です。管理者が単純に削除ジョブを消して投稿を再開させると、一部だけ削除された状態になるため、まずStorageの障害・権限・関数ログを調べ、削除を完了させてください。
 

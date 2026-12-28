@@ -14,7 +14,7 @@ PostgreSQL の複合一意制約は、指定した列の値の組み合わせの
 
 ## Supabase の型を生成する
 
-データベースのマイグレーションをローカル DB に適用した後、Supabase CLI で公開スキーマから `src/lib/database.types.ts` を生成します。CI は `npm run typecheck` で型を検証します。
+データベースのマイグレーションをローカル DB に適用した後、Supabase CLI で公開スキーマから `src/shared/lib/database.types.ts` を生成します。CI は `npm run typecheck` で型を検証します。[クライアントの通信テスト](../../src/shared/lib/createSupabaseClient.test.mts)では、生成ファイルの公開対象が public のみであることと、SDK の読み取り・書き込み・RPC のスキーマ指定がその対象と一致することを検証します。実 DB と型の同期は、ローカルで再生成した差分から確認してください。
 
 ```sh
 npx supabase@3.5.0 start
@@ -23,7 +23,7 @@ generated=$(mktemp)
 formatted=$(mktemp)
 npx supabase@3.5.0 gen types --schema public > "$generated" &&
   npx prettier@3.10.1 --parser typescript --no-semi --single-quote "$generated" > "$formatted" &&
-  mv "$formatted" src/lib/database.types.ts
+  mv "$formatted" src/shared/lib/database.types.ts
 npm run typecheck
 ```
 

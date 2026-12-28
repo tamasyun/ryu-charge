@@ -304,7 +304,10 @@
   overscroll-behavior: contain;
 }
 
-.detail-content:has(> :not(.building-list, .room-detail, .campus-search, .room-selector-list)) {
+.campus-slot { display: contents; }
+
+.detail-content:has(> :not(.campus-slot, .building-list, .room-detail, .campus-search, .room-selector-list)),
+.detail-content:has(> .campus-slot > .campus-slot > :not(.room-detail, .room-selector-list)) {
   padding-block: 16px;
 }
 
@@ -355,7 +358,7 @@
 }
 
 .directory-row-content { min-width: 0; flex: 1; }
-.room-selector-list > .review-back { min-height: 44px; margin: 0; }
+.room-selector-list > .post-back { min-height: 44px; margin: 0; }
 .room-selector-list > p { padding: 12px 0; color: var(--text); font-size: 14px; }
 .room-selector-list .building-list li + li { border-color: var(--panel-room-line); }
 
@@ -555,7 +558,7 @@
   color: var(--text-h);
   font-size: 17px;
 }
-.room-access-section, .room-reviews { container-type: inline-size; }
+.room-access-section { container-type: inline-size; }
 @container (max-width: 300px) {
   .room-section-heading { gap: 4px; }
   .room-section-heading h4 { font-size: 15px; }
@@ -573,13 +576,16 @@
   cursor: pointer;
 }
 
+.post-note { color: var(--text); font-size: 12px; }
+.post-error { color: var(--error); font-size: 13px; overflow-wrap: anywhere; }
+
 .room-post-button:hover,
-.review-back:hover {
+.post-back:hover {
   opacity: 0.7;
 }
 
 /* 建物詳細へ戻る */
-.review-back {
+.post-back {
   padding: 0;
   margin-bottom: 20px;
   border: 0;
@@ -588,97 +594,6 @@
   font: inherit;
   font-size: 13px;
   cursor: pointer;
-}
-
-/* レビュー画面 */
-.reviews h3 {
-  margin: 0 0 20px;
-  font-size: 19px;
-}
-
-.reviews {
-  margin-top: 28px;
-  padding-top: 20px;
-  border-top: 1px solid var(--border);
-}
-
-.reviews h3 {
-  margin: 0 0 12px;
-  font-size: 18px;
-}
-
-.review-form {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin: 16px 0 24px;
-}
-
-.review-form label {
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.rating-input {
-  display: flex;
-  gap: 4px;
-}
-
-.rating-input button {
-  padding: 2px;
-  border: none;
-  background: transparent;
-  color: var(--rating-empty-base);
-  font-size: 30px;
-  cursor: pointer;
-}
-
-.rating-input button.selected {
-  color: var(--rating-star-base);
-}
-
-.review-form textarea {
-  box-sizing: border-box;
-  width: 100%;
-  padding: 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--control-radius);
-  background: var(--bg);
-  color: var(--text-h);
-  font: inherit;
-}
-
-.review-form small {
-  color: var(--text);
-  text-align: right;
-}
-
-.review-item {
-  padding: 14px 0;
-  border-top: 1px solid var(--border);
-}
-
-.review-item-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.review-stars {
-  color: var(--rating-star-base);
-}
-
-.review-item time {
-  color: var(--text);
-  font-size: 12px;
-}
-
-.review-item p {
-  margin: 8px 0 0;
-  font-size: 14px;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
 }
 
 @media (max-width: 760px) {
@@ -956,7 +871,7 @@
   }
 
   .login-dialog, .post-actions-popup, .account-section, .room-detail-view,
-  .room-selector-list, .add-form, .review-form, .hours-posts[open] .room-access-post {
+  .room-selector-list, .add-form, .post-editor, .hours-posts[open] .room-access-post {
     animation: content-enter 130ms ease-out;
   }
   .hours-legend .hours-chevron { animation: hours-open 140ms ease-out; }

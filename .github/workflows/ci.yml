@@ -53,6 +53,18 @@ jobs:
             echo '::error title=テストに失敗::上のログで失敗したテスト名と期待値を確認し、同じテストをローカルで再実行してください。'
             exit 1
           }
+      - name: カバレッジを記録
+        if: always() && hashFiles('coverage/coverage-summary.json') != ''
+        run: |
+          node --input-type=module >> "$GITHUB_STEP_SUMMARY" <<'NODE'
+          import { readFileSync } from 'node:fs'
+          const { total } = JSON.parse(readFileSync('coverage/coverage-summary.json', 'utf8'))
+          console.log('### Vitest coverage (V8, Node.js + Chromium)\n\n| Metric | Covered | % |\n|---|---:|---:|')
+          for (const key of ['statements', 'branches', 'functions', 'lines']) {
+            const { covered, total: count, pct } = total[key]
+            console.log(`| ${key} | ${covered}/${count} | ${pct} |`)
+          }
+          NODE
       - name: 本番向けにビルド
         run: |
           npm run build || {

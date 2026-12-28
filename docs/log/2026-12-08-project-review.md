@@ -1,5 +1,7 @@
 # 琉CHARGE プロジェクトレビュー
 
+> ソースとテストへのリンクはレビュー時点の `e920416` を参照します。現在の構成は[リファクタリングの検証記録](2026-12-28-review-followup.md)を参照してください。
+
 2026年12月8日に、公開画面、投稿と認証、DB・Storage、テスト、配信・運用をレビューしました。既存テスト207件、lint、型チェック、ビルドが通過しました。優先する修正は、投稿者名の取得に失敗しても建物一覧を使えるようにすることです。
 
 - 調査対象はローカルの `main`（`e920416`）です。作業ツリーはクリーンで、レビュー時点の `origin/main`（`e69503c`）との差分は文書のみでした。
@@ -16,7 +18,7 @@
 
 投稿者名を取得できないときは、既存の「投稿者不明」表示を使います。テストではプロフィール取得だけが失敗しても建物・教室・設備を閲覧できることと、投稿者名の取得が成功する場合は通常どおり表示することを確認します。
 
-[建物一覧の取得](../../src/services/buildings.js#L46) · [投稿者名の取得](../../src/services/profiles.ts#L6) · [建物一覧の状態](../../src/hooks/useCampusBuildings.js#L11) · [投稿者名の代替表示](../../src/utils/nickname.js#L14)
+[建物一覧の取得](https://github.com/tamasyun/ryu-charge/blob/e9204167d3547cd39d16496e14d74b5ffbf9d0c2/src/services/buildings.js#L46) · [投稿者名の取得](https://github.com/tamasyun/ryu-charge/blob/e9204167d3547cd39d16496e14d74b5ffbf9d0c2/src/services/profiles.ts#L6) · [建物一覧の状態](https://github.com/tamasyun/ryu-charge/blob/e9204167d3547cd39d16496e14d74b5ffbf9d0c2/src/hooks/useCampusBuildings.js#L11) · [投稿者名の代替表示](https://github.com/tamasyun/ryu-charge/blob/e9204167d3547cd39d16496e14d74b5ffbf9d0c2/src/utils/nickname.js#L14)
 
 ### REV-02 API の行数上限を超えた写真とレビューが一覧から漏れる
 
@@ -26,7 +28,7 @@
 
 写真は選択中の教室単位で取得し、写真とレビューの両方で安定した並び順によるページ送りを実装します。件数・平均は既存のDB集計を使います。上限を超えるテスト用データで、2ページ目以降にアクセスでき、一覧と詳細の件数・平均が一致することを確認します。
 
-[写真の取得](../../src/services/RoomPhotos.js#L7) · [レビューの取得](../../src/services/reviews.js#L7) · [詳細の評価表示](../../src/components/reviews/ReviewList.jsx#L36) · [Supabase の行数上限](https://supabase.com/docs/guides/local-development/cli/config#apimax_rows)
+[写真の取得](https://github.com/tamasyun/ryu-charge/blob/e9204167d3547cd39d16496e14d74b5ffbf9d0c2/src/services/RoomPhotos.js#L7) · [レビューの取得](https://github.com/tamasyun/ryu-charge/blob/e9204167d3547cd39d16496e14d74b5ffbf9d0c2/src/services/reviews.js#L7) · [詳細の評価表示](https://github.com/tamasyun/ryu-charge/blob/e9204167d3547cd39d16496e14d74b5ffbf9d0c2/src/components/reviews/ReviewList.jsx#L36) · [Supabase の行数上限](https://supabase.com/docs/guides/local-development/cli/config#apimax_rows)
 
 ### REV-03 設定不足でスキップしたマイグレーション監査が成功扱いになる
 
@@ -43,8 +45,8 @@
 | 項目 | 確認したこと |
 | --- | --- |
 | 登録と投稿 | 大学メールの制限を Supabase Auth の登録フックで適用し、同一教室・利用者の重複レビューはDBの一意制約で防ぎます。 [登録設定](../../supabase/config.toml#L17) · [一意制約](../../supabase/migrations/20261202064620_enforce_one_review_per_room_and_user.sql) · [Supabase Auth Hook](https://supabase.com/docs/guides/auth/auth-hooks/before-user-created-hook) |
-| RLS と評価集計 | 評価集計ビューは `security_invoker` を使い、元テーブルへのアクセスに呼び出し元の権限を適用します。PGlite のテストで集計値と読み取り範囲を確認しました。 [集計ビュー](../../supabase/migrations/20261202144401_add_room_review_overview.sql) · [DBテスト](../../tests/db/reviewOverviewDb.test.mjs) · [PostgreSQL 17 の CREATE VIEW](https://www.postgresql.org/docs/17/sql-createview.html) |
-| アカウント削除 | Edge Function がセッションを照合し、削除前に本人のメール OTP を求めます。単体テストとDBテストでは、許可・拒否と途中失敗からの再試行を確認しました。 [削除ハンドラー](../../supabase/functions/delete-account/handler.js#L34) · [単体テスト](../../tests/unit/deleteAccountHandler.test.mjs) · [Supabase の getUser](https://supabase.com/docs/reference/javascript/auth-getuser) |
+| RLS と評価集計 | 評価集計ビューは `security_invoker` を使い、元テーブルへのアクセスに呼び出し元の権限を適用します。PGlite のテストで集計値と読み取り範囲を確認しました。 [集計ビュー](../../supabase/migrations/20261202144401_add_room_review_overview.sql) · [DBテスト](https://github.com/tamasyun/ryu-charge/blob/e9204167d3547cd39d16496e14d74b5ffbf9d0c2/tests/db/reviewOverviewDb.test.mjs) · [PostgreSQL 17 の CREATE VIEW](https://www.postgresql.org/docs/17/sql-createview.html) |
+| アカウント削除 | Edge Function がセッションを照合し、削除前に本人のメール OTP を求めます。単体テストとDBテストでは、許可・拒否と途中失敗からの再試行を確認しました。 [削除ハンドラー](https://github.com/tamasyun/ryu-charge/blob/e9204167d3547cd39d16496e14d74b5ffbf9d0c2/supabase/functions/delete-account/handler.js#L34) · [単体テスト](https://github.com/tamasyun/ryu-charge/blob/e9204167d3547cd39d16496e14d74b5ffbf9d0c2/tests/unit/deleteAccountHandler.test.mjs) · [Supabase の getUser](https://supabase.com/docs/reference/javascript/auth-getuser) |
 | CI と配信 | CI は GitHub Actions をコミット SHA で、Playwright 1.65.0 のイメージをダイジェストで固定しています。Vercel の設定には `/` と `/index.html` に対する強制モードの CSP があります。 [CI](../../.github/workflows/ci.yml#L8) · [Vercel 設定](../../vercel.json#L14) · [GitHub Actions の指針](https://docs.github.com/en/actions/reference/security/secure-use) · [Playwright のバージョン固定](https://playwright.dev/docs/docker#image-tags) |
 
 ## 検証結果

@@ -25,7 +25,7 @@ cp .env.example .env.local
 
 ## テストとビルド
 
-`npm test` またはブラウザーテストを初めて実行するときは、Playwright のブラウザーをインストールします。Linux でシステム依存ライブラリも入れる場合は `--with-deps` を付けます。
+`npm test`、`npm run test:coverage`、ブラウザーテストの初回実行前に、Playwright のブラウザーをインストールします。Linux でシステム依存ライブラリも入れる場合は `--with-deps` を付けます。
 
 ```sh
 npx playwright install chromium webkit
@@ -36,9 +36,13 @@ npm run build
 
 | コマンド | 内容 |
 | --- | --- |
-| `npm test` | 単体、UI、DB、ブラウザーの4種類を順に実行 |
-| `npm run test:unit` | ロジックやサービスを Node.js で検証。[tests/unit](../../tests/unit) |
+| `npm run typecheck` | アプリ・テスト・設定・スクリプト、Worker、Edge Functions を個別の型環境で検査 |
+| `npm run lint` | ESLint と依存方向・循環の検査 |
+| `npm run test:coverage` | Vitest の Node.js・jsdom・Chromium テストから V8 の4指標を計測。[測定範囲](../reference/ci-and-browser-tests.md#カバレッジ) |
+| `npm test` | Vitest の計測、DB、Chromium・WebKit の E2E を順に実行 |
+| `npm run test:unit` | 機能内の単体テストと共通テストを Vitest で検証。[tests/unit](../../tests/unit) |
 | `npm run test:ui` | React の画面部品を Vitest と jsdom で検証。[tests/ui](../../tests/ui) |
+| `npm run test:chromium` | Vitest の Chromium で src 配下の `*.browser.test.tsx` を実行。画像処理、地図、投稿を確認 |
 | `npm run test:db` | DB の権限や制約を PGlite で検証し、マイグレーション履歴の照合処理を確認。[tests/db](../../tests/db) |
 | `npm run test:browser` | Chromium・WebKit で写真処理、地図、投稿、デモなどを検証。[tests/browser](../../tests/browser) |
 | `supabase test db` | 起動済みのローカル Supabase でスキーマ・RLS・Auth Hook を検証。[supabase/tests](../../supabase/tests) |
@@ -49,7 +53,7 @@ DB・ブラウザーテストが使う画像と SQL は `tests/fixtures/` にあ
 
 ## CI と配信
 
-CI ワークフローを反映すると、PR と `main` への push で GitHub Actions が Node.js 24 で `npm ci`、lint、Playwright の準備、全テスト、ビルドを実行します。[CI ワークフロー](../../.github/workflows/ci.yml) · [CI とブラウザーテストの仕様](../reference/ci-and-browser-tests.md) · [初回実行と必須化](github-administration.md#ci-を必須にする)
+CI ワークフローを反映すると、PR と `main` への push で GitHub Actions が Node.js 24 で `npm ci`、lint、型チェック、カバレッジを含む全テスト、ビルドを実行します。[CI ワークフロー](../../.github/workflows/ci.yml) · [CI とブラウザーテストの仕様](../reference/ci-and-browser-tests.md) · [初回実行と必須化](github-administration.md#ci-を必須にする)
 
 マイグレーション監査は `main` で毎週月曜の 09:17（日本時間）に実行できます。リポジトリの Actions に `SUPABASE_ACCESS_TOKEN` シークレットと `SUPABASE_PROJECT_REF` 変数を設定すると、本番の適用履歴を読み取り専用で照合します。[監査ワークフロー](../../.github/workflows/migration-audit.yml) · [履歴の照合方法](database-migrations.md#本番との履歴照合)
 
@@ -59,4 +63,4 @@ Vercel には `npm run build` の成果物 `dist/` を配信します。配信�
 
 初回に読み込む JavaScript の合計を比較するときは、同じ Node.js バージョンとビルド条件で変更前後をビルドし、リファレンスのコマンドを実行します。[初回バンドルの計測](../reference/frontend-build.md#初回バンドルの計測)
 
-分割ファイルを取得できない場合の復帰は、`node --test tests/browser/bundleLoading.test.mjs` で確認します。配信先の確認にはリファレンスにあるヘッダー確認コマンドを使います。[再デプロイとキャッシュ](../reference/frontend-build.md#再デプロイとキャッシュ)
+分割ファイルを取得できない場合の復帰は、`node --test tests/browser/bundleLoading.test.mts` で確認します。配信先の確認にはリファレンスにあるヘッダー確認コマンドを使います。[再デプロイとキャッシュ](../reference/frontend-build.md#再デプロイとキャッシュ)
