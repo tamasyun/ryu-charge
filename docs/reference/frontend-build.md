@@ -8,6 +8,16 @@ Vite は `index.html` を入口に JavaScript、CSS、画像などをビルド�
 
 Vite 8 では `build.rolldownOptions.output.codeSplitting.groups` に、分割したいモジュールの条件と出力名を指定できます。琉CHARGE は React、Leaflet、Supabase をそれぞれに設定しています。依存ファイルの名前が同じビルド間では、ブラウザーが既存のキャッシュを再利用できます。[Rolldown の分割設定](https://rolldown.rs/reference/OutputOptions.codeSplitting) · [リポジトリの設定](../../vite.config.ts)
 
+## スマートフォンのホーム画面
+
+[サイトの入口](../../index.html) から [Web App Manifest](../../public/manifest.webmanifest) を参照します。名前は「琉CHARGE」、起動先とアプリの識別子は `/` です。教室や通知の URL から追加しても、マニフェストに対応した端末では特定の教室や申請を固定せず地図のトップから起動します。通常の共有リンクでは従来どおり URL の選択を読み取ります。
+
+- 対応端末でホーム画面からアプリとして開くと、`display: standalone` でブラウザーのアドレスバーを省いた表示になります。地図や教室の取得にはネットワーク接続が必要です。
+- [既存の稲妻](../../public/favicon.svg) を白背景で PNG に書き出しています。iOS は [180×180 の Apple Touch Icon](../../public/apple-touch-icon.png)、Android は [192×192](../../public/icons/icon-192.png) と [512×512](../../public/icons/icon-512.png) を使います。端末の形に合わせて切り抜く [maskable 版](../../public/icons/icon-maskable-512.png) は、稲妻が中央の半径40%の円に収まるよう外周に余白を設けています。
+- アイコン変更時は PNG 4枚も更新します。`node --test tests/browser/bundleLoading.test.mts` でビルド後の起動先と画像サイズを確認できます。実端末ではホーム画面に追加してから、名前・アイコンの見切れ・起動時の表示を確認します。
+
+[WebKit のホーム画面表示とアイコン](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/) · [Apple のアイコン指定](https://developer.apple.com/library/archive/documentation/AppleApplications/Reference/SafariWebContent/ConfiguringWebApplications/ConfiguringWebApplications.html) · [Web App Manifest](https://web.dev/articles/add-manifest) · [切り抜き時の安全領域](https://web.dev/articles/maskable-icon)
+
 ## 初回バンドルの計測
 
 `npm run build -- --manifest` で `dist/.vite/manifest.json` が出力されます。manifest の `file` は出力ファイルのパス、`imports` は静的依存のキー、`dynamicImports` は動的依存のキーです。初回画面を表示する JavaScript の合計は、`index.html` と起動設定の検証直後に読み込む `src/App.tsx` からそれぞれ `imports` をたどり、同じファイルを一度ずつ数えます。gzip サイズはファイル単位で圧縮して合計します。[Vite の manifest 形式](https://vite.dev/guide/backend-integration) · [レビュー前後の実測値](../log/2026-12-08-code-review-response.md#6-最初に読み込む-javascript-を減らした)
