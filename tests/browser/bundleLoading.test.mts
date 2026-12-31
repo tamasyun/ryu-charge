@@ -26,6 +26,45 @@ after(async () => {
   if (outDir) await rm(outDir, { recursive: true, force: true })
 })
 
+test('the built page offers a stable home screen launch URL and usable phone icons', async () => {
+  const browser = await chromium.launch()
+  try {
+    const page = await browser.newPage({ isMobile: true, viewport: { width: 393, height: 852 } })
+    await page.route('**/*', route => new URL(route.request().url()).origin === baseURL ? route.continue() : route.abort())
+    await page.goto(baseURL + '/?building=b1&room=r1')
+
+    const session = await page.context().newCDPSession(page)
+    const { manifest: app, data, errors } = await session.send('Page.getAppManifest')
+    assert.deepEqual(errors, [])
+    assert.equal(app.name, '琉CHARGE')
+    assert.equal(app.startUrl, baseURL + '/')
+    assert.equal(app.id, app.startUrl)
+    assert.ok(data)
+    expect(JSON.parse(data)).toMatchObject({
+      display: 'standalone',
+      icons: expect.arrayContaining([expect.objectContaining({ purpose: 'maskable', sizes: '512x512' })]),
+    })
+
+    const apple = page.locator('link[rel="apple-touch-icon"]')
+    const href = await apple.getAttribute('href')
+    assert.ok(href)
+    const icons = app.icons ?? []
+    assert.ok(icons.some(icon => icon.sizes === '192x192'))
+    assert.ok(icons.some(icon => icon.sizes === '512x512'))
+    for (const icon of [{ url: href, sizes: '180x180' }, ...icons]) {
+      const size = await page.evaluate(async url => {
+        const image = new Image()
+        image.src = url
+        await image.decode()
+        return image.naturalWidth + 'x' + image.naturalHeight
+      }, icon.url)
+      assert.equal(size, icon.sizes, icon.url)
+    }
+  } finally {
+    await browser.close()
+  }
+})
+
 test('production delays optional features and recovers when a deployed chunk disappears', async () => {
   const browser = await chromium.launch()
   try {
